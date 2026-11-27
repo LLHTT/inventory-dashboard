@@ -1,50 +1,52 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Intelligent Inventory Dashboard Constitution
+
+All principles are NON-NEGOTIABLE and apply to the MVP. Details live in `docs/domain/`.
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Explicit aging date
+Days in stock and aging MUST derive from the stored `in_stock_since` supplied by the source system. Never derive them from VIN, model year or manufacture date.
+*Rationale:* transfers, unwound deals and buybacks make any inferred start date unreliable.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Append-only action log
+Action events MUST NOT be updated or deleted. A correction is a new event. Current state is derived from history. The only exception is the development-only database reset (BR-22), which MUST be blocked outside the development environment.
+*Rationale:* managers need to see what was tried and when.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Never invent vehicle data
+No component or agent may fabricate, guess or default a vehicle attribute. A missing value stays missing.
+*Rationale:* one wrong number can end a manager's trust in the dashboard.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Never silently drop data
+Every received row MUST be stored. Every invalid or unusable value MUST be visible as a data-quality exception.
+*Rationale:* hidden rows produce wrong counts that nobody can detect.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Store isolation
+Every request MUST be authenticated. A user MUST only read or write data of their own store.
+*Rationale:* cross-store leakage is a critical defect.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### VI. Policy lives in config
+The aging threshold and the action list MUST come from configuration, never from literals in logic or UI.
+*Rationale:* dealerships change these without changing behaviour.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### VII. Every business rule has a test
+Each [MVP] rule MUST be covered by at least one automated test that references its acceptance criterion ID.
+*Rationale:* an unverified rule is an assumption.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+### VIII. Smallest possible MVP
+Build only items tagged [MVP]. Do not build [LATER] items. Do not block them with the design when that costs nothing now.
+*Rationale:* a small working product shows more than a broad unfinished one.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+## Sources of Truth
+
+- Domain detail: `docs/domain/`.
+- Missing or unclear rule: add it to `docs/domain/open-questions.md`. Do not invent it.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- This constitution overrides specs, plans and tasks.
+- An amendment needs a stated reason, project owner approval and a version change.
+- Every spec and plan MUST check compliance with these principles.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.1.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
+
+*1.1.0:* added the development-only reset exception to II, so seed data can be reloaded during development. Approved by the project owner.
