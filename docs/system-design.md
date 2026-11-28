@@ -1,0 +1,427 @@
+# System Design: Intelligent Inventory Dashboard (MVP)
+
+Status: approved. Source of truth: `.specify/memory/constitution.md` and `docs/domain/*` (frozen 2026-11-27). This document designs [MVP] items only. Decisions are recorded in [`docs/adr/`](adr/).
+
+## 1. Context and scope
+
+A manager signs in and sees their store's unsold inventory. Aging vehicles are highlighted, KPIs are computed from the filtered list, and data-quality problems are visible. The manager logs actions on aging vehicles, and every action goes into an append-only log. Data comes from a one-time synthetic seed load.
+
+| In scope [MVP] | Out of scope [LATER] (seam in §8) |
+|---|---|
+| Login/logout, one role (manager), one store per user (BR-39–42) | GM/read-only roles BR-L09; sign-up/reset BR-L10; group views BR-L11 |
+| Aging list, filters, KPIs, aging section (BR-01–09, BR-28–38) | Buckets BR-L01; per-store threshold BR-L02 |
+| DQ panel and import exceptions (BR-13–14, BR-23–27) | VIN decoding BR-L04; stale status BR-L06 |
+| Action log + history (AR-01–10) | Transfers BR-L03; action completion; bulk logging |
+| Seed loader + dev reset (BR-15–22) | DMS sync / repeated sync BR-L05 |
+| Metric instrumentation (MR-01–03) | Metric calculation, analytics UI MR-04–08 |
+| — | Price history BR-L07; sold-vehicle history UI BR-L14; multi-currency BR-L12 |
+
+Assumed volume: several thousand vehicles per store (OQ-25).
+
+## 2. Architecture
+
+A modular monolith in TypeScript: a React single-page app and a Fastify JSON API over PostgreSQL. The request path is SPA → JSON/HTTP → route → use case or query → store-scoped repository → Postgres.
+
+| Why | How the architecture delivers it |
+|---|---|
+| Maintainability | One language and shared Zod contracts across web and API; Clean layering with dependencies pointing inward; feature-based frontend |
+| Extensibility | Ports (`Clock`, `ActivityLog`, `InventorySource`) and a single scope policy give each [LATER] item a seam (§8); the API can serve other clients |
+| Store isolation | One store-scoped data layer, backed by database constraints (§5) |
+| Append-only action log | Insert-only repositories, no update or delete routes, and a database trigger |
+| No unneeded infrastructure | Three containers; no microservices, queues or caches, since no [MVP] requirement needs them |
+
+Details and rejected alternatives: [ADR-0001](adr/0001-stack.md).
+
+**Stack**
+
+| Concern | Choice |
+|---|---|
+| Frontend | React 18 + Vite + TS, React Router, TanStack Query, Mantine UI |
+| Backend | Node 22 + Fastify + TS, Zod validation (`fastify-type-provider-zod`) |
+| Contracts | `packages/contracts`: Zod schemas and inferred types shared by web and api |
+| Database / data access | PostgreSQL 16 + Drizzle ORM (SQL-like, typed, migrations) |
+| Auth (decides OQ-20) | Username + password (`@node-rs/argon2`), server-side session in Postgres via `@fastify/session`, `@fastify/cookie`, `@fastify/csrf-protection`, `@fastify/rate-limit`. [ADR-0002](adr/0002-auth-session.md) |
+| Testing | Vitest (unit + API integration against the compose Postgres `inventory_test` DB, truncated between tests), React Testing Library + MSW; Playwright optional |
+| Local run | `docker compose up`: `db`, `api` (migrate → seed-if-empty → serve), `web` (nginx serving the built SPA and proxying `/api`, so everything is same-origin) |
+
+## 3. Diagrams
+
+### 3.1 C4 context
+```mermaid
+flowchart LR
+  M[Store manager<br/>Person] -->|views aging stock, logs actions| S[Inventory Dashboard<br/>Software system]
+  D[Developer<br/>Person] -->|runs seed / dev reset CLI| S
+  SEED[(Synthetic seed files<br/>CSV + JSON)] -->|one-time load| S
+  DMS[DMS - LATER]:::later -.->|InventorySource port| S
+  classDef later stroke-dasharray: 5 5,color:#888
+```
+
+### 3.2 C4 container
+```mermaid
+flowchart LR
+  B[Browser] -->|HTTPS, same origin| W[web: nginx<br/>static React SPA]
+  W -->|/api/* proxy, JSON + session cookie| A[api: Fastify<br/>Node 22]
+  A -->|SQL via Drizzle| P[(db: PostgreSQL 16<br/>inventory, inventory_test)]
+  C[CLI in api image<br/>migrate, seed, db:reset] -->|SQL| P
+  A -->|JSON logs stdout| L[Container logs]
+```
+
+### 3.3 ER diagram (from data-model.md)
+```mermaid
+erDiagram
+  store ||--o{ user : has
+  store ||--o{ vehicle : has
+  store ||--|| sync_run : "MVP: one"
+  store ||--|| baseline_snapshot : "MVP: one"
+  sync_run ||--o{ import_exception : records
+  vehicle ||--o{ action_event : "insert-only"
+  user ||--o{ action_event : logs
+  user ||--o{ activity_event : "insert-only"
+  store { uuid id PK; text name; text timezone }
+  user { uuid id PK; uuid store_id FK; text login_identifier UK; text credential; text display_name; timestamptz created_at }
+  vehicle { uuid id PK; uuid store_id FK; text vin; text vin_flag; text stock_number; text make; text model; int model_year; text inventory_type; text source_status; text status; date in_stock_since; numeric list_price; jsonb raw_row; text_arr dq_codes }
+  action_event { uuid id PK; uuid store_id FK; uuid vehicle_id FK; uuid user_id FK; text action_code; text note; timestamptz created_at; date in_stock_since_at_event; int days_in_stock_at_event; int threshold_at_event }
+  sync_run { uuid id PK; uuid store_id FK; timestamptz finished_at; int rows_received; int rows_stored; int rows_excepted }
+  import_exception { uuid id PK; uuid store_id FK; uuid sync_run_id FK; jsonb raw_row; text reason }
+  baseline_snapshot { uuid store_id PK; timestamptz taken_at; int threshold; int aging_count; numeric aging_value }
+  activity_event { uuid id PK; uuid store_id FK; uuid user_id FK; text type; timestamptz created_at }
+```
+Physical additions (not domain entities):
+- Composite FKs `action_event(vehicle_id, store_id) → vehicle(id, store_id)` and `(user_id, store_id) → user(id, store_id)`. The database itself then rejects an event whose store differs from the vehicle's or the user's store.
+- CHECK `rows_received = rows_stored + rows_excepted`.
+- An infrastructure table `session(sid, sess jsonb, expires_at)`.
+
+### 3.4 (a) Login and session
+```mermaid
+sequenceDiagram
+  participant SPA
+  participant API as Fastify API
+  participant DB as Postgres
+  SPA->>API: POST /api/auth/login {loginIdentifier, password}
+  Note over API: rate-limit 5/15min per IP+identifier
+  API->>DB: select user by login_identifier
+  API->>API: argon2.verify(credential, password)
+  alt invalid
+    API-->>SPA: 401 {error.code: INVALID_CREDENTIALS} (log auth.login_failed)
+  else valid
+    API->>DB: regenerate session (userId, storeId), insert session row
+    API->>DB: ActivityLog.record(login) (MR-01)
+    API-->>SPA: 200 {user, store} + Set-Cookie sid (httpOnly, SameSite=Lax, Secure in prod)
+  end
+  SPA->>API: GET /api/auth/me (cookie)
+  API-->>SPA: {user, store, csrfToken}
+  Note over SPA: csrfToken kept in memory, sent as x-csrf-token on every POST
+  SPA->>API: POST /api/auth/logout (cookie + csrf)
+  API->>DB: delete session row
+  API-->>SPA: 204, cookie cleared
+```
+
+### 3.5 (b) Loading the aging list for a store
+```mermaid
+sequenceDiagram
+  participant SPA
+  participant API
+  participant Auth as auth preHandler
+  participant Q as InventoryQuery (store-scoped)
+  participant DB
+  SPA->>API: GET /api/inventory?make=&model=&minDays=&maxDays=&sort=&page=
+  API->>Auth: load session → RequestContext {userId, storeId, storeTz}
+  Auth-->>API: 401 if no valid session (AC-22)
+  API->>API: today = storeToday(storeTz, clock.now()) (pure domain)
+  API->>Q: list(filters, sort, page, today, threshold)
+  Q->>DB: WITH aged AS (agingProjection WHERE store_id=$ctx AND status IN (in_stock,in_transit) AND filters) → page rows + KPI aggregates + total
+  DB-->>Q: rows, aggregates
+  Q-->>API: page, total, raw aggregates, lastSyncedAt
+  API->>API: deriveKpis(aggregates) (pure: %, avg, null when denominator 0)
+  API->>DB: ActivityLog.record(dashboard_view) (MR-01)
+  API-->>SPA: {items, total, page, kpis, dqCountNoDate, lastSyncedAt}
+```
+
+### 3.6 (c) Logging an action
+```mermaid
+sequenceDiagram
+  participant SPA
+  participant API
+  participant UC as LogAction use case
+  participant R as Store-scoped repos
+  participant DB
+  SPA->>API: POST /api/vehicles/:id/actions {actionCode, note} + x-csrf-token
+  API->>API: auth + CSRF + Zod validation
+  API->>UC: execute(ctx, vehicleId, actionCode, note)
+  UC->>UC: config.isActiveCode(actionCode)? else 422 INVALID_ACTION_CODE (AR-01, AR-08)
+  UC->>R: vehicles.findAged(vehicleId, today, threshold) [WHERE store_id=$ctx]
+  R-->>UC: null → 404 NOT_FOUND (+ log authz.cross_store_denied if exists elsewhere)
+  UC->>UC: row.isAging? else 409 VEHICLE_NOT_AGING (AR-02)
+  UC->>R: actionEvents.insert({storeId: ctx, vehicleId, userId: ctx, code, note, snapshot fields from row}) (MR-03)
+  R->>DB: INSERT action_event (composite FKs enforce same store)
+  UC-->>API: event
+  API-->>SPA: 201 {event, currentAction}
+```
+
+## 4. Backend architecture
+
+**Layers, only where there is logic** (dependency rule: arrows point inward).
+
+```mermaid
+flowchart TB
+  CLI[cli<br/>seed, db:reset]
+  HTTP[http<br/>plugins: auth, CSRF, errors, logging<br/>routes]
+  subgraph APP[application]
+    UC[use cases<br/>Login, LogAction, LoadSeed, ResetDatabase]
+    PORTS([ports<br/>Clock, PasswordHasher, ActivityLog,<br/>AppConfig, scoped repositories])
+  end
+  DOM[domain: pure functions<br/>store date, current action,<br/>KPIs, seed classification]
+  subgraph INF[infrastructure]
+    AD[adapters<br/>argon2, clock, config,<br/>activity log, session store]
+    SC[store-scoped repositories and queries]
+    AG[agingProjection]
+  end
+  DB[(PostgreSQL)]
+  SRC([InventorySource port<br/>seed CSV now, DMS LATER])
+
+  HTTP -->|writes and login| UC
+  HTTP -->|simple reads| SC
+  HTTP -->|dashboard_view| PORTS
+  HTTP --> DOM
+  CLI --> UC
+  UC --> DOM
+  UC --> PORTS
+  UC --> SRC
+  AD -.->|implements| PORTS
+  SC -.->|implements| PORTS
+  SC --> AG
+  SC --> DB
+  AD --> DB
+```
+Solid arrows are calls; dashed arrows mean "implements". `composition-root.ts` wires adapters to ports.
+
+- **domain/**: pure functions with no I/O.
+  - `toStoreDate(instant, tz)` and `storeToday(tz, now)`. This is the only place timezone conversion happens (BR-05).
+  - `currentAction(events, inStockSince, tz)` (AR-04) and `isPreviousStay` (AR-05).
+  - `deriveKpis(aggregates)` (BR-33–36, BR-38).
+  - Seed classification: `mapStatus`, `parseDate`, `parsePrice`, `vinFlag`, `dqCodes` (BR-01–03, BR-13–14, BR-23–27).
+- **application/**: use cases that contain real rules: `Login`, `LogAction`, `LoadSeed`, `ResetDatabase`.
+  - Ports: `Clock`, `PasswordHasher`, `ActivityLog`, `AppConfig`, plus the store-scoped repositories.
+  - Simple reads (inventory list, DQ panel, vehicle detail, facets) need no use case. Routes call store-scoped query objects directly.
+- **infrastructure/**: Drizzle schema and migrations, `agingProjection` (the single aging definition, [ADR-0004](adr/0004-aging-computation.md)), store-scoped repositories and queries ([ADR-0003](adr/0003-data-access-isolation.md)), session store, argon2 adapter.
+- **http/**: Fastify app, auth/CSRF/error/logging plugins, routes. All objects are wired in `composition-root.ts` (manual DI, no container).
+- **Events:** there is no event bus. Use cases call the `ActivityLog` port directly. [ADR-0006](adr/0006-no-event-bus.md) covers the decision and when to change it.
+
+**API (JSON, `/api`, Zod contracts)**
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/auth/login`, `/auth/logout` | Rate-limited login; logout needs CSRF |
+| GET | `/auth/me` | User, store, csrfToken |
+| GET | `/config` | Active actions, currency/format, threshold (display only) |
+| GET | `/inventory` | Filters, sort, page (50) → items + KPIs + lastSyncedAt |
+| GET | `/inventory/facets` | Make and model values for filters (store-scoped) |
+| GET | `/data-quality` | Vehicle DQ codes + import exceptions (BR-25) |
+| GET | `/vehicles/:id` | Detail, derived aging, current action, history, `canLogAction` |
+| POST | `/vehicles/:id/actions` | The only write in the app. No PUT/PATCH/DELETE exists anywhere (AC-30) |
+| GET | `/health` | Outside `/api` auth; `SELECT 1` |
+
+Error format, used everywhere: `{ "error": { "code": "NOT_FOUND", "message": "...", "requestId": "..." , "details"?: [...] } }`. Codes: `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, `CSRF` 403, `NOT_FOUND` 404, `VEHICLE_NOT_AGING` 409, `VALIDATION`/`INVALID_ACTION_CODE` 422, `RATE_LIMITED` 429, `INTERNAL` 500. Responses never include stack traces.
+
+## 5. Authorization design (store isolation)
+
+Full detail is in [ADR-0003](adr/0003-data-access-isolation.md).
+
+1. **Authenticate once.** A global `preHandler` on `/api/*` turns the session into `RequestContext {userId, storeId, storeTz}`. The only routes that skip it are on an explicit allowlist: `/auth/login` and `/health`.
+2. **Scope in one layer.** Each request builds `repos = makeScopedRepos(db, ctx.storeId)`. Every repository and query method adds `store_id = ctx.storeId`. No method takes `storeId` from the caller, and no route sees an unscoped `db`.
+3. **Requests by ID for another store's record:** the lookup is `WHERE id=$id AND store_id=$ctx`, so it finds nothing and the API returns **404**. It never returns 403, so the other store's record is not revealed (BR-14).
+4. **Writes:** `store_id` and `user_id` always come from `ctx`. Composite FKs reject any event whose store differs from the vehicle's or the user's (defence in depth).
+5. **Append-only:** repositories expose only `insert` and `list`. A DB trigger raises on `UPDATE`/`DELETE` of `action_event` and `activity_event`. The dev reset uses `TRUNCATE`, which does not fire row triggers.
+6. **How it is tested:**
+
+| Test | ACs |
+|---|---|
+| Route-table test: every registered `/api` route not on the allowlist returns 401 without a session and writes nothing | AC-22 |
+| Isolation matrix: managers A and B, each calling every route (list, filters, facets, KPIs, DQ, detail, history, POST action) with the other store's IDs → 404 or own-store data only; row counts in the other store unchanged | AC-23 |
+| Same VIN in both stores: no `duplicate` flag, no reference to the other store | AC-17, AC-09 |
+| Route table has no PUT/PATCH/DELETE; direct SQL `UPDATE action_event` raises | AC-30 |
+
+## 6. Frontend
+
+**Routes**
+
+| Path | Screen | Data |
+|---|---|---|
+| `/login` | Login form | `POST /auth/login` |
+| `/` | Dashboard: header (store, last synced at, "Synthetic data" badge, logout), KPI bar, filters, aging-first table with aging highlight (BR-30), DQ panel | `/inventory`, `/inventory/facets`, `/data-quality`, `/config` |
+| `/vehicles/:id` | Vehicle detail: attributes, derived aging, current action, action form (only when `canLogAction`), history with "previous stay" label | `/vehicles/:id`, `POST …/actions` |
+
+**Component diagram**
+```mermaid
+flowchart TB
+  subgraph WEB[apps/web]
+    APPL[app<br/>router, providers, RequireAuth,<br/>DashboardPage]
+    subgraph FEAT[features: no imports between them]
+      FA[auth]
+      FI[inventory]
+      FD[data-quality]
+      FV[vehicle]
+    end
+    UI[shared/ui<br/>StateViews, Money, DateText]
+    Q[TanStack Query<br/>server-state cache]
+    CL[shared/api<br/>client, queryKeys]
+  end
+  URL[URL search params<br/>filters, sort, page]
+  C[[packages/contracts<br/>Zod schemas and types]]
+  API[Fastify API]
+
+  APPL -->|composes| FEAT
+  FEAT --> UI
+  FEAT -->|query and mutation hooks| Q
+  FI <--> URL
+  Q --> CL
+  CL -->|fetch, session cookie, CSRF header| API
+  CL -.->|401: clear cache, go to /login| APPL
+  CL --> C
+  API --> C
+```
+
+**Folder structure (feature-based)**
+```
+apps/web/src/
+  app/            router.tsx, providers.tsx (QueryClient, Mantine), RequireAuth.tsx, DashboardPage (composes features)
+  shared/api/     client.ts (fetch wrapper: credentials, csrf header, error → ApiError, 401 → redirect), queryKeys.ts
+  shared/ui/      StateViews (Loading/Empty/Error), Money, DateText (formats from /config)
+  features/auth/       LoginPage, useMe, useLogin, useLogout
+  features/inventory/  KpiBar, FilterBar, InventoryTable, useInventorySearch (URL ↔ filters)
+  features/data-quality/ DqPanel, useDataQuality
+  features/vehicle/    VehiclePage, ActionForm, ActionHistory, useVehicle, useLogAction
+```
+A feature imports only from `shared/` and `@contracts`, never from another feature. Only `shared/api` calls `fetch`.
+
+**State boundaries**
+- Server state lives in TanStack Query.
+- Filters, sort and page live in URL search params. Query keys are derived from the URL (`['inventory', searchParams]`), so views can be shared and the back button works.
+- Local UI state (form inputs, open panels) uses `useState`.
+- There is no global store library; nothing needs one.
+- After `useLogAction` succeeds, it invalidates `['vehicle', id]` and `['inventory']`.
+
+**Auth handling**
+- `RequireAuth` wraps the protected routes and uses `useMe`.
+- The API client turns any 401 into `queryClient.clear()` plus a redirect to `/login?next=…`.
+- No token is ever readable by JS: the session lives in an httpOnly cookie. The CSRF token is held in memory only.
+
+**States**
+- Every data region (KPI bar, table, DQ panel, history, facets) has loading, empty and error views from `shared/ui/StateViews`.
+- The KPI bar always shows "last synced at" and the DQ count next to "% of lot aging" (BR-17, BR-38).
+- Detailed behaviour belongs in each slice's spec.
+
+**UI library: Mantine.** It provides a table, inputs, pagination, notifications and layout out of the box, needs no Tailwind or design-system work, and its docs are good. MUI would also work but is heavier to theme. shadcn/ui means copying and owning components, which takes time we don't have.
+
+**Frontend tests**
+- Vitest + RTL + MSW at the component and feature level: states, URL-to-filter mapping, formatting (AC-21).
+- Playwright (optional): login → dashboard → log action, plus one cross-store URL check, run against compose.
+
+**Dashboard layout (low fidelity)**
+```
+┌ Header: Store A · Last synced 2026-11-27 14:02 · [Synthetic data] ·  user ▾ Logout ┐
+├ KPI bar: Aging count │ Aging value (n lack price) │ Avg days │ % lot aging (DQ: n) ┤
+├ Filters: [Make ▾] [Model ▾] [Min days] [Max days] [Reset]                          ┤
+├ Inventory table (aging rows first, highlighted badge)                    ┌ DQ panel ┐
+│  Stock# │ VIN(flag) │ Make │ Model │ Status │ Days │ Price │ Aging      │ code │ row│
+│  …                                                     ‹ 1 2 3 › │ …          │
+└───────────────────────────────────────────────────────────────────────┴───────────┘
+```
+
+## 7. Maintainability
+
+**Monorepo (pnpm workspaces)**
+```
+apps/api/src/{domain, application, infrastructure/db, http, cli, config, composition-root.ts}
+apps/web/src/{app, shared, features}
+packages/contracts/src/   (Zod schemas: auth, inventory, vehicle, dq, config, errors)
+config/app.config.json    (policy)
+seed/                     (manifest.json, stores.json, inventory/<store>.csv, action-events.json)
+docker-compose.yml, docker/db-init.sql (creates inventory + inventory_test)
+```
+
+**Configuration (constitution VI)**
+- **Policy** lives in `config/app.config.json` and is Zod-validated at startup (fail fast). It holds `aging_threshold_days`, `actions[] {code,label,definition,active}`, `source_status_mapping`, `source_date_formats`, `currency`, `display_format`.
+- **Environment variables:** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `SESSION_SECRET`, `COOKIE_SECURE`, `LOG_LEVEL`, `PORT`.
+- Logic and UI contain no threshold or action literals. The UI reads them from `GET /config`.
+
+**Developer commands**
+
+| Command | What it does |
+|---|---|
+| `docker compose up` | Runs migrations, seeds if the DB is empty (a refusal is logged and is not fatal), then starts the API |
+| `pnpm --filter api seed` | Seed loader (BR-19) |
+| `APP_ENV=development pnpm --filter api db:reset` | Dev reset (BR-22) |
+| `pnpm test` | Runs all tests |
+
+**Testing strategy (constitution VII): selective TDD**
+- Business rules and isolation are written **test-first**: the AC becomes a failing test, then the code makes it pass. UI and framework/setup code are tested **after** they are built.
+- Every test name starts with its AC ID (`it('AC-19: …')`).
+- A CI script greps the test names to check that AC-01…AC-34 are all present.
+
+| Area | Approach | Tooling | ACs |
+|---|---|---|---|
+| Domain pure functions (`storeToday`, `currentAction`, `deriveKpis`, seed classification) | Strict TDD | Vitest | AC-03, 08, 13, 15, 19, 20 |
+| `agingProjection` + inventory query | Test-first integration | Vitest + `app.inject` + `inventory_test`, `TRUNCATE` in `beforeEach`, serial | AC-01–07, 16, 18, 19 |
+| Isolation + append-only | Harness written together with the first protected route; every new route is added to it | same | AC-09, 17, 22, 23, 30 |
+| Seed loader / reset | Test-first | Vitest calling the CLI use cases | AC-10–14, 33 |
+| `LogAction` + vehicle history | Test-first | API integration | AC-24–29, 31, 32, 34 |
+| React UI | Test-after, a few component tests | Vitest + RTL + MSW | AC-21, loading/empty/error states |
+| E2E | Optional | Playwright | AC-01, 26, 23 smoke |
+
+Not test-first: Fastify/Drizzle wiring, Docker, styling. These have no rules to drive out.
+
+## 8. Extensibility map
+
+| [LATER] item | Seam that accommodates it | Rough effort |
+|---|---|---|
+| DMS sync, repeated sync (BR-L05) | `InventorySource` port. The seed CSV reader is the first adapter, and the domain classification pipeline is reused. `sync_run` already models one load per store. Add matching fields and a scheduler. | M (3–5 d) |
+| GM / read-only roles (BR-L09) | `RequestContext` gains `role` + `storeIds[]`. `makeScopedRepos` takes a scope policy (`store_id = ANY($ids)`). `LogAction` checks a `canWrite(ctx)` policy. Add `role`/`dealer_group` tables. | S–M (2–3 d) |
+| Transfers (BR-L03) | The action is already only a proposal (AR-06). A new `transfer` module and events; `in_stock_since` stays source-driven (BR-09). | M |
+| Sold-vehicle history UI (BR-L14) | Data is retained. Add a scoped `status='sold'` query and route; `/vehicles/:id` already renders history. | S (0.5–1 d) |
+| Price history (BR-L07) | A new insert-only `price_event` table using the same repository and trigger pattern. `action_event` is unchanged. | S–M |
+| Analytics (MR-04–08) | Read-only queries over `action_event` snapshots, `activity_event` and `baseline_snapshot`, reusing `agingProjection`. New `analytics` feature on both sides. | M |
+| Aging buckets / per-store threshold (BR-L01–02) | `agingProjection(today, policy)` computes a bucket; the threshold comes from a policy lookup instead of one value. | S |
+| Domain events | `ActivityLog` port → dispatcher once a second independent consumer exists ([ADR-0006](adr/0006-no-event-bus.md)) | S |
+| Metrics, tracing, dashboards, alerting | Metrics: `onRequest`/`onResponse` hooks (prom-client `/metrics`). Tracing: OpenTelemetry Node SDK + `@fastify/otel` registered before the app, which propagates the existing request id. Dashboards/alerting: on top of JSON logs and metrics in the hosting platform. | S each |
+
+## 9. Observability
+
+- **Logs:** Fastify's built-in pino JSON logger.
+  - `genReqId` reuses an incoming `x-request-id` or creates a UUID, and the API echoes it in the response header and in error bodies.
+  - After auth, `request.log` is replaced by a child logger carrying `storeId` and `userId`.
+  - **Redaction:** `req.headers.cookie`, `req.headers.authorization`, `res.headers["set-cookie"]`, `req.body.password`, `*.csrfToken`. Passwords, cookies and session IDs are never logged.
+- **Security events** have a distinct, searchable `event` field:
+
+| `event` | When | AC |
+|---|---|---|
+| `auth.login_failed` | Bad credentials or rate limit (identifier, IP; never the password) | AC-22 |
+| `auth.unauthenticated` | A protected route was called without a valid session | AC-22 |
+| `authz.cross_store_denied` | A scoped lookup found nothing, but the ID exists in another store. A narrow audit probe checks this after the 404 has been decided; the probe never returns data to the caller. Fields: `targetStoreId`, `resource`, `resourceId` | AC-23 |
+
+- **Health:** `GET /health` runs `SELECT 1` and returns `200 {status:"ok"}`, or `503` if the DB is down. Compose uses it as the API healthcheck.
+- **Errors:** one Fastify `setErrorHandler` maps errors to the envelope in §4 and logs 5xx at `error` level with the stack (server-side only).
+- **Product instrumentation vs technical logs:** `activity_event` (MR-01) is domain data, written through the `ActivityLog` port into Postgres. Logs are operational, go to stdout, and are never read by product logic.
+
+## 10. Risks and what would change at scale
+
+| Risk | Mitigation |
+|---|---|
+| A new route forgets scoping | Routes only receive scoped repos; the route-table and isolation-matrix tests fail for any unlisted route |
+| Timezone or date-boundary bugs | One `toStoreDate` function; AC-03 tests a fixed instant across two timezones |
+| OFFSET pagination drifts if data changes | Data is static in the MVP (seed only) |
+
+**At scale:**
+- Postgres Row-Level Security as a second isolation layer.
+- Keyset pagination.
+- A materialized daily aging snapshot instead of per-request projection.
+- Read replicas for analytics.
+- A job runner for DMS sync.
+- An event dispatcher or outbox when a second consumer appears.
+- An external IdP (OIDC) replacing local passwords.
+
+## 11. Design notes (not blockers)
+
+- **"Labelled synthetic" (BR-20):** there is no data-model field for it. The seed `manifest.json` must declare `"synthetic": true` or the loader refuses, and the UI shows a "Synthetic data" badge (AC-14).
+- **`dashboard_view` (MR-01):** recorded on each successful `GET /api/inventory`. Over-counting is harmless for "weekly active" (OQ-23).
+- **`session` table:** infrastructure, not a domain entity, so data-model.md is unchanged.
