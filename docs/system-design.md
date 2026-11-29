@@ -77,14 +77,77 @@ erDiagram
   vehicle ||--o{ action_event : "insert-only"
   user ||--o{ action_event : logs
   user ||--o{ activity_event : "insert-only"
-  store { uuid id PK; text name; text timezone }
-  user { uuid id PK; uuid store_id FK; text login_identifier UK; text credential; text display_name; timestamptz created_at }
-  vehicle { uuid id PK; uuid store_id FK; text vin; text vin_flag; text stock_number; text make; text model; int model_year; text inventory_type; text source_status; text status; date in_stock_since; numeric list_price; jsonb raw_row; text_arr dq_codes }
-  action_event { uuid id PK; uuid store_id FK; uuid vehicle_id FK; uuid user_id FK; text action_code; text note; timestamptz created_at; date in_stock_since_at_event; int days_in_stock_at_event; int threshold_at_event }
-  sync_run { uuid id PK; uuid store_id FK; timestamptz finished_at; int rows_received; int rows_stored; int rows_excepted }
-  import_exception { uuid id PK; uuid store_id FK; uuid sync_run_id FK; jsonb raw_row; text reason }
-  baseline_snapshot { uuid store_id PK; timestamptz taken_at; int threshold; int aging_count; numeric aging_value }
-  activity_event { uuid id PK; uuid store_id FK; uuid user_id FK; text type; timestamptz created_at }
+  store {
+    uuid id PK
+    text name
+    text timezone
+  }
+  user {
+    uuid id PK
+    uuid store_id FK
+    text login_identifier UK
+    text credential
+    text display_name
+    timestamptz created_at
+  }
+  vehicle {
+    uuid id PK
+    uuid store_id FK
+    text vin
+    text vin_flag
+    text stock_number
+    text make
+    text model
+    int model_year
+    text inventory_type
+    text source_status
+    text status
+    date in_stock_since
+    numeric list_price
+    jsonb raw_row
+    text_arr dq_codes
+  }
+  action_event {
+    uuid id PK
+    uuid store_id FK
+    uuid vehicle_id FK
+    uuid user_id FK
+    text action_code
+    text note
+    timestamptz created_at
+    date in_stock_since_at_event
+    int days_in_stock_at_event
+    int threshold_at_event
+  }
+  sync_run {
+    uuid id PK
+    uuid store_id FK
+    timestamptz finished_at
+    int rows_received
+    int rows_stored
+    int rows_excepted
+  }
+  import_exception {
+    uuid id PK
+    uuid store_id FK
+    uuid sync_run_id FK
+    jsonb raw_row
+    text reason
+  }
+  baseline_snapshot {
+    uuid store_id PK
+    timestamptz taken_at
+    int threshold
+    int aging_count
+    numeric aging_value
+  }
+  activity_event {
+    uuid id PK
+    uuid store_id FK
+    uuid user_id FK
+    text type
+    timestamptz created_at
+  }
 ```
 Physical additions (not domain entities):
 - Composite FKs `action_event(vehicle_id, store_id) → vehicle(id, store_id)` and `(user_id, store_id) → user(id, store_id)`. The database itself then rejects an event whose store differs from the vehicle's or the user's store.
