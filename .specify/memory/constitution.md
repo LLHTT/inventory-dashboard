@@ -56,6 +56,10 @@ Routes and use cases MUST reach store data only through store-scoped repositorie
 A frontend feature MUST import only from `shared/` and the shared contracts, never from another feature. `app/` composes features. Only `shared/api` calls `fetch`.
 *Rationale:* features can change without breaking each other.
 
+### XIII. Explicit backend modules
+The backend MUST be grouped into modules (`auth`, `inventory`, `actions`, `seed`) with layers inside each. A module MUST import another only through its public entry, in the directions given in ADR-0007, and MUST query only its own tables, except the `seed` tool.
+*Rationale:* parts can later be split off without untangling them.
+
 ## Sources of Truth
 
 - Architecture: `docs/system-design.md` and `docs/adr/`.
@@ -68,7 +72,9 @@ A frontend feature MUST import only from `shared/` and the shared contracts, nev
 - An amendment needs a stated reason, project owner approval and a version change.
 - Every spec and plan MUST check compliance with these principles.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-28
+**Version**: 1.3.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-30
+
+*1.3.0:* added principle XIII, so the backend keeps module boundaries (ADR-0007). Approved by the project owner.
 
 *1.2.0:* added principles IX–XII, so the approved architecture binds every spec and plan. Approved by the project owner.
 

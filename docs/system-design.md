@@ -205,15 +205,16 @@ sequenceDiagram
 sequenceDiagram
   participant SPA
   participant API
-  participant UC as LogAction use case
-  participant R as Store-scoped repos
+  participant UC as actions: LogAction
+  participant I as inventory (public entry)
+  participant R as actions: scoped repo
   participant DB
   SPA->>API: POST /api/vehicles/:id/actions {actionCode, note} + x-csrf-token
   API->>API: auth + CSRF + Zod validation
   API->>UC: execute(ctx, vehicleId, actionCode, note)
   UC->>UC: config.isActiveCode(actionCode)? else 422 INVALID_ACTION_CODE (AR-01, AR-08)
-  UC->>R: vehicles.findAged(vehicleId, today, threshold) [WHERE store_id=$ctx]
-  R-->>UC: null → 404 NOT_FOUND (+ log authz.cross_store_denied if exists elsewhere)
+  UC->>I: getAgedVehicle(ctx, vehicleId, today, threshold) [WHERE store_id=$ctx]
+  I-->>UC: null → 404 NOT_FOUND (+ log authz.cross_store_denied if exists elsewhere)
   UC->>UC: row.isAging? else 409 VEHICLE_NOT_AGING (AR-02)
   UC->>R: actionEvents.insert({storeId: ctx, vehicleId, userId: ctx, code, note, snapshot fields from row}) (MR-03)
   R->>DB: INSERT action_event (composite FKs enforce same store)
@@ -223,51 +224,58 @@ sequenceDiagram
 
 ## 4. Backend architecture
 
-**Layers, only where there is logic** (dependency rule: arrows point inward).
+One process, grouped **by module, with layers inside** ([ADR-0007](adr/0007-backend-modules.md)).
+
+| Module | Does | Owns tables | May use |
+|---|---|---|---|
+| `auth` | Login, logout, session, password hashing | `store`, `user`, `session` | `shared` |
+| `inventory` | List, filters, KPIs, facets, data quality, aging, seed classification | `vehicle`, `sync_run`, `import_exception`, `baseline_snapshot` | `shared` |
+| `actions` | Vehicle detail, history, `LogAction`, current action | `action_event` | `inventory`, `auth`, `shared` |
+| `seed` (CLI only) | `LoadSeed`, `ResetDatabase` | none; writes all tables | `inventory`, `auth`, `shared` |
+
+`activity_event` is written only through the shared `ActivityLog` adapter.
 
 ```mermaid
 flowchart TB
-  CLI[cli<br/>seed, db:reset]
-  HTTP[http<br/>plugins: auth, CSRF, errors, logging<br/>routes]
-  subgraph APP[application]
-    UC[use cases<br/>Login, LogAction, LoadSeed, ResetDatabase]
-    PORTS([ports<br/>Clock, PasswordHasher, ActivityLog,<br/>AppConfig, scoped repositories])
+  APP[app: Fastify, plugins, health<br/>composition-root.ts]
+  CLI[cli: seed, db:reset]
+  subgraph MOD[modules]
+    AUTH[auth]
+    ACT[actions]
+    INV[inventory<br/>agingProjection]
+    SEED[seed]
   end
-  DOM[domain: pure functions<br/>store date, current action,<br/>KPIs, seed classification]
-  subgraph INF[infrastructure]
-    AD[adapters<br/>argon2, clock, config,<br/>activity log, session store]
-    SC[store-scoped repositories and queries]
-    AG[agingProjection]
-  end
+  SH[shared<br/>config, clock, store date, RequestContext,<br/>store scoping, ActivityLog, db schema]
   DB[(PostgreSQL)]
   SRC([InventorySource port<br/>seed CSV now, DMS LATER])
 
-  HTTP -->|writes and login| UC
-  HTTP -->|simple reads| SC
-  HTTP -->|dashboard_view| PORTS
-  HTTP --> DOM
-  CLI --> UC
-  UC --> DOM
-  UC --> PORTS
-  UC --> SRC
-  AD -.->|implements| PORTS
-  SC -.->|implements| PORTS
-  SC --> AG
-  SC --> DB
-  AD --> DB
+  APP -->|routes| AUTH
+  APP -->|routes| INV
+  APP -->|routes| ACT
+  CLI --> SEED
+  ACT -->|aging state| INV
+  ACT -->|display names| AUTH
+  SEED -->|classify, baseline| INV
+  SEED -->|hash passwords| AUTH
+  SEED --> SRC
+  MOD --> SH
+  MOD --> DB
 ```
-Solid arrows are calls; dashed arrows mean "implements". `composition-root.ts` wires adapters to ports.
 
+**Rules**
+- A module imports another only through its `index.ts`, in the directions above.
+- A module queries only its own tables. Exceptions: `seed`, and foreign keys in the shared schema.
+- Inside a module, dependencies point inward: `http` and `infrastructure` → `application` → `domain`. A layer exists only where there is logic.
+- Simple reads (inventory list, DQ panel, facets, vehicle detail) need no use case. Routes call store-scoped queries directly. Vehicle detail combines the `inventory` entry with the `actions` history.
+
+**Layers**
 - **domain/**: pure functions with no I/O.
-  - `toStoreDate(instant, tz)` and `storeToday(tz, now)`. This is the only place timezone conversion happens (BR-05).
-  - `currentAction(events, inStockSince, tz)` (AR-04) and `isPreviousStay` (AR-05).
-  - `deriveKpis(aggregates)` (BR-33–36, BR-38).
-  - Seed classification: `mapStatus`, `parseDate`, `parsePrice`, `vinFlag`, `dqCodes` (BR-01–03, BR-13–14, BR-23–27).
-- **application/**: use cases that contain real rules: `Login`, `LogAction`, `LoadSeed`, `ResetDatabase`.
-  - Ports: `Clock`, `PasswordHasher`, `ActivityLog`, `AppConfig`, plus the store-scoped repositories.
-  - Simple reads (inventory list, DQ panel, vehicle detail, facets) need no use case. Routes call store-scoped query objects directly.
-- **infrastructure/**: Drizzle schema and migrations, `agingProjection` (the single aging definition, [ADR-0004](adr/0004-aging-computation.md)), store-scoped repositories and queries ([ADR-0003](adr/0003-data-access-isolation.md)), session store, argon2 adapter.
-- **http/**: Fastify app, auth/CSRF/error/logging plugins, routes. All objects are wired in `composition-root.ts` (manual DI, no container).
+  - `shared`: `toStoreDate(instant, tz)` and `storeToday(tz, now)`, the only timezone conversion (BR-05).
+  - `actions`: `currentAction(events, inStockSince, tz)` (AR-04) and `isPreviousStay` (AR-05).
+  - `inventory`: `deriveKpis(aggregates)` (BR-33–36, BR-38), and seed classification `mapStatus`, `parseDate`, `parsePrice`, `vinFlag`, `dqCodes` (BR-01–03, BR-13–14, BR-23–27).
+- **application/**: use cases with real rules (`Login`, `LogAction`, `LoadSeed`, `ResetDatabase`) and their ports (`Clock`, `PasswordHasher`, `ActivityLog`, `AppConfig`, scoped repositories).
+- **infrastructure/**: port adapters, store-scoped repositories and queries ([ADR-0003](adr/0003-data-access-isolation.md)), and `agingProjection` in `inventory` ([ADR-0004](adr/0004-aging-computation.md)).
+- **http/**: each module's routes. Plugins (auth, CSRF, errors, logging) and manual DI (`composition-root.ts`, no container) sit in `app/`.
 - **Events:** there is no event bus. Use cases call the `ActivityLog` port directly. [ADR-0006](adr/0006-no-event-bus.md) covers the decision and when to change it.
 
 **API (JSON, `/api`, Zod contracts)**
@@ -395,7 +403,12 @@ A feature imports only from `shared/` and `@contracts`, never from another featu
 
 **Monorepo (pnpm workspaces)**
 ```
-apps/api/src/{domain, application, infrastructure/db, http, cli, config, composition-root.ts}
+apps/api/src/
+  app/                    server, plugins, composition-root.ts
+  modules/{auth, inventory, actions, seed}/
+                          index.ts (public entry), domain/, application/, infrastructure/, http/ (as needed)
+  shared/                 config, domain, request context, activity log, db (schema, migrations, scoping)
+  cli/                    migrate, seed, db:reset
 apps/web/src/{app, shared, features}
 packages/contracts/src/   (Zod schemas: auth, inventory, vehicle, dq, config, errors)
 config/app.config.json    (policy)
@@ -431,6 +444,7 @@ docker-compose.yml, docker/db-init.sql (creates inventory + inventory_test)
 | `LogAction` + vehicle history | Test-first | API integration | AC-24–29, 31, 32, 34 |
 | React UI | Test-after, a few component tests | Vitest + RTL + MSW | AC-21, loading/empty/error states |
 | E2E | Optional | Playwright | AC-01, 26, 23 smoke |
+| Module boundaries | Set up with the scaffold | ESLint import restrictions | — |
 
 Not test-first: Fastify/Drizzle wiring, Docker, styling. These have no rules to drive out.
 
@@ -445,6 +459,7 @@ Not test-first: Fastify/Drizzle wiring, Docker, styling. These have no rules to 
 | Price history (BR-L07) | A new insert-only `price_event` table using the same repository and trigger pattern. `action_event` is unchanged. | S–M |
 | Analytics (MR-04–08) | Read-only queries over `action_event` snapshots, `activity_event` and `baseline_snapshot`, reusing `agingProjection`. New `analytics` feature on both sides. | M |
 | Aging buckets / per-store threshold (BR-L01–02) | `agingProjection(today, policy)` computes a bucket; the threshold comes from a policy lookup instead of one value. | S |
+| Split into services | Module public entries and table ownership; required changes are listed in [ADR-0007](adr/0007-backend-modules.md) | L |
 | Domain events | `ActivityLog` port → dispatcher once a second independent consumer exists ([ADR-0006](adr/0006-no-event-bus.md)) | S |
 | Metrics, tracing, dashboards, alerting | Metrics: `onRequest`/`onResponse` hooks (prom-client `/metrics`). Tracing: OpenTelemetry Node SDK + `@fastify/otel` registered before the app, which propagates the existing request id. Dashboards/alerting: on top of JSON logs and metrics in the hosting platform. | S each |
 

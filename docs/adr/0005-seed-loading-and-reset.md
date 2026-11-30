@@ -27,7 +27,7 @@
 - **Reset:** CLI `pnpm --filter api db:reset`.
   - It runs only if `APP_ENV === "development"` exactly; otherwise it exits 1 and changes nothing.
   - It runs `TRUNCATE … RESTART IDENTITY CASCADE`.
-  - It lives in `src/cli/`, and an import test checks that `http/` never imports it.
+  - It lives in the `seed` module and is run from `src/cli/`. A lint rule stops `app/` and other modules from importing it.
 - **Compose:** the API entrypoint runs `migrate`, then `seed` (a refusal is logged and is not fatal), then `serve`.
 
 **Alternatives**

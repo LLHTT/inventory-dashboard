@@ -9,7 +9,7 @@
 
 **Decision**
 - **One request context.** The auth `preHandler` builds `RequestContext {userId, storeId, storeTz}` from the session. Only `/auth/login` and `/health` are allowlisted to skip it.
-- **One scoped data layer.** Each request calls `makeScopedRepos(db, ctx.storeId)`.
+- **One scoped data layer.** Each request calls `makeScopedRepos(db, ctx.storeId)`, which assembles each module's repositories on a shared scoping base (ADR-0007).
   - Every query appends `store_id = $ctx`.
   - No method accepts a store ID.
   - Routes and use cases never receive the raw `db`.

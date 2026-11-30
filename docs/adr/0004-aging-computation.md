@@ -9,7 +9,7 @@
 
 **Decision**
 - **Timezone stays in the domain (pure TS).** `toStoreDate(instant, tz)` and `storeToday(tz, now)` are the only timezone code. The same function also serves AR-04 (`currentAction`) and seed timestamps. `Clock` is injected, so tests fix the instant (AC-03).
-- **Aging arithmetic lives in SQL, defined once.** `infrastructure/db/agingProjection(today, threshold)` is a Drizzle `sql` fragment that adds:
+- **Aging arithmetic lives in SQL, defined once.** `agingProjection(today, threshold)`, in `modules/inventory/infrastructure`, is a Drizzle `sql` fragment that adds:
   - `days_in_stock = $today - in_stock_since`
   - `is_aging = status='in_stock' AND in_stock_since IS NOT NULL AND days > $threshold` (BR-06)
   - `aging_start_date = in_stock_since + $threshold + 1` (BR-08)

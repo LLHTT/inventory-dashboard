@@ -10,7 +10,7 @@
 **Decision**
 - **Shape:** a modular monolith in one pnpm monorepo: `apps/web`, `apps/api` and `packages/contracts`.
 - **Web:** React + Vite + React Router + TanStack Query + Mantine.
-- **API:** Fastify + Zod type provider, with Clean layering (domain / application / infrastructure / http) and manual DI in one composition root.
+- **API:** Fastify + Zod type provider, grouped by module (ADR-0007) with Clean layering inside (domain / application / infrastructure / http) and manual DI in one composition root.
 - **Data:** PostgreSQL 16 accessed through Drizzle ORM.
 - **Contracts:** Zod schemas shared by web and API.
 - **Run:** `docker compose up` (db, api, web).
