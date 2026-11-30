@@ -1,6 +1,6 @@
 # System Design: Intelligent Inventory Dashboard (MVP)
 
-Status: approved. Source of truth: `.specify/memory/constitution.md` and `docs/domain/*` (frozen 2026-11-27). This document designs [MVP] items only. Decisions are recorded in [`docs/adr/`](adr/).
+Status: approved. Source of truth: `.specify/memory/constitution.md` and `docs/domain/*` (frozen 2026-11-27). This document designs [MVP] items only. Decisions are recorded in [`docs/adr/`](adr/). The current delivery builds part of this design (§1.1).
 
 ## 1. Context and scope
 
@@ -17,6 +17,25 @@ A manager signs in and sees their store's unsold inventory. Aging vehicles are h
 | — | Price history BR-L07; sold-vehicle history UI BR-L14; multi-currency BR-L12 |
 
 Assumed volume: several thousand vehicles per store (OQ-25).
+
+### 1.1 Delivery scope
+
+The current delivery implements the frontend and mocks the rest ([plan](frontend-plan.md), [ADR-0009](adr/0009-mock-api.md)).
+
+| Part | State | Note |
+|---|---|---|
+| React app and design system | Built | §6 |
+| Contracts (`packages/contracts`) | Built | Shared with the mock |
+| Business rules (`packages/domain`) | Built | Run only inside the mock |
+| Tests and CI for the built parts | Built | |
+| HTTP API (§4) | Mocked | MSW handlers |
+| Sessions, CSRF, rate limit, store isolation (§5) | Mocked | Simulated; no security guarantee |
+| Action log and activity events | Mocked | Browser storage; no integrity guarantee |
+| Seed data | Mocked | Synthetic rows inside the mock |
+| Fastify modules, PostgreSQL, Drizzle | Designed only | §4 |
+| Seed loader and development reset CLI | Designed only | AC-10–12 and AC-33 deferred |
+| Docker Compose run | Designed only | |
+| Server observability (§9) | Designed only | |
 
 ## 2. Architecture
 
@@ -36,12 +55,12 @@ Details and rejected alternatives: [ADR-0001](adr/0001-stack.md).
 
 | Concern | Choice |
 |---|---|
-| Frontend | React 18 + Vite + TS, React Router, TanStack Query, Mantine UI |
+| Frontend | React 19 + Vite + TS, React Router, TanStack Query, Tailwind v4 + `cva` ([ADR-0008](adr/0008-ui-stack.md)) |
 | Backend | Node 22 + Fastify + TS, Zod validation (`fastify-type-provider-zod`) |
 | Contracts | `packages/contracts`: Zod schemas and inferred types shared by web and api |
 | Database / data access | PostgreSQL 16 + Drizzle ORM (SQL-like, typed, migrations) |
 | Auth (decides OQ-20) | Username + password (`@node-rs/argon2`), server-side session in Postgres via `@fastify/session`, `@fastify/cookie`, `@fastify/csrf-protection`, `@fastify/rate-limit`. [ADR-0002](adr/0002-auth-session.md) |
-| Testing | Vitest (unit + API integration against the compose Postgres `inventory_test` DB, truncated between tests), React Testing Library + MSW; Playwright optional |
+| Testing | Vitest, React Testing Library + MSW, Playwright with axe. Backend: Vitest API integration against the compose Postgres `inventory_test` DB, truncated between tests |
 | Local run | `docker compose up`: `db`, `api` (migrate → seed-if-empty → serve), `web` (nginx serving the built SPA and proxying `/api`, so everything is same-origin) |
 
 ## 3. Diagrams
@@ -269,12 +288,12 @@ flowchart TB
 - Simple reads (inventory list, DQ panel, facets, vehicle detail) need no use case. Routes call store-scoped queries directly. Vehicle detail combines the `inventory` entry with the `actions` history.
 
 **Layers**
-- **domain/**: pure functions with no I/O.
+- **domain**: pure functions with no I/O, in `packages/domain` with one folder per owner ([ADR-0009](adr/0009-mock-api.md)). `inventory` and `actions` import only `shared` and their own folder.
   - `shared`: `toStoreDate(instant, tz)` and `storeToday(tz, now)`, the only timezone conversion (BR-05).
   - `actions`: `currentAction(events, inStockSince, tz)` (AR-04) and `isPreviousStay` (AR-05).
-  - `inventory`: `deriveKpis(aggregates)` (BR-33–36, BR-38), and seed classification `mapStatus`, `parseDate`, `parsePrice`, `vinFlag`, `dqCodes` (BR-01–03, BR-13–14, BR-23–27).
+  - `inventory`: aging (BR-04–08), `deriveKpis(aggregates)` (BR-33–36, BR-38), and seed classification `mapStatus`, `parseDate`, `parsePrice`, `vinFlag`, `dqCodes` (BR-01–03, BR-13–14, BR-23–27).
 - **application/**: use cases with real rules (`Login`, `LogAction`, `LoadSeed`, `ResetDatabase`) and their ports (`Clock`, `PasswordHasher`, `ActivityLog`, `AppConfig`, scoped repositories).
-- **infrastructure/**: port adapters, store-scoped repositories and queries ([ADR-0003](adr/0003-data-access-isolation.md)), and `agingProjection` in `inventory` ([ADR-0004](adr/0004-aging-computation.md)).
+- **infrastructure/**: port adapters, store-scoped repositories and queries ([ADR-0003](adr/0003-data-access-isolation.md)), and `agingProjection` in `inventory` ([ADR-0004](adr/0004-aging-computation.md)). In this delivery the TypeScript aging in `domain` is the only definition; before the API is built, either it or `agingProjection` is retired.
 - **http/**: each module's routes. Plugins (auth, CSRF, errors, logging) and manual DI (`composition-root.ts`, no container) sit in `app/`.
 - **Events:** there is no event bus. Use cases call the `ActivityLog` port directly. [ADR-0006](adr/0006-no-event-bus.md) covers the decision and when to change it.
 
@@ -321,28 +340,31 @@ Full detail is in [ADR-0003](adr/0003-data-access-isolation.md).
 | `/login` | Login form | `POST /auth/login` |
 | `/` | Dashboard: header (store, last synced at, "Synthetic data" badge, logout), KPI bar, filters, aging-first table with aging highlight (BR-30), DQ panel | `/inventory`, `/inventory/facets`, `/data-quality`, `/config` |
 | `/vehicles/:id` | Vehicle detail: attributes, derived aging, current action, action form (only when `canLogAction`), history with "previous stay" label | `/vehicles/:id`, `POST …/actions` |
+| `/design-system` | Gallery of tokens and component variants | None |
 
 **Component diagram**
 ```mermaid
 flowchart TB
   subgraph WEB[apps/web]
-    APPL[app<br/>router, providers, RequireAuth,<br/>DashboardPage]
+    APPL[app<br/>router, providers, RequireAuth,<br/>DashboardPage, startMocks]
     subgraph FEAT[features: no imports between them]
       FA[auth]
       FI[inventory]
       FD[data-quality]
       FV[vehicle]
     end
-    UI[shared/ui<br/>StateViews, Money, DateText]
+    DS[shared/design-system<br/>tokens, ui]
+    SH[shared<br/>config, format]
     Q[TanStack Query<br/>server-state cache]
-    CL[shared/api<br/>client, queryKeys]
+    CL[shared/api<br/>client]
   end
   URL[URL search params<br/>filters, sort, page]
   C[[packages/contracts<br/>Zod schemas and types]]
-  API[Fastify API]
+  API[API: MSW mock now,<br/>Fastify later]
 
-  APPL -->|composes| FEAT
-  FEAT --> UI
+  APPL -->|composes through index.ts| FEAT
+  FEAT --> DS
+  FEAT --> SH
   FEAT -->|query and mutation hooks| Q
   FI <--> URL
   Q --> CL
@@ -355,22 +377,31 @@ flowchart TB
 **Folder structure (feature-based)**
 ```
 apps/web/src/
-  app/            router.tsx, providers.tsx (QueryClient, Mantine), RequireAuth.tsx, DashboardPage (composes features)
-  shared/api/     client.ts (fetch wrapper: credentials, csrf header, error → ApiError, 401 → redirect), queryKeys.ts
-  shared/ui/      StateViews (Loading/Empty/Error), Money, DateText (formats from /config)
-  features/auth/       LoginPage, useMe, useLogin, useLogout
-  features/inventory/  KpiBar, FilterBar, InventoryTable, useInventorySearch (URL ↔ filters)
-  features/data-quality/ DqPanel, useDataQuality
-  features/vehicle/    VehiclePage, ActionForm, ActionHistory, useVehicle, useLogAction
+  app/            router.tsx, providers.tsx (QueryClient), RequireAuth.tsx, DashboardPage (composes features), startMocks.ts
+  shared/api/     client.ts (fetch wrapper: credentials, csrf header, response validation, error → ApiError, 401 → redirect)
+  shared/design-system/  tokens.css, ui/ (Button, Badge, Card, Input, Select, Table, KpiTile, StateView, PageLayout)
+  shared/config/  useConfig and its query key
+  shared/format/  money and date formatting (formats from /config)
+  features/auth/       index.ts, queryKeys.ts, LoginPage, useMe, useLogin, useLogout
+  features/inventory/  index.ts, queryKeys.ts, KpiBar, FilterBar, InventoryTable, useInventorySearch (URL ↔ filters)
+  features/data-quality/ index.ts, queryKeys.ts, DqPanel, useDataQuality
+  features/vehicle/    index.ts, queryKeys.ts, VehiclePage, ActionForm, ActionHistory, useVehicle, useLogAction
 ```
-A feature imports only from `shared/` and `@contracts`, never from another feature. Only `shared/api` calls `fetch`.
+
+**Feature boundaries (constitution XII)**
+- A feature imports only from `shared/` and `@contracts`, never from another feature.
+- `app/` imports a feature only through its `index.ts`.
+- Each feature owns its query keys.
+- When one feature's change affects another, `app/` connects them through a callback. The MVP needs none: logging an action changes nothing outside the vehicle feature.
+- Only `shared/api` calls `fetch`.
 
 **State boundaries**
 - Server state lives in TanStack Query.
 - Filters, sort and page live in URL search params. Query keys are derived from the URL (`['inventory', searchParams]`), so views can be shared and the back button works.
 - Local UI state (form inputs, open panels) uses `useState`.
 - There is no global store library; nothing needs one.
-- After `useLogAction` succeeds, it invalidates `['vehicle', id]` and `['inventory']`.
+- After `useLogAction` succeeds, it invalidates `['vehicle', id]`.
+- The dashboard refetches on window focus and every 60 seconds, shows "last synced at" and never labels data as live (BR-17).
 
 **Auth handling**
 - `RequireAuth` wraps the protected routes and uses `useMe`.
@@ -378,15 +409,13 @@ A feature imports only from `shared/` and `@contracts`, never from another featu
 - No token is ever readable by JS: the session lives in an httpOnly cookie. The CSRF token is held in memory only.
 
 **States**
-- Every data region (KPI bar, table, DQ panel, history, facets) has loading, empty and error views from `shared/ui/StateViews`.
+- Every data region (KPI bar, table, DQ panel, history, facets) has loading, empty and error views from `StateView`.
 - The KPI bar always shows "last synced at" and the DQ count next to "% of lot aging" (BR-17, BR-38).
 - Detailed behaviour belongs in each slice's spec.
 
-**UI library: Mantine.** It provides a table, inputs, pagination, notifications and layout out of the box, needs no Tailwind or design-system work, and its docs are good. MUI would also work but is heavier to theme. shadcn/ui means copying and owning components, which takes time we don't have.
+**UI:** Tailwind v4 and project components ([ADR-0008](adr/0008-ui-stack.md)). All UI follows the [design system](design-system/README.md).
 
-**Frontend tests**
-- Vitest + RTL + MSW at the component and feature level: states, URL-to-filter mapping, formatting (AC-21).
-- Playwright (optional): login → dashboard → log action, plus one cross-store URL check, run against compose.
+**Frontend tests:** unit, contract, component and integration tests with Vitest, React Testing Library and MSW; Playwright journeys, accessibility and visual tests. See the [plan](frontend-plan.md) §6.
 
 **Dashboard layout (low fidelity)**
 ```
@@ -406,11 +435,13 @@ A feature imports only from `shared/` and `@contracts`, never from another featu
 apps/api/src/
   app/                    server, plugins, composition-root.ts
   modules/{auth, inventory, actions, seed}/
-                          index.ts (public entry), domain/, application/, infrastructure/, http/ (as needed)
-  shared/                 config, domain, request context, activity log, db (schema, migrations, scoping)
+                          index.ts (public entry), application/, infrastructure/, http/ (as needed)
+  shared/                 config, request context, activity log, db (schema, migrations, scoping)
   cli/                    migrate, seed, db:reset
 apps/web/src/{app, shared, features}
 packages/contracts/src/   (Zod schemas: auth, inventory, vehicle, dq, config, errors)
+packages/domain/src/{shared, inventory, actions}
+packages/mock-api/        (MSW handlers, in-memory store, synthetic seed)
 config/app.config.json    (policy)
 seed/                     (manifest.json, stores.json, inventory/<store>.csv, action-events.json)
 docker-compose.yml, docker/db-init.sql (creates inventory + inventory_test)
@@ -418,22 +449,36 @@ docker-compose.yml, docker/db-init.sql (creates inventory + inventory_test)
 
 **Configuration (constitution VI)**
 - **Policy** lives in `config/app.config.json` and is Zod-validated at startup (fail fast). It holds `aging_threshold_days`, `actions[] {code,label,definition,active}`, `source_status_mapping`, `source_date_formats`, `currency`, `display_format`.
-- **Environment variables:** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `SESSION_SECRET`, `COOKIE_SECURE`, `LOG_LEVEL`, `PORT`.
+- **Environment variables (web):** `VITE_API_MODE` (`mock` in this delivery).
+- **Environment variables (api):** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `SESSION_SECRET`, `COOKIE_SECURE`, `LOG_LEVEL`, `PORT`.
 - Logic and UI contain no threshold or action literals. The UI reads them from `GET /config`.
 
 **Developer commands**
+
+This delivery:
+
+| Command | What it does |
+|---|---|
+| `pnpm install` | Installs dependencies |
+| `pnpm dev` | Starts the app with the mock API |
+| `pnpm build` | Builds the production app |
+| `pnpm test` | Runs unit, contract, component and integration tests |
+| `pnpm check` | Typecheck, lint, architecture checks, tests, AC coverage |
+| `pnpm test:e2e` | Journeys, accessibility and visual tests |
+
+With the backend:
 
 | Command | What it does |
 |---|---|
 | `docker compose up` | Runs migrations, seeds if the DB is empty (a refusal is logged and is not fatal), then starts the API |
 | `pnpm --filter api seed` | Seed loader (BR-19) |
 | `APP_ENV=development pnpm --filter api db:reset` | Dev reset (BR-22) |
-| `pnpm test` | Runs all tests |
 
 **Testing strategy (constitution VII): selective TDD**
 - Business rules and isolation are written **test-first**: the AC becomes a failing test, then the code makes it pass. UI and framework/setup code are tested **after** they are built.
 - Every test name starts with its AC ID (`it('AC-19: …')`).
-- A CI script greps the test names to check that AC-01…AC-34 are all present.
+- A CI script greps the test names to check that AC-01…AC-34 are all present, except those deferred (AC-10, 11, 12, 33).
+- The table below describes the full system. Test layers for this delivery are in the [plan](frontend-plan.md) §6.
 
 | Area | Approach | Tooling | ACs |
 |---|---|---|---|
