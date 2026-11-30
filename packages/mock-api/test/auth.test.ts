@@ -1,4 +1,9 @@
-import { loginResponseSchema, meSchema } from '@inventory/contracts';
+import {
+  loginResponseSchema,
+  meSchema,
+  routes,
+  type RouteDefinition,
+} from '@inventory/contracts';
 import { describe, expect, it } from 'vitest';
 import { A, B, errorCode, PASSWORD, useMock } from './helpers';
 
@@ -65,6 +70,38 @@ describe('sign-in and sessions (simulated by the mock)', () => {
     mock.clock().advance(8 * HOUR + 1);
     expect((await mock.call('me')).status).toBe(401);
   });
+
+  it.each(['never signed in', 'expired', 'signed out'])(
+    'AC-22: (simulated) returns no data and writes nothing: %s',
+    async (state) => {
+      let token = 'none';
+      if (state !== 'never signed in') token = (await mock.signIn(A)).token;
+      if (state === 'expired') mock.clock().advance(8 * HOUR + 1);
+      if (state === 'signed out') await mock.call('logout', { token });
+      const stored = () =>
+        Object.keys(mock.snapshot()).filter((key) => /:(action|activity):/.test(key));
+      const before = stored();
+      const protectedIds = Object.entries(routes as Record<string, RouteDefinition>)
+        .filter(([, route]) => route.session)
+        .map(([id]) => id);
+
+      expect(protectedIds).toContain('logAction');
+      for (const id of protectedIds) {
+        const response = await mock.call(id, {
+          params: { id: mock.context().loaded().vehicles[0]?.id ?? '' },
+          body: id === 'logAction' ? { actionCode: 'UNDER_REVIEW' } : undefined,
+          token,
+        });
+        expect([id, response.status, errorCode(response.body)]).toEqual([
+          id,
+          401,
+          'UNAUTHENTICATED',
+        ]);
+        expect(Object.keys(response.body as object)).toEqual(['error']);
+      }
+      expect(stored()).toEqual(before);
+    },
+  );
 
   it('keeps one session, which a new sign-in replaces', async () => {
     await mock.signIn(A);

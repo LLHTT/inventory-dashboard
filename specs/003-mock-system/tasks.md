@@ -112,16 +112,16 @@ description: "Task list for Phase 3 mock system"
 
 ### Tests first
 
-- [ ] T037 [US3] Add the `vehicle` and `logAction` cases to `MOCK/test/isolationCases.ts`; in `isolation.test.ts` write `AC-23: (simulated)` for both managers over list, filters, KPIs, data quality, history and direct read and write by the other store's ID, equal to an unknown ID apart from `requestId`, nothing written; `AC-09: (simulated)` shared VIN, no shared history
-- [ ] T038 [US3] Add to `MOCK/test/auth.test.ts`: `AC-22: (simulated)` every protected route, including `logAction`, with no session, an expired session and after sign-out returns no data and writes nothing
-- [ ] T039 [P] [US3] Write `MOCK/test/vehicle.test.ts`: detail of listed, sold and never-aging vehicles; history newest first with user name, label and `previousStay`; `canLogAction`; retired code label
-- [ ] T040 [P] [US3] Write `MOCK/test/actions.test.ts`: `AC-24: (simulated)`, `AC-25: (simulated)`, `AC-28: (simulated)` (compare every vehicle and other event before and after; current action updated in detail and list), `AC-30: (simulated)` (PUT, PATCH and DELETE are not handled and events are unchanged), `AC-34: (simulated)` with a later threshold change; AR-03 same code twice; AR-10 missing, invalid and duplicate VIN; note blank, 1,000 and 1,001 characters; non-JSON body and extra fields rejected; check order of contracts/api.md; refused storage write returns `INTERNAL` and logs nothing; two instances on one storage keep both events, with new events after all earlier ones
+- [X] T037 [US3] Add the `vehicle` and `logAction` cases to `MOCK/test/isolationCases.ts`; in `isolation.test.ts` write `AC-23: (simulated)` for both managers over list, filters, KPIs, data quality, history and direct read and write by the other store's ID, equal to an unknown ID apart from `requestId`, nothing written; `AC-09: (simulated)` shared VIN, no shared history
+- [X] T038 [US3] Add to `MOCK/test/auth.test.ts`: `AC-22: (simulated)` every protected route, including `logAction`, with no session, an expired session and after sign-out returns no data and writes nothing
+- [X] T039 [P] [US3] Write `MOCK/test/vehicle.test.ts`: detail of listed, sold and never-aging vehicles; history newest first with user name, label and `previousStay`; `canLogAction`; retired code label
+- [X] T040 [P] [US3] Write `MOCK/test/actions.test.ts`: `AC-24: (simulated)`, `AC-25: (simulated)`, `AC-28: (simulated)` (compare every vehicle and other event before and after; current action updated in detail and list), `AC-30: (simulated)` (PUT, PATCH and DELETE are not handled and events are unchanged), `AC-34: (simulated)` with a later threshold change; AR-03 same code twice; AR-10 missing, invalid and duplicate VIN; note blank, 1,000 and 1,001 characters; non-JSON body and extra fields rejected; check order of contracts/api.md; refused storage write returns `INTERNAL` and logs nothing; two instances on one storage keep both events, with new events after all earlier ones
 
 ### Routes
 
-- [ ] T041 [US3] Create `CON/vehicle.ts` (`ActionEvent`, `VehicleDetail`, strict action request; data-model.md `action_event.action_code`, `action_event.note`, `action_event.created_at`; narrowing: note at most 1,000 characters) and register `vehicle` and `logAction`; extend `routeTable.test.ts` to require exactly the ten routes of contracts/api.md
-- [ ] T042 [US3] Create `MOCK/src/actionLog.ts` (append and list only; one key per event; `createdAt` per research R2; data-model.md `action_event` constraints) and `MOCK/src/routes/vehicle.ts`: detail and logging per spec FR-017 and FR-018, setting user, store, time and the three snapshot fields itself; blank note to `null`
-- [ ] T043 [US3] Remove AC-09, 22, 23, 24, 25, 28, 30 and 34 from `quality/ac-pending.json`; run `pnpm check`: 15 covered, 17 pending, 4 deferred
+- [X] T041 [US3] Create `CON/vehicle.ts` (`ActionEvent`, `VehicleDetail`, strict action request; data-model.md `action_event.action_code`, `action_event.note`, `action_event.created_at`; narrowing: note at most 1,000 characters) and register `vehicle` and `logAction`; extend `routeTable.test.ts` to require exactly the ten routes of contracts/api.md
+- [X] T042 [US3] Create `MOCK/src/actionLog.ts` (append and list only; one key per event; `createdAt` per research R2; data-model.md `action_event` constraints) and `MOCK/src/routes/vehicle.ts`: detail and logging per spec FR-017 and FR-018, setting user, store, time and the three snapshot fields itself; blank note to `null`
+- [X] T043 [US3] Remove AC-09, 22, 23, 24, 25, 28, 30 and 34 from `quality/ac-pending.json`; run `pnpm check`: 15 covered, 17 pending, 4 deferred
 
 **Checkpoint**: all routes and error codes exist.
 

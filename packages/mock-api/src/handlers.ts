@@ -5,6 +5,7 @@ import { login, logout, me } from './routes/auth';
 import { config } from './routes/config';
 import { dataQuality } from './routes/dataQuality';
 import { facets, inventory } from './routes/inventory';
+import { logAction, vehicle } from './routes/vehicle';
 
 /** One resolver per route of the registry. */
 export const resolvers: ResolverTable = {
@@ -16,6 +17,8 @@ export const resolvers: ResolverTable = {
   inventory,
   facets,
   dataQuality,
+  vehicle,
+  logAction,
 };
 
 /** Handlers outside the registry. Must stay empty; the route-table test checks it. */

@@ -45,6 +45,26 @@ describe('route table', () => {
     ]).toEqual([]);
   });
 
+  it('has the ten routes of the system design', () => {
+    const signatures = table.map(([, route]) => signature(route.method, route.path));
+
+    expect(signatures).toEqual(
+      expect.arrayContaining([
+        'POST /api/auth/login',
+        'POST /api/auth/logout',
+        'GET /api/auth/me',
+        'GET /api/config',
+        'GET /api/inventory',
+        'GET /api/inventory/facets',
+        'GET /api/data-quality',
+        'GET /api/vehicles/:id',
+        'POST /api/vehicles/:id/actions',
+        'GET /api/health',
+      ]),
+    );
+    expect(signatures).toHaveLength(10);
+  });
+
   it('C-35: no route updates or deletes', () => {
     const writes = ['login', 'logout', 'logAction'];
     const problems = table

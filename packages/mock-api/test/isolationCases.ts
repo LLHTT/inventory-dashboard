@@ -21,4 +21,18 @@ export const isolationCases: IsolationCase[] = [
   { route: 'inventory', request: () => ({}), status: 200 },
   { route: 'facets', request: () => ({}), status: 200 },
   { route: 'dataQuality', request: () => ({}), status: 200 },
+  {
+    route: 'vehicle',
+    request: (_own, { vehicleId }) => ({ params: { id: vehicleId } }),
+    status: 404,
+  },
+  {
+    route: 'logAction',
+    request: ({ token }, { vehicleId }) => ({
+      params: { id: vehicleId },
+      body: { actionCode: 'UNDER_REVIEW' },
+      token,
+    }),
+    status: 404,
+  },
 ];

@@ -5,6 +5,11 @@ import { dataQualitySchema } from './dataQuality';
 import type { ErrorCode } from './errors';
 import { healthStatusSchema } from './health';
 import { facetsSchema, inventoryPageSchema, inventoryQuerySchema } from './inventory';
+import {
+  logActionRequestSchema,
+  logActionResponseSchema,
+  vehicleDetailSchema,
+} from './vehicle';
 
 export interface RouteDefinition {
   /** Only GET and POST are allowed; a test enforces it (C-35). */
@@ -97,6 +102,32 @@ export const routes = {
     status: 200,
     response: dataQualitySchema,
     errors: ['UNAUTHENTICATED'],
+  },
+  vehicle: {
+    method: 'GET',
+    path: '/vehicles/:id',
+    session: true,
+    csrf: false,
+    status: 200,
+    response: vehicleDetailSchema,
+    errors: ['UNAUTHENTICATED', 'NOT_FOUND'],
+  },
+  logAction: {
+    method: 'POST',
+    path: '/vehicles/:id/actions',
+    session: true,
+    csrf: true,
+    body: logActionRequestSchema,
+    status: 201,
+    response: logActionResponseSchema,
+    errors: [
+      'UNAUTHENTICATED',
+      'CSRF',
+      'VALIDATION',
+      'INVALID_ACTION_CODE',
+      'NOT_FOUND',
+      'VEHICLE_NOT_AGING',
+    ],
   },
 } satisfies Record<string, RouteDefinition>;
 

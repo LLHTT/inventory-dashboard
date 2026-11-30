@@ -1,4 +1,8 @@
-import { dataQualitySchema, inventoryPageSchema } from '@inventory/contracts';
+import {
+  dataQualitySchema,
+  inventoryPageSchema,
+  vehicleDetailSchema,
+} from '@inventory/contracts';
 import { describe, expect, it } from 'vitest';
 import { loadSeed } from '../src/seed/load';
 import { A, B, other, useMock, type Manager } from './helpers';
@@ -66,6 +70,63 @@ describe('store isolation (simulated by the mock)', () => {
       expect(response.status).toBe(422);
     },
   );
+
+  it.each([A, B] as const)(
+    'AC-23: (simulated) %s reads and writes nothing of the other store',
+    async (manager) => {
+      await mock.signIn(other(manager));
+      await mock.call('inventory');
+      const { token } = await mock.signIn(manager);
+      const foreign = recordsOf(other(manager));
+      const own = recordsOf(manager);
+      const reads = [
+        await mock.call('inventory'),
+        await mock.call('inventory', { query: { minDays: '0', page: '2' } }),
+        await mock.call('facets'),
+        await mock.call('dataQuality'),
+        await mock.call('vehicle', { params: { id: own.vehicleId } }),
+      ];
+      for (const response of reads) {
+        expect(response.status).toBe(200);
+        expect(foreign.markers.filter((marker) => response.text.includes(marker))).toEqual([]);
+      }
+
+      const withoutRequestId = (text: string) => text.replace(/"requestId":"[^"]+"/, '');
+      const unknown = '00000000-0000-4000-8000-000000000000';
+      const before = eventsOf(other(manager));
+      const allBefore = Object.keys(mock.snapshot()).filter((key) => key.includes(':action:'));
+      for (const [route, init] of [
+        ['vehicle', {}],
+        ['logAction', { body: { actionCode: 'UNDER_REVIEW' }, token }],
+      ] as const) {
+        const theirs = await mock.call(route, { ...init, params: { id: foreign.vehicleId } });
+        const none = await mock.call(route, { ...init, params: { id: unknown } });
+        expect([theirs.status, none.status]).toEqual([404, 404]);
+        expect(withoutRequestId(theirs.text)).toBe(withoutRequestId(none.text));
+      }
+      expect(eventsOf(other(manager))).toEqual(before);
+      expect(Object.keys(mock.snapshot()).filter((key) => key.includes(':action:'))).toEqual(
+        allBefore,
+      );
+    },
+  );
+
+  it('AC-09: (simulated) the same VIN is a separate record with no shared history', async () => {
+    const detailOfShared = async (manager: Manager) => {
+      await mock.signIn(manager);
+      const { items } = inventoryPageSchema.parse((await mock.call('inventory')).body);
+      const shared = items.find((item) => item.vin === 'SYNTHSHARED000001');
+      const response = await mock.call('vehicle', { params: { id: shared?.id ?? '' } });
+      return vehicleDetailSchema.parse(response.body);
+    };
+    const a = await detailOfShared(A);
+    const b = await detailOfShared(B);
+
+    expect(a.history.length).toBeGreaterThan(0);
+    expect(b.vehicle.id).not.toBe(a.vehicle.id);
+    expect(b.history).toEqual([]);
+    expect(b.vehicle.currentAction).toBeNull();
+  });
 
   it('AC-17: (simulated) a VIN in both stores is not flagged and reveals nothing', async () => {
     const seen = new Map<string, Set<string>>();

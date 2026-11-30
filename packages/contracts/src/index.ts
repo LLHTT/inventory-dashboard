@@ -5,3 +5,4 @@ export * from './errors';
 export * from './health';
 export * from './inventory';
 export * from './routes';
+export * from './vehicle';
