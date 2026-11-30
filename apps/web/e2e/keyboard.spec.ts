@@ -50,17 +50,6 @@ test('a wide table scrolls by keyboard and the page does not scroll sideways', a
   expect(overflow).toBe(0);
 });
 
-test('a figure too wide for its tile stays on one line and scrolls by keyboard', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 768, height: 800 });
-  const tile = page.getByRole('group', { name: 'Very large figure' });
-  await tile.focus();
-  await page.keyboard.press('ArrowRight');
-
-  await expect.poll(() => tile.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
-});
-
 test('motion stops when the user prefers reduced motion', async ({ page }) => {
   const button = page.getByRole('button', { name: 'Primary', exact: true });
   await expect(button).toHaveCSS('transition-duration', '0.15s');

@@ -52,7 +52,7 @@ States: enabled, disabled, invalid. The error is linked to the control. Patterns
 
 ## KpiTile
 
-One figure with a `label`, a `value` (`null` means no value; `"0"` is a value) and an optional `note`. The value never breaks across lines: one too wide scrolls inside the tile, which the keyboard can focus. Patterns: KPI tile.
+One figure with a `label`, a `value` (`null` means no value; `"0"` is a value) and an optional `note`. A value too wide for the tile wraps between digit groups, so all of it is always visible. Patterns: KPI tile.
 
 ## PageLayout
 

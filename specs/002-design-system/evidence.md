@@ -26,9 +26,14 @@ Pull request #3, `ubuntu-latest`, commit `9f8c746`.
 
 Step times in attempt 1: `check` 16 s, `test:e2e` 6 s, `test:visual` 33 s including the image download, `check:violations` 122 s. All well within 10 minutes.
 
+Third run, commit `f5f5e79`: passed in 3 min 37 s.
+
 CI renders the same images as the Apple Silicon Mac.
 
-## Pending
+## KPI figure fix
 
-- Owner approval of the four approved images (T035).
-- A third CI run (T051), on the commit that records these results; see the pull request.
+The owner found that a figure too wide for its tile was cut off with no visible scroll bar. It now wraps between digit groups, so all of it is shown. Locally: `pnpm check` 127 tests, `pnpm test:e2e` 9, `pnpm test:visual` 4, violations 28 of 28. The CI result for this change is on the pull request.
+
+## Image approval
+
+The owner approved the four images on 2026-11-30, including the two gallery images updated by the fix.

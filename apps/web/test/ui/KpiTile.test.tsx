@@ -11,12 +11,18 @@ describe('KpiTile', () => {
     expect(tile()).toHaveTextContent('Aging vehicles21 without a price');
   });
 
-  it('keeps a figure on one line and lets the keyboard scroll to the rest', () => {
-    render(<KpiTile label="Aging vehicles" value="1,234,567,890.00" />);
+  it.each([
+    ['1,234,567.00', ['1,', '234,', '567.00']],
+    ['1.234.567,89 €', ['1.', '234.', '567,89 €']],
+    ['1\u00a0234\u00a0567', ['1\u00a0', '234\u00a0', '567']],
+    ['12.5%', ['12.5%']],
+  ])('lets %s wrap only between digit groups, with the text unchanged', (value, groups) => {
+    render(<KpiTile label="Aging vehicles" value={value} />);
+    const figure = screen.getByText((_, element) => element?.textContent === value);
+    const parts = [...figure.childNodes].filter((node) => node.nodeName !== 'WBR');
 
-    expect(screen.getByText('1,234,567,890.00')).toHaveClass('whitespace-nowrap');
-    expect(tile()).toHaveAttribute('tabindex', '0');
-    expect(tile()).toHaveClass('overflow-x-auto');
+    expect(parts.map((node) => node.textContent)).toEqual(groups);
+    expect(figure.querySelectorAll('wbr')).toHaveLength(groups.length - 1);
   });
 
   it('shows a value of zero as zero', () => {

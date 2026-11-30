@@ -105,7 +105,7 @@ Each task follows its row in [contracts/components.md](contracts/components.md) 
 **Independent Test**: `pnpm test:visual` passes unchanged, fails with difference images after a token change, and passes after reverting.
 
 - [X] T034 [US3] Write `apps/web/e2e/visual/visual.spec.ts`: full-page captures of `/` (after the status shows) and `/design-system` at 768px and 1280px (data-model.md `Approved image.screen`, `Approved image.width`), after `document.fonts.ready`, failing on any request outside the app's origin
-- [ ] T035 [US3] Generate the four images with `pnpm test:visual:update`, show them to the owner for approval, then run `pnpm test:visual` three times with no failure
+- [X] T035 [US3] Generate the four images with `pnpm test:visual:update`, show them to the owner for approval, then run `pnpm test:visual` three times with no failure
 - [X] T036 [US3] Add case C-32 (`pnpm test:visual`) to `quality/violations/cases.js`; confirm it is rejected and that no approved image or other file changes
 - [X] T037 [US3] Update `.github/workflows/ci.yml`: run `pnpm test:visual` after `pnpm test:e2e`; keep the failure upload so it includes the expected, actual and difference images. On the draft pull request (ask the owner before pushing), time each CI step, add the expected cost of the violation cases still to come, and record it in `specs/002-design-system/evidence.md`. If the total nears 10 minutes, agree with the owner on faster violation runs or a separate job before continuing; do not only raise `timeout-minutes`
 
@@ -139,7 +139,7 @@ Each task follows its row in [contracts/components.md](contracts/components.md) 
 - [X] T048 [P] Add to `.github/CODEOWNERS`: `/playwright.visual.config.ts`, `/apps/web/src/shared/design-system/contrast.ts` and `parseTokens.ts`
 - [X] T049 Check the diff against SC-006 and SC-007: no styling in `apps/web/src/features/` or `apps/web/src/app/` outside the design system but layout, and no change in `packages/` or to mock behaviour
 - [X] T050 Run [quickstart.md](quickstart.md) scenarios 1–9 and scenarios 4–6 three times; record results in `specs/002-design-system/evidence.md`
-- [ ] T051 After the owner confirms, push and mark the draft pull request ready (or open it), using the template; confirm CI passes all four commands in under 10 minutes on three runs, download check of the artifact configuration included, and record it in `evidence.md`. If CI is over 10 minutes, report it to the owner
+- [X] T051 After the owner confirms, push and mark the draft pull request ready (or open it), using the template; confirm CI passes all four commands in under 10 minutes on three runs, download check of the artifact configuration included, and record it in `evidence.md`. If CI is over 10 minutes, report it to the owner
 
 ---
 

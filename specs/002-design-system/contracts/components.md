@@ -10,7 +10,7 @@ Exported from `shared/design-system/ui/index.ts`. No component accepts `classNam
 | `Input` | `label`; `type`: `text` (default) \| `number` \| `password`; `multiline?`; `error?`; `disabled?`; `name`, `value`, `onChange`, `required?`, `autoComplete?` | Visible label; error linked by `aria-describedby`, control marked invalid. `multiline` is for the action note and ignores `type` |
 | `Select` | `label`; `options`: `{value, label}[]`; `placeholder?` (the empty choice); `error?`; `disabled?`; `name`, `value`, `onChange` | Native `select`; same labelling as Input |
 | `Table` | `caption`; `columns`: `{key, header, type: 'text' \| 'number' \| 'money'}[]`; `rows`: `{id, cells}[]`; `emptyMessage` | `text` left; `number`, `money` right with tabular numerals, header included. A `null` cell shows "no value". No rows shows the empty state. Row order is kept; no sorting. Scrolls in a named, focusable region |
-| `KpiTile` | `label`; `value`: `string \| null`; `note?` | `null` shows "no value". The value stays on one line; a wider one scrolls inside the tile, a named group that the keyboard can focus |
+| `KpiTile` | `label`; `value`: `string \| null`; `note?` | `null` shows "no value". A value too wide for the tile wraps between digit groups, so all of it is shown; its text is unchanged |
 | `StateView` | `state`: `loading` \| `empty` \| `error`; `message`; `onRetry?` (error only) | `loading` is `role="status"`, `error` is `role="alert"`; retry is a Button labelled "Try again" |
 | `PageLayout` | `title`; `meta?` (header content such as badges and actions); `children` | Header on `inverse` with the `h1`; `main` stacks children with the page gap and width |
 
