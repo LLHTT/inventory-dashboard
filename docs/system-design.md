@@ -29,7 +29,7 @@ The current delivery implements the frontend and mocks the rest ([plan](frontend
 | Business rules (`packages/domain`) | Built | Run only inside the mock |
 | Tests and CI for the built parts | Built | |
 | HTTP API (§4) | Mocked | MSW handlers |
-| Sessions, CSRF, rate limit, store isolation (§5) | Mocked | Simulated; no security guarantee |
+| Sessions, CSRF, rate limit, store isolation (§5) | Mocked | Simulated; no security guarantee. The mock holds the session itself; no cookie is set ([ADR-0009](adr/0009-mock-api.md)) |
 | Action log and activity events | Mocked | Browser storage; no integrity guarantee |
 | Seed data | Mocked | Synthetic rows inside the mock |
 | Fastify modules, PostgreSQL, Drizzle | Designed only | §4 |
@@ -206,18 +206,18 @@ sequenceDiagram
   participant Auth as auth preHandler
   participant Q as InventoryQuery (store-scoped)
   participant DB
-  SPA->>API: GET /api/inventory?make=&model=&minDays=&maxDays=&sort=&page=
+  SPA->>API: GET /api/inventory?make=&model=&minDays=&maxDays=&page=
   API->>Auth: load session → RequestContext {userId, storeId, storeTz}
   Auth-->>API: 401 if no valid session (AC-22)
   API->>API: today = storeToday(storeTz, clock.now()) (pure domain)
-  API->>Q: list(filters, sort, page, today, threshold)
+  API->>Q: list(filters, page, today, threshold)
   Q->>DB: WITH aged AS (agingProjection WHERE store_id=$ctx AND status IN (in_stock,in_transit) AND filters) → page rows + KPI aggregates + total
   DB-->>Q: rows, aggregates
   Q-->>API: page, total, raw aggregates, lastSyncedAt
   API->>API: CurrentActions port (implemented by actions) → current action of each vehicle on the page (AR-11, ADR-0010)
   API->>API: deriveKpis(aggregates) (pure: %, avg, null when denominator 0)
   API->>DB: ActivityLog.record(dashboard_view) (MR-01)
-  API-->>SPA: {items, total, page, kpis, dqCountNoDate, lastSyncedAt}
+  API-->>SPA: {items, page, pageSize, total, kpis, lastSyncedAt, synthetic}
 ```
 
 ### 3.6 (c) Logging an action
@@ -306,7 +306,7 @@ flowchart TB
 | POST | `/auth/login`, `/auth/logout` | Rate-limited login; logout needs CSRF |
 | GET | `/auth/me` | User, store, csrfToken |
 | GET | `/config` | Active actions, currency/format, threshold (display only) |
-| GET | `/inventory` | Filters, sort, page (50) → items (with current action) + KPIs + lastSyncedAt |
+| GET | `/inventory` | Filters and page (50), in the fixed BR-29 order → items (with current action) + KPIs + lastSyncedAt + synthetic mark |
 | GET | `/inventory/facets` | Make and model values for filters (store-scoped) |
 | GET | `/data-quality` | Vehicle DQ codes + import exceptions (BR-25) |
 | GET | `/vehicles/:id` | Detail, derived aging, current action, history, `canLogAction` |
@@ -360,7 +360,7 @@ flowchart TB
     Q[TanStack Query<br/>server-state cache]
     CL[shared/api<br/>client]
   end
-  URL[URL search params<br/>filters, sort, page]
+  URL[URL search params<br/>filters, page]
   C[[packages/contracts<br/>Zod schemas and types]]
   API[API: MSW mock now,<br/>Fastify later]
 
@@ -399,7 +399,7 @@ apps/web/src/
 
 **State boundaries**
 - Server state lives in TanStack Query.
-- Filters, sort and page live in URL search params. Query keys are derived from the URL (`['inventory', searchParams]`), so views can be shared and the back button works.
+- Filters and page live in URL search params. Query keys are derived from the URL (`['inventory', searchParams]`), so views can be shared and the back button works.
 - Local UI state (form inputs, open panels) uses `useState`.
 - There is no global store library; nothing needs one.
 - After `useLogAction` succeeds, it invalidates `['vehicle', id]` and calls `onActionLogged`. `app/` then invalidates the inventory queries through the `inventory` feature's public entry.

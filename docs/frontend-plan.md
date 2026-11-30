@@ -170,8 +170,8 @@ apps/web             calls /api through shared/api only
 - Only the mock imports `domain`; the UI never computes aging or KPIs.
 - The future API reuses the package and keeps the module ownership of ADR-0007: store date is shared, current action belongs to `actions`, and aging, KPIs and row classification belong to `inventory`. `domain` is split into matching folders, and each backend module imports only the shared folder and its own.
 - The mock covers all routes and error codes, sessions, CSRF, cross-store 404, filtering, pagination and an append-only log persisted in browser storage.
-- An injected clock and fixed seed date make results deterministic.
-- Demo controls force latency and errors, and reset browser storage. The mock provides them and they start from the same entry point, so the app UI does not depend on them.
+- Two injected clocks: a fixed seed date for business time, so results are deterministic, and elapsed time for sessions and the sign-in limit.
+- Demo controls (`window.inventoryMock`) force latency and errors, and reset browser storage. The mock provides them and they start from the same entry point, so the app UI does not depend on them. See the [mock README](../packages/mock-api/README.md).
 - The mock demonstrates UI behaviour only. It provides no security or data integrity guarantee, and the README MUST say so.
 
 ## 6. Testing

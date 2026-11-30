@@ -14,7 +14,10 @@
 - **Boundary:** `web` never imports `domain`. It imports the mock only in `app/startMocks.ts` (`mock-api/browser`) and test setup (`mock-api/node`). `startMocks.ts` loads the mock with a dynamic `import()` when `VITE_API_MODE=mock`, which this delivery also sets in the production build.
 - **Behaviour:** all routes and error codes, sessions, CSRF, cross-store 404, filtering, pagination and an append-only action log in browser storage.
 - **Configuration:** the mock reads `config/app.config.json` and serves it through `GET /config`.
-- **Data:** synthetic raw seed rows for two stores, classified by `domain`. An injected clock and fixed seed date make results deterministic.
+- **Data:** synthetic raw seed rows for two stores, classified by `domain`.
+- **Session:** the mock keeps the current session in its own storage and sets no cookie, because outside a real browser MSW does not send mocked cookies back. The app sends credentials as it would to a real API, so it needs no change.
+- **Time:** two injected clocks. Business time stays at the seed instant, so results are the same on any day. Elapsed time follows the real clock, so sessions expire and the sign-in limit lifts. A new event is dated after every stored one.
+- **Routes:** `packages/contracts` holds a registry of every route; the mock's handlers are built from it, and tests compare the two.
 - **Demo controls:** force latency and errors, and reset all synthetic data in browser storage (constitution II). They live in the mock, so the app UI does not depend on them.
 - **Aging:** TypeScript is the only definition in this delivery. Before the API is built, either it or the SQL projection is retired.
 

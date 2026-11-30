@@ -161,11 +161,11 @@ description: "Task list for Phase 3 mock system"
 
 ## Phase 8: Polish and cross-cutting
 
-- [ ] T054 [P] Update `docs/system-design.md`: remove the sort option from §3.5, the API table and §6 (FR-031); §1.1 note that the mock holds sessions; confirm §4 matches contracts/api.md
-- [ ] T055 [P] Update `docs/adr/0009-mock-api.md` (session held by the mock, two clocks; research R1, R2) and `docs/frontend-plan.md` §5 (clocks, demo controls)
-- [ ] T056 [P] Add `/config/` to `.github/CODEOWNERS`
-- [ ] T057 Check the diff against SC-008 and the review-only items of spec "Check Inventory": no change in `apps/web/src/`, no screen, backend or [LATER] item, no threshold or action literal in logic, seed clearly synthetic, and `window.inventoryMock` defined only by `startWorker`, which runs only when `VITE_API_MODE=mock` (FR-024)
-- [ ] T058 Run [quickstart.md](quickstart.md) 1–9 and record the results, with test counts and any deviation, in `specs/003-mock-system/evidence.md`
+- [X] T054 [P] Update `docs/system-design.md`: remove the sort option from §3.5, the API table and §6 (FR-031); §1.1 note that the mock holds sessions; confirm §4 matches contracts/api.md
+- [X] T055 [P] Update `docs/adr/0009-mock-api.md` (session held by the mock, two clocks; research R1, R2) and `docs/frontend-plan.md` §5 (clocks, demo controls)
+- [X] T056 [P] Add `/config/` to `.github/CODEOWNERS`
+- [X] T057 Check the diff against SC-008 and the review-only items of spec "Check Inventory": no change in `apps/web/src/`, no screen, backend or [LATER] item, no threshold or action literal in logic, seed clearly synthetic, and `window.inventoryMock` defined only by `startWorker`, which runs only when `VITE_API_MODE=mock` (FR-024)
+- [X] T058 Run [quickstart.md](quickstart.md) 1–9 and record the results, with test counts and any deviation, in `specs/003-mock-system/evidence.md`
 - [ ] T059 After the owner confirms, push and open the pull request with the template; confirm CI passes within 10 minutes (SC-007) and record it in `evidence.md`. If it is over, report to the owner; do not only raise `timeout-minutes`
 
 ---
