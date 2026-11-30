@@ -16,7 +16,7 @@ All results are from the owner's machine (macOS, arm64, Node 22.23.3) unless not
 
 ## C-21 and C-22: hook commands
 
-2026-11-30. Ran the exact commands from `.claude/settings.json` with sample hook input and a Node 18 shell, with an inline style added to the placeholder screen. **Not yet confirmed inside a new Claude Code session (T044).**
+2026-11-30. Ran the exact commands from `.claude/settings.json` with sample hook input and a Node 18 shell, with an inline style added to the placeholder screen.
 
 | Case | Result |
 |---|---|
@@ -24,6 +24,21 @@ All results are from the owner's machine (macOS, arm64, Node 22.23.3) unless not
 | Stop hook, first time | Exit 2 with the failing output |
 | Stop hook, `stop_hook_active` | Exit 0 with a `systemMessage` naming `node scripts/lint.js` |
 | Stop hook, clean tree | Exit 0 |
+
+### In a new session (T044)
+
+2026-11-30. New Claude Code 2.1.287 session in the VS Code extension, shell Node 18.14.0. The agent added an inline style to `HealthScreen.tsx`, finished twice without fixing it, then reverted it. Times are from the session log.
+
+| Case | Result |
+|---|---|
+| C-21: edit hook | Returned `DS-04` with file and line, about 1.6 s after the file changed (limit 15 s) |
+| C-22: first finish | Session blocked with the failure at `node scripts/lint.js` |
+| C-22: second finish | Exit 0 in 4.2 s, session allowed to end |
+| Stop `systemMessage` | Visible: the owner saw it and quoted it |
+| Next turn, violation still present | Blocked once again, so the limit is one block per attempt to finish, not per session |
+| After the revert | `pnpm check` passed (47 tests) |
+
+The `design-system` skill loaded when the agent invoked it. Loading it from a plain request for a UI change (quickstart §5, last line) was not tested.
 
 ## Quickstart
 
@@ -46,7 +61,7 @@ All results are from the owner's machine (macOS, arm64, Node 22.23.3) unless not
 
 ## Not yet verified
 
-- C-21 and C-22 inside a new Claude Code session, and whether the Stop message is visible (T044)
+- Whether the `design-system` skill loads from a plain request for a UI change
 - CI on GitHub, its duration, and pnpm 12 with `pnpm/action-setup` (T050)
 - Branch protection and C-23 (T051, T052)
 

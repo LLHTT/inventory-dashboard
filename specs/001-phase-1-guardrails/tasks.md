@@ -114,7 +114,7 @@ Each task that adds a check also adds its case to `quality/violations/cases.js`,
 - [X] T041 [US3] Create `.claude/hooks/check-on-stop.js` per contracts/hooks.md "On finish", honouring `stop_hook_active`
 - [X] T042 [US3] Add `scripts/tests/hooks.test.js` feeding sample hook JSON to both scripts and asserting exit codes and output for each row of contracts/hooks.md that needs no full `pnpm check` run
 - [X] T043 [US3] Create `.claude/settings.json` with `PostToolUse` (matcher `Edit|Write`, timeout 60) and `Stop` (timeout 300) running the scripts through `with-node.sh` with `$CLAUDE_PROJECT_DIR`
-- [ ] T044 [US3] In a new Claude Code session run quickstart §5: show C-21 and C-22, time the edit feedback (limit 15 seconds), confirm whether the Stop `systemMessage` is visible, and record results in `specs/001-phase-1-guardrails/evidence.md`
+- [X] T044 [US3] In a new Claude Code session run quickstart §5: show C-21 and C-22, time the edit feedback (limit 15 seconds), confirm whether the Stop `systemMessage` is visible, and record results in `specs/001-phase-1-guardrails/evidence.md`
 
 **Checkpoint**: US3 works without affecting US1 and US2.
 

@@ -82,7 +82,7 @@ Exact versions are fixed by the lockfile.
 ## R9. Agent hooks
 
 - **Decision:** `.claude/settings.json` with `PostToolUse` (matcher `Edit|Write`) and `Stop`. Scripts exit 2 to return failures. The Stop script blocks only when `stop_hook_active` is false; otherwise it exits 0 with a `systemMessage`.
-- **Rationale:** [hooks reference](https://code.claude.com/docs/en/hooks). Whether `systemMessage` is shown for Stop is unconfirmed; verify in implementation.
+- **Rationale:** [hooks reference](https://code.claude.com/docs/en/hooks). `systemMessage` for Stop is visible in the VS Code extension ([evidence](evidence.md)).
 - **Runtime:** hooks inherit the shell's Node, which is 18.14 here. A wrapper selects the `.nvmrc` version and fails loudly if it cannot.
 
 ## R10. CI and branch protection
