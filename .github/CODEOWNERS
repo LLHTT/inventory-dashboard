@@ -1,0 +1,16 @@
+# Guardrails. A change here can weaken a check, so the owner reviews it.
+# With one collaborator this informs only: GitHub does not allow self-approval.
+
+/apps/web/src/shared/design-system/tokens.css  @LLHTT
+/eslint.config.js                              @LLHTT
+/.dependency-cruiser.cjs                       @LLHTT
+tsconfig*.json                                 @LLHTT
+/vitest.config.ts                              @LLHTT
+/playwright.config.ts                          @LLHTT
+package.json                                   @LLHTT
+/scripts/                                      @LLHTT
+/quality/                                      @LLHTT
+/.claude/settings.json                         @LLHTT
+/.claude/hooks/                                @LLHTT
+/apps/web/e2e/__screenshots__/                 @LLHTT
+/.github/                                      @LLHTT

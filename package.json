@@ -1,0 +1,43 @@
+{
+  "name": "inventory-dashboard",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": "^22.22.2"
+  },
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
+    "lint": "node scripts/lint.js",
+    "arch": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "test": "vitest run",
+    "check:ac": "node scripts/checks/ac-coverage.js",
+    "check": "pnpm typecheck && pnpm lint && pnpm arch && pnpm test && pnpm check:ac",
+    "test:e2e": "playwright test",
+    "check:violations": "node scripts/violations.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.65.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.7",
+    "@vitest/eslint-plugin": "^1.6.28",
+    "dependency-cruiser": "^18.9.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-better-tailwindcss": "^4.11.0",
+    "eslint-plugin-playwright": "^2.12.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "jsdom": "^31.0.1",
+    "msw": "^3.0.8",
+    "tailwindcss": "^4.3.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

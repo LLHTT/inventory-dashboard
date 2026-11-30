@@ -127,6 +127,13 @@ The rules, DS-01 to DS-12, and the check for each are in [`design-system/rules.m
 
 Required code owner review is turned on only when someone other than the author can approve, because GitHub does not allow self-approval. Until then, the owner checks changes to these paths before merging.
 
+The repository belongs to a personal GitHub account with one collaborator, which limits the protection:
+
+- `main` takes changes only through a pull request with passing CI, for the owner too. This needs a public repository on a free plan.
+- `CODEOWNERS` informs but blocks nothing.
+- The owner can change or remove branch protection.
+- There are no teams or organization-wide rules.
+
 ## 4. Frontend features
 
 | Rule | Detail |
@@ -198,7 +205,7 @@ Business rules and store isolation are test-first. UI and framework setup are te
 
 ### Acceptance coverage
 
-A script checks that every non-deferred AC ID appears in a test name.
+A script checks that every non-deferred AC ID starts a test name, unless it is on the pending list in `quality/ac-pending.json`. Each phase removes the IDs it implements, and the list MUST be empty by Phase 6. A pending or deferred ID in a test name fails the check. The script searches test files, so review catches a commented-out test.
 
 | Group | ACs | Verification |
 |---|---|---|
