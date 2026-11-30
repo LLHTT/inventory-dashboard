@@ -1,10 +1,10 @@
 # Frontend Delivery Plan
 
-Status: **proposed**, 2026-11-30. Binding once the changes in §1 are approved.
+Status: **approved**, 2026-11-30. The changes in §1 are applied.
 
 The delivery implements the frontend and mocks the rest of the system. `docs/system-design.md` remains the whole-system design.
 
-## 1. Required changes
+## 1. Governance changes
 
 | Change | Reason |
 |---|---|
@@ -113,20 +113,7 @@ The `/design-system` route renders every token and variant and is the target for
 
 ### 3.5 Rules
 
-| ID | Rule | Enforced by |
-|---|---|---|
-| DS-01 | Raw colour, size and font values appear only in `tokens.css` | ESLint, grep check |
-| DS-02 | No arbitrary Tailwind values (`w-[13px]`) | ESLint |
-| DS-03 | Only theme classes exist (`--color-*: initial` and equivalents) | Theme reset, ESLint |
-| DS-04 | No `style` prop | ESLint |
-| DS-05 | Components use semantic tokens, never primitives | ESLint |
-| DS-06 | Features use design-system components, not raw `button`, `input`, `select` or `table` | ESLint |
-| DS-07 | Variants are declared with `cva`; callers pass layout classes only | Types, review |
-| DS-08 | Text aligns left; numbers and money align right with tabular numerals; headers match their column | Column types, visual test |
-| DS-09 | Parent layouts set spacing between components (`gap`) | Review |
-| DS-10 | WCAG 2.2 AA; colour never carries meaning alone | Contrast test, axe |
-| DS-11 | Every data region has loading, empty and error views | Component tests |
-| DS-12 | A new token or component updates docs, gallery and tests in the same change | CI, review |
+The rules, DS-01 to DS-12, and the check for each are in [`design-system/rules.md`](design-system/rules.md).
 
 ### 3.6 Agent compliance
 
@@ -230,13 +217,13 @@ A script checks that every non-deferred AC ID appears in a test name.
 
 ## 8. Phases
 
-Node 22 is required. Each phase goes through Spec Kit (specify, plan, tasks, implement) and ends with CI passing.
+Node 22 is required. Phases 1–6 each go through Spec Kit (specify, plan, tasks, implement) and end with CI passing.
 
 | Phase | Delivers | Done when |
 |---|---|---|
 | 0. Governance | §1 changes | Approved |
 | 1. Guardrails | Workspace, tooling, hooks, CI, and a thin slice: a placeholder screen calls one mocked route through `shared/api` and the contracts | The slice passes CI, and a deliberate violation of each automated check set up so far fails |
-| 2. Design system | Docs, tokens, components, gallery | Contrast, accessibility and visual tests pass |
+| 2. Design system | Remaining docs, tokens, components, gallery | Contrast, accessibility and visual tests pass |
 | 3. Mock system | Contracts, domain, handlers, seed | Unit and contract tests pass |
 | 4. Sign-in and dashboard | Auth, KPIs, filters, table, data quality panel | J3, J1 steps 1–4 and 7, and AC-18 pass |
 | 5. Vehicle and actions | Detail, history, action form | J1, J2 and J4 pass |

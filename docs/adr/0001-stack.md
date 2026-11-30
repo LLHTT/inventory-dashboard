@@ -1,6 +1,6 @@
 # ADR-0001: Stack — React SPA + Fastify API, TypeScript, PostgreSQL + Drizzle
 
-**Status:** Accepted, 2026-11-28
+**Status:** Accepted, 2026-11-28. Mantine and the React version superseded by ADR-0008.
 
 **Context**
 - The system includes the [MVP] and [LATER], so the design should aim for scaling when needed, so that [LATER] items can be added without rework.
