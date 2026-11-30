@@ -111,6 +111,7 @@ A contributor or agent adds a route without isolation tests, drifts from a contr
 - Several events with the same timestamp: history and current action still have one stable order.
 - An event dated before the current entry date stays in history as "previous stay" and is never the current action. A vehicle with no entry date has no current action.
 - A past event with a code that is no longer active keeps its label, also when it is the current action in the list; the code cannot be logged (AR-08).
+- An unrecognised inventory type or unreadable model year is left empty and listed as an exception; the vehicle still ages if it qualifies. An empty one raises nothing (BR-23).
 - Filter input that is negative, not a whole number, or has a minimum above the maximum: rejected as a validation error. A page beyond the last returns no rows and the correct total.
 - A write that is not well-formed, or a note over the length limit: rejected with nothing written. A blank note is stored as no note.
 - A request that breaks several rules at once: authentication is checked first, then the anti-forgery token, then the input, then the record, so an unauthenticated or foreign caller learns nothing.

@@ -23,7 +23,7 @@ Deciders are proposed. **PO** = project owner. **Manager** = dealership sales or
 | OQ-09 | Can vehicles with VIN problems be actioned? | resolved | Yes. BR-12, AR-10. | PO |
 | OQ-10 | Which date formats occur? Is a future date invalid? | defer | ISO 8601 only in seed data. Future date is invalid. | Data |
 | OQ-11 | Is "price" list price or cost? Are negative prices possible? | defer | List price. Negative is invalid. | Manager |
-| OQ-12 | Are missing make, model or unknown inventory type exceptions? | defer | Make/model: yes. Inventory type: null, raw row kept, no code. | PO |
+| OQ-12 | Are missing make, model or unknown inventory type exceptions? | resolved | Make/model: yes. Unknown inventory type and unreadable model year: null, raw row kept, with a code (BR-23). Empty ones: no code. | PO |
 | OQ-13 | What does the list contain? | resolved | `in_stock` and `in_transit`. BR-28. | PO |
 | OQ-14 | Does "age" filter mean days in stock? Range or buckets? | defer | Days in stock, min/max range. | Manager |
 | OQ-15 | What exactly does each action mean? | resolved | Definitions in `actions.md`, tagged [assumption], descriptive only. | PO |
