@@ -389,7 +389,7 @@ apps/web/src/
 ```
 
 **Feature boundaries (constitution XII)**
-- A feature imports only from `shared/` and `@contracts`, never from another feature.
+- A feature imports only from `shared/` and `@inventory/contracts`, never from another feature.
 - `app/` imports a feature only through its `index.ts`.
 - Each feature owns its query keys.
 - When one feature's change affects another, `app/` connects them through a callback. The MVP needs none: logging an action changes nothing outside the vehicle feature.
@@ -442,6 +442,7 @@ apps/web/src/{app, shared, features}
 packages/contracts/src/   (Zod schemas: auth, inventory, vehicle, dq, config, errors)
 packages/domain/src/{shared, inventory, actions}
 packages/mock-api/        (MSW handlers, in-memory store, synthetic seed)
+                          package names: @inventory/{contracts, domain, mock-api}
 config/app.config.json    (policy)
 seed/                     (manifest.json, stores.json, inventory/<store>.csv, action-events.json)
 docker-compose.yml, docker/db-init.sql (creates inventory + inventory_test)
@@ -464,7 +465,8 @@ This delivery:
 | `pnpm build` | Builds the production app |
 | `pnpm test` | Runs unit, contract, component and integration tests |
 | `pnpm check` | Typecheck, lint, architecture checks, tests, AC coverage |
-| `pnpm test:e2e` | Journeys, accessibility and visual tests |
+| `pnpm test:e2e` | Journeys, accessibility and visual tests (visual from Phase 2) |
+| `pnpm check:violations` | Proves that each check rejects a violation |
 
 With the backend:
 

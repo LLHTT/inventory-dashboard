@@ -127,6 +127,13 @@ The rules, DS-01 to DS-12, and the check for each are in [`design-system/rules.m
 
 Required code owner review is turned on only when someone other than the author can approve, because GitHub does not allow self-approval. Until then, the owner checks changes to these paths before merging.
 
+The repository belongs to a personal GitHub account with one collaborator, which limits the protection:
+
+- `main` takes changes only through a pull request with passing CI, for the owner too. This needs a public repository on a free plan.
+- `CODEOWNERS` informs but blocks nothing.
+- The owner can change or remove branch protection.
+- There are no teams or organization-wide rules.
+
 ## 4. Frontend features
 
 | Rule | Detail |
@@ -198,7 +205,7 @@ Business rules and store isolation are test-first. UI and framework setup are te
 
 ### Acceptance coverage
 
-A script checks that every non-deferred AC ID appears in a test name.
+A script checks that every non-deferred AC ID starts a test name, unless it is on the pending list in `quality/ac-pending.json`. Each phase removes the IDs it implements, and the list MUST be empty by Phase 6. A pending or deferred ID in a test name fails the check. The script searches test files, so review catches a commented-out test.
 
 | Group | ACs | Verification |
 |---|---|---|
@@ -210,8 +217,8 @@ A script checks that every non-deferred AC ID appears in a test name.
 ## 7. Checks and review
 
 - `pnpm check`: typecheck, lint, architecture, unit, contract, component and integration tests, AC coverage.
-- `pnpm test:e2e`: journeys, accessibility and visual tests.
-- GitHub Actions runs both on every pull request and uploads traces and screenshot diffs.
+- `pnpm test:e2e`: journeys, accessibility and visual tests. Visual tests start in Phase 2.
+- GitHub Actions runs both on every pull request and uploads traces and, from Phase 2, screenshot diffs.
 - The pull request template records ACs, DS rules, screenshots and the constitution check.
 - Agent review (`/code-review`) covers rules that need judgement, followed by the owner's decision to merge.
 
@@ -223,7 +230,7 @@ Node 22 is required. Phases 1–6 each go through Spec Kit (specify, plan, tasks
 |---|---|---|
 | 0. Governance | §1 changes | Approved |
 | 1. Guardrails | Workspace, tooling, hooks, CI, and a thin slice: a placeholder screen calls one mocked route through `shared/api` and the contracts | The slice passes CI, and a deliberate violation of each automated check set up so far fails |
-| 2. Design system | Remaining docs, tokens, components, gallery | Contrast, accessibility and visual tests pass |
+| 2. Design system | Remaining docs, tokens, components, gallery, visual test setup | Contrast, accessibility and visual tests pass |
 | 3. Mock system | Contracts, domain, handlers, seed | Unit and contract tests pass |
 | 4. Sign-in and dashboard | Auth, KPIs, filters, table, data quality panel | J3, J1 steps 1–4 and 7, and AC-18 pass |
 | 5. Vehicle and actions | Detail, history, action form | J1, J2 and J4 pass |

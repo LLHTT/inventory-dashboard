@@ -1,0 +1,16 @@
+{
+  "name": "@inventory/mock-api",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./browser": "./src/browser.ts",
+    "./node": "./src/node.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@inventory/contracts": "workspace:*",
+    "msw": "^3.0.8"
+  }
+}

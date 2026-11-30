@@ -33,7 +33,7 @@ This delivery builds the frontend. A mock API stands in for the backend.
 
 ## Commands
 
-No application code exists yet. These are the planned commands; keep this list accurate as they are built. Node 22 is required.
+Node 22.22.2 or later in the 22 line is required (`nvm use` reads `.nvmrc`). After installing, get the test browser once: `pnpm exec playwright install chromium`.
 
 | Command | Purpose |
 |---|---|
@@ -42,4 +42,10 @@ No application code exists yet. These are the planned commands; keep this list a
 | `pnpm build` | Build the production app |
 | `pnpm test` | Run unit, contract, component and integration tests |
 | `pnpm check` | Typecheck, lint, architecture checks, tests, AC coverage |
-| `pnpm test:e2e` | Journeys, accessibility and visual tests |
+| `pnpm test:e2e` | Browser and accessibility tests on the production build |
+| `pnpm check:violations` | Prove that each check in `pnpm check` rejects a violation |
+
+Single steps of `pnpm check`: `typecheck`, `lint`, `arch`, `test`, `check:ac`.
+
+- When a test covers a criterion, remove its ID from `quality/ac-pending.json`.
+- When adding a check to `pnpm check`, add its violation to `quality/violations/cases.js`.
