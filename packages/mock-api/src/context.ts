@@ -1,5 +1,7 @@
 import type { PolicyConfig, RouteId } from '@inventory/contracts';
 import type { Clock } from './clock';
+import type { ActionEvent, LoadedSeed } from './seed/load';
+import type { Session } from './session';
 import type { Records } from './storage';
 
 export interface SeedStore {
@@ -57,11 +59,17 @@ export interface MockContext {
   readonly seed: Seed;
   /** The current policy; tests may replace it. */
   policy(): PolicyConfig;
+  /** The seed as loaded under the current policy. */
+  loaded(): LoadedSeed;
+  /** The actions logged in this browser. */
+  actionLog(): ActionEvent[];
 }
 
 export interface ResolverInput {
   request: Request;
   params: Record<string, string>;
+  /** Present on every route that needs a session. */
+  session: Session | null;
 }
 
 export type Resolver = (context: MockContext, input: ResolverInput) => Response | Promise<Response>;

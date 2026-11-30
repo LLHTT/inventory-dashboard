@@ -1,6 +1,10 @@
 import type { ZodType } from 'zod';
+import { loginRequestSchema, loginResponseSchema, meSchema } from './auth';
+import { configSchema } from './config';
+import { dataQualitySchema } from './dataQuality';
 import type { ErrorCode } from './errors';
 import { healthStatusSchema } from './health';
+import { facetsSchema, inventoryPageSchema, inventoryQuerySchema } from './inventory';
 
 export interface RouteDefinition {
   /** Only GET and POST are allowed; a test enforces it (C-35). */
@@ -28,6 +32,71 @@ export const routes = {
     status: 200,
     response: healthStatusSchema,
     errors: [],
+  },
+  login: {
+    method: 'POST',
+    path: '/auth/login',
+    session: false,
+    csrf: false,
+    body: loginRequestSchema,
+    status: 200,
+    response: loginResponseSchema,
+    errors: ['VALIDATION', 'RATE_LIMITED', 'INVALID_CREDENTIALS'],
+  },
+  logout: {
+    method: 'POST',
+    path: '/auth/logout',
+    session: true,
+    csrf: true,
+    status: 204,
+    response: null,
+    errors: ['UNAUTHENTICATED', 'CSRF'],
+  },
+  me: {
+    method: 'GET',
+    path: '/auth/me',
+    session: true,
+    csrf: false,
+    status: 200,
+    response: meSchema,
+    errors: ['UNAUTHENTICATED'],
+  },
+  config: {
+    method: 'GET',
+    path: '/config',
+    session: true,
+    csrf: false,
+    status: 200,
+    response: configSchema,
+    errors: ['UNAUTHENTICATED'],
+  },
+  inventory: {
+    method: 'GET',
+    path: '/inventory',
+    session: true,
+    csrf: false,
+    query: inventoryQuerySchema,
+    status: 200,
+    response: inventoryPageSchema,
+    errors: ['UNAUTHENTICATED', 'VALIDATION'],
+  },
+  facets: {
+    method: 'GET',
+    path: '/inventory/facets',
+    session: true,
+    csrf: false,
+    status: 200,
+    response: facetsSchema,
+    errors: ['UNAUTHENTICATED'],
+  },
+  dataQuality: {
+    method: 'GET',
+    path: '/data-quality',
+    session: true,
+    csrf: false,
+    status: 200,
+    response: dataQualitySchema,
+    errors: ['UNAUTHENTICATED'],
   },
 } satisfies Record<string, RouteDefinition>;
 

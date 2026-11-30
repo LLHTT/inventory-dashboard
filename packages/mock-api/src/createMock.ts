@@ -1,9 +1,12 @@
 import { routes, type PolicyConfig, type RouteDefinition } from '@inventory/contracts';
 import { http, type HttpHandler } from 'msw/http';
+import { listActions } from './actionLog';
 import type { Clock } from './clock';
 import type { MockContext, Seed } from './context';
 import { errorResponse, MockError } from './errors';
 import { otherHandlers, resolvers } from './handlers';
+import { loadSeed, type LoadedSeed } from './seed/load';
+import { guard } from './session';
 import { createRecords, StorageError, type KeyValueStore } from './storage';
 
 export interface MockOptions {
@@ -23,12 +26,18 @@ function toResponse(error: unknown) {
 /** One mock backend: its handlers are built from the route registry. */
 export function createMock(options: MockOptions) {
   let policy = options.policy;
+  let loaded: LoadedSeed | undefined;
+  const records = createRecords(options.storage, options.seed.version);
   const context: MockContext = {
     clock: options.clock,
     seed: options.seed,
-    records: createRecords(options.storage, options.seed.version),
+    records,
     policy: () => policy,
+    loaded: () => (loaded ??= loadSeed(options.seed, policy)),
+    actionLog: () => listActions(records),
   };
+  // A seed that cannot be loaded stops the mock at start.
+  context.loaded();
 
   const table: Record<string, RouteDefinition> = routes;
   const built = Object.entries(table).flatMap(([id, route]): HttpHandler[] => {
@@ -39,7 +48,12 @@ export function createMock(options: MockOptions) {
     return [
       http[method](`*/api${route.path}`, async ({ request, params }) => {
         try {
-          return await resolver(context, { request, params: params as Record<string, string> });
+          const session = guard(context, route, request);
+          return await resolver(context, {
+            request,
+            params: params as Record<string, string>,
+            session,
+          });
         } catch (error) {
           return toResponse(error);
         }
@@ -52,6 +66,7 @@ export function createMock(options: MockOptions) {
     handlers: [...built, ...otherHandlers],
     setPolicy(next: PolicyConfig) {
       policy = next;
+      loaded = undefined;
     },
   };
 }
