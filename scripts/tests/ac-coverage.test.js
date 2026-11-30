@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { checkCoverage, knownIds, testedIds } from '../checks/ac-coverage.js';
+import {
+  checkCoverage,
+  findUnlabelled,
+  knownIds,
+  testedIds,
+} from '../checks/ac-coverage.js';
 
 const known = ['AC-01', 'AC-02', 'AC-10'];
 
@@ -33,5 +38,28 @@ describe('acceptance coverage', () => {
     [{ pending: ['AC-01', 'AC-02'], tested: ['AC-88'] }, 'AC-88: unknown ID in a test'],
   ])('rejects %o', (input, message) => {
     expect(checkCoverage({ known, ...input }).join('\n')).toContain(message);
+  });
+});
+
+describe('simulated labels', () => {
+  it('accepts labelled and unmocked criteria', () => {
+    const source = [
+      "it('AC-22: (simulated) refuses it', fn)",
+      "it.each([[1]])('AC-23: (simulated) %s', fn)",
+      "it('AC-03: a domain rule', fn)",
+    ].join('\n');
+
+    expect(findUnlabelled('a.test.ts', source)).toEqual([]);
+  });
+
+  it.each([
+    "it('AC-22: refuses it', fn)",
+    'test("AC-22: refuses it", fn)',
+    "it.each([[1]])('AC-22: row %s', fn)",
+    "it('AC-22: refuses a manager\\'s call', fn); it('(simulated)', fn)",
+  ])('rejects %s', (source) => {
+    expect(findUnlabelled('a.test.ts', source)).toEqual([
+      'C-36: AC-22 in a.test.ts: the test name must say (simulated)',
+    ]);
   });
 });

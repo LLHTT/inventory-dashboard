@@ -51,6 +51,11 @@ module.exports = {
         pathNot: '^apps/web/src/(features|shared)/|^packages/contracts/',
       },
     ),
+    forbid(
+      'C-37-domain-pure',
+      { path: '^packages/domain/src/' },
+      { pathNot: '^packages/domain/' },
+    ),
     // An import the tool cannot follow would escape every rule above.
     forbid('unresolvable-import', {}, { couldNotResolve: true }),
   ],

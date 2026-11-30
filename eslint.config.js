@@ -32,6 +32,25 @@ const noSkippedTests = [
 const NETWORK = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'];
 const networkMessage = 'Only shared/api calls the network.';
 
+// The business rules are pure: no network, storage, clock, timer or randomness.
+const pureMessage = 'C-37: domain rules are pure; pass the value in.';
+const IMPURE = [
+  ...NETWORK,
+  'localStorage',
+  'sessionStorage',
+  'indexedDB',
+  'window',
+  'document',
+  'navigator',
+  'globalThis',
+  'process',
+  'console',
+  'crypto',
+  'performance',
+  'setTimeout',
+  'setInterval',
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -107,6 +126,27 @@ export default tseslint.config(
           NETWORK.map((property) => ({ object, property, message: networkMessage })),
         ),
         { property: 'sendBeacon', message: networkMessage },
+      ],
+    },
+  },
+  {
+    files: ['packages/domain/src/**/*.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...IMPURE.map((name) => ({ name, message: pureMessage })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Date', property: 'now', message: pureMessage },
+        { object: 'Math', property: 'random', message: pureMessage },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          "NewExpression[callee.name='Date'][arguments.length=0]",
+          "CallExpression[callee.name='Date']",
+        ].map((selector) => ({ selector, message: pureMessage })),
       ],
     },
   },

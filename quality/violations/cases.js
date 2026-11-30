@@ -1,4 +1,4 @@
-// A deliberate violation for each check C-01 to C-18 and from C-24 (spec: Check Inventory).
+// A deliberate violation for each check C-01 to C-18 and from C-24 (specs: Check Inventory).
 // Comments that disable checks are built from parts so the scan does not flag this file.
 
 const lines = (...text) => `${text.join('\n')}\n`;
@@ -17,6 +17,24 @@ const addToken = (after, token) => replace(`${DS}/tokens.css`, after, `${after}\
 /** TypeScript reports "file:line:column - error", or "file(line,column): error" without colour. */
 const typeError = (line) =>
   new RegExp(`__violation__\\.tsx[(:]${line}[,:]\\d+(?:\\):| -) error TS2322`);
+
+const CONTRACT_ROUTES = 'packages/contracts/src/routes.ts';
+const HANDLERS = 'packages/mock-api/src/handlers.ts';
+const addRoute = (id, method, path, session) =>
+  replace(
+    CONTRACT_ROUTES,
+    'export const routes = {',
+    `export const routes = {
+  ${id}: { method: '${method}', path: '${path}', session: ${session}, csrf: false, status: 200, response: null, errors: [] },`,
+  );
+const addResolver = (id) =>
+  replace(
+    HANDLERS,
+    'export const resolvers: ResolverTable = {',
+    `export const resolvers: ResolverTable = {
+  ...{ ${id}: () => new HttpResponse() },`,
+  );
+const DOMAIN = 'packages/domain/src/inventory/__violation__.ts';
 
 export default [
   {
@@ -260,7 +278,7 @@ export default [
             ...JSON.parse(source).filter((id) => id !== 'AC-01'),
             'AC-11',
             'AC-99',
-            'AC-03',
+            'AC-04',
           ]),
       },
       add(
@@ -275,7 +293,7 @@ export default [
       'AC-10: deferred, but a test claims it',
       'AC-11: deferred ID on the pending list',
       'AC-99: unknown ID on the pending list',
-      'AC-03: repeated ID on the pending list',
+      'AC-04: repeated ID on the pending list',
     ],
   },
   {
@@ -411,6 +429,104 @@ export default [
       'placeholder at 1280px matches the approved image',
       'gallery at 768px matches the approved image',
       'placeholder-1280-diff.png',
+    ],
+  },
+  {
+    check: 'C-33',
+    name: 'a protected route without an isolation case',
+    command: 'pnpm test',
+    changes: [addRoute('extra', 'GET', '/extra', true), addResolver('extra')],
+    expect: ['C-33: no isolation case for the route extra'],
+  },
+  {
+    check: 'C-34',
+    name: 'a route without a handler and a handler without a route',
+    command: 'pnpm test',
+    changes: [
+      addRoute('orphan', 'GET', '/orphan', false),
+      replace(
+        HANDLERS,
+        'export const otherHandlers: HttpHandler[] = [];',
+        `export const otherHandlers: HttpHandler[] = [
+  http.get('*/api/stray', () => new HttpResponse()),
+];
+import { http } from 'msw/http';`,
+      ),
+    ],
+    expect: [
+      'C-34: no handler for GET /api/orphan',
+      'C-34: a handler without a route: GET /api/stray',
+    ],
+  },
+  {
+    check: 'C-35',
+    name: 'a route that deletes',
+    command: 'pnpm test',
+    changes: [
+      addRoute('removeAction', 'DELETE', '/vehicles/:id/actions', false),
+      addResolver('removeAction'),
+    ],
+    expect: ['C-35: DELETE /api/vehicles/:id/actions is not an allowed write'],
+  },
+  {
+    check: 'C-36',
+    name: 'a simulated criterion without the label',
+    command: 'pnpm check:ac',
+    changes: [
+      add('apps/web/test/__violation__.test.tsx', "it('AC-22: claims it without a label', () => {});"),
+    ],
+    expect: ['C-36: AC-22 in apps/web/test/__violation__.test.tsx'],
+  },
+  {
+    check: 'C-37',
+    name: 'a rule that imports the mock and the app',
+    command: 'pnpm arch',
+    changes: [
+      add(
+        DOMAIN,
+        "export * from '../../../mock-api/src/node';",
+        "export * from '../../../../apps/web/src/app/App';",
+      ),
+    ],
+    expect: [
+      `C-37-domain-pure: ${DOMAIN} → packages/mock-api/src/node.ts`,
+      `C-37-domain-pure: ${DOMAIN} → apps/web/src/app/App.tsx`,
+    ],
+  },
+  {
+    check: 'C-37',
+    name: 'a rule that reads the clock, storage, network or randomness',
+    command: 'pnpm lint',
+    changes: [
+      add(
+        DOMAIN,
+        'export const a = () => Date.now();',
+        'export const b = () => new Date();',
+        "export const c = () => localStorage.getItem('key');",
+        "export const d = () => fetch('/api/health');",
+        'export const e = () => Math.random();',
+      ),
+    ],
+    expect: [DOMAIN, ...[1, 2, 3, 4, 5].map((line) => at(line, 'C-37'))],
+  },
+  {
+    check: 'C-38',
+    name: 'a missing and an invalid configuration key',
+    command: 'pnpm test',
+    changes: [
+      {
+        file: 'config/app.config.json',
+        edit: (source) =>
+          JSON.stringify({
+            ...JSON.parse(source),
+            currency: undefined,
+            aging_threshold_days: -1,
+          }),
+      },
+    ],
+    expect: [
+      'C-38: config/app.config.json currency',
+      'C-38: config/app.config.json aging_threshold_days',
     ],
   },
 ];

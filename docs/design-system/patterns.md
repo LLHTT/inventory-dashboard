@@ -14,6 +14,7 @@ How components combine. Business rules are only referenced here; they are define
 - Format money and dates before passing them in, using the configured format (BR-37).
 - Keep the order the API returns (BR-29). There are no sort controls.
 - A missing value stays missing: pass `null`.
+- The current action column shows the action's label as text, and `null` when there is none (AR-11).
 - Pagination is a row of `Button`s below the table.
 
 ## KPI tile

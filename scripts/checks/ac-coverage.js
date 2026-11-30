@@ -1,22 +1,52 @@
-// Every acceptance criterion is tested, pending or deferred.
+// Every acceptance criterion is tested, pending or deferred, and mocked ones say so.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isMain, report, root, sourceFiles } from '../lib/files.js';
 
 export const DEFERRED = ['AC-10', 'AC-11', 'AC-12', 'AC-33'];
+// Verified against the mock in place of the backend (docs/frontend-plan.md §6).
+export const SIMULATED = [
+  'AC-09',
+  'AC-14',
+  'AC-17',
+  'AC-22',
+  'AC-23',
+  'AC-24',
+  'AC-25',
+  'AC-28',
+  'AC-30',
+  'AC-32',
+  'AC-34',
+];
 const TEST_FILE = /^(?:apps|packages)\/.+\.(?:test|spec)\.tsx?$/;
 // A test name that starts with an ID: it('AC-01: …') or it.each(rows)('AC-01: …').
+// The first group is the quote, the second the whole name, the third the ID.
+const NAME = String.raw`(['"\x60])((AC-\d{2})\b(?:(?!\1)[\s\S])*)`;
 const TITLES = [
-  /\b(?:it|test)(?:\.\w+)*\s*\(\s*['"`](AC-\d{2})\b/g,
-  /\b(?:it|test)(?:\.\w+)*\.(?:each|for)\s*\([\s\S]*?\)\s*\(\s*['"`](AC-\d{2})\b/g,
+  new RegExp(String.raw`\b(?:it|test)(?:\.\w+)*\s*\(\s*` + NAME, 'g'),
+  new RegExp(
+    String.raw`\b(?:it|test)(?:\.\w+)*\.(?:each|for)\s*\([\s\S]*?\)\s*\(\s*` + NAME,
+    'g',
+  ),
 ];
 
 export function knownIds(acceptanceTests) {
   return [...acceptanceTests.matchAll(/^\*\*(AC-\d{2})\*\*/gm)].map((match) => match[1]);
 }
 
-export function testedIds(source) {
-  return TITLES.flatMap((pattern) => [...source.matchAll(pattern)].map((match) => match[1]));
+function testNames(source) {
+  return TITLES.flatMap((pattern) =>
+    [...source.matchAll(pattern)].map(([, , name, id]) => ({ name, id })),
+  );
+}
+
+export const testedIds = (source) => testNames(source).map((test) => test.id);
+
+/** C-36: a criterion verified against the mock is labelled as simulated. */
+export function findUnlabelled(file, source) {
+  return testNames(source)
+    .filter(({ id, name }) => SIMULATED.includes(id) && !name.includes('(simulated)'))
+    .map(({ id }) => `C-36: ${id} in ${file}: the test name must say (simulated)`);
 }
 
 export function checkCoverage({ known, pending, tested }) {
@@ -46,12 +76,14 @@ if (isMain(import.meta.url)) {
   const read = (file) => readFileSync(resolve(root, file), 'utf8');
   const known = knownIds(read('docs/domain/acceptance-tests.md'));
   const pending = JSON.parse(read('quality/ac-pending.json'));
-  const tested = sourceFiles()
-    .filter((file) => TEST_FILE.test(file))
-    .flatMap((file) => testedIds(read(file)));
+  const files = sourceFiles().filter((file) => TEST_FILE.test(file));
+  const tested = files.flatMap((file) => testedIds(read(file)));
 
   const errors = known.length
-    ? checkCoverage({ known, pending, tested })
+    ? [
+        ...checkCoverage({ known, pending, tested }),
+        ...files.flatMap((file) => findUnlabelled(file, read(file))),
+      ]
     : ['No criteria found in docs/domain/acceptance-tests.md'];
   const inScope = known.filter((id) => !DEFERRED.includes(id));
   console.log(

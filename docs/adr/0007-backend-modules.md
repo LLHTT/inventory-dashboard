@@ -1,6 +1,6 @@
 # ADR-0007: Backend grouped by module, one process
 
-**Status:** Accepted, 2026-11-30. Domain placement changed by ADR-0009.
+**Status:** Accepted, 2026-11-30. Domain placement changed by ADR-0009. Current-action lookup added by ADR-0010.
 
 **Context**
 - The backend is one process (ADR-0001). A later split into services should not start with untangling code grouped only by layer.

@@ -68,6 +68,8 @@ The reset command never runs as part of the loader. Command names and the enviro
 | `MISSING_PRICE` | List price null, zero, negative or unreadable. | Counted. Excluded from value totals. | OQ-11 |
 | `UNKNOWN_STATUS` | See BR-03. | Not counted. | |
 | `MISSING_MAKE_MODEL` | Make or model empty. | Counted if BR-06 holds. | OQ-12 |
+| `UNKNOWN_INVENTORY_TYPE` | A received inventory type that is not one in `data-model.md`. An empty value raises nothing. | Counted if BR-06 holds. | OQ-12 |
+| `INVALID_MODEL_YEAR` | A received model year that is not a four-digit whole number. An empty value raises nothing. | Counted if BR-06 holds. | OQ-12 |
 
 Import exception (no vehicle record): row cannot be parsed, or names a store other than the run's store.
 

@@ -12,7 +12,7 @@ The delivery implements the frontend and mocks the rest of the system. `docs/sys
 | Constitution XIV: UI MUST follow `docs/design-system/`; checks MUST NOT be disabled to pass | Binds every spec and plan to the design system |
 | ADR-0008: change the UI stack (§2) | Supersedes part of ADR-0001 |
 | ADR-0009: mock API with MSW; business rules in `packages/domain` | The SQL projection in ADR-0004 is deferred with the backend; the domain placement in ADR-0007 changes. TypeScript is the only aging definition in this delivery; before the API is built, either it or the SQL projection is retired (principle X) |
-| Update `system-design.md` §4 and §6–7, and the `CLAUDE.md` commands. In §6, move query keys into features and remove the `['inventory']` invalidation after logging an action | Keeps the sources of truth accurate |
+| Update `system-design.md` §4 and §6–7, and the `CLAUDE.md` commands. In §6, move query keys into features; the `['inventory']` invalidation after logging an action goes through a callback (§4) | Keeps the sources of truth accurate |
 | Add a delivery scope table to `system-design.md`: each part is built, mocked or designed only | The whole-system design shows what this delivery covers |
 
 ### Assumption: real-time overview
@@ -147,7 +147,7 @@ The repository belongs to a personal GitHub account with one collaborator, which
 | Query keys | Each feature owns its keys; `shared/api` holds only the client |
 | Cross-feature effects | When one feature's change affects another, `app/` connects them through a callback, such as `onActionLogged` |
 
-No callback is built in the MVP. Logging an action changes nothing on the dashboard: the list shows no current action, KPIs do not use actions, and no vehicle data changes (AC-28). It refreshes only the vehicle feature's own data. A callback is added when another feature starts to depend on actions.
+The MVP has one callback. The inventory list shows each vehicle's current action (AR-11), so after an action is logged, `onActionLogged` has `app/` refresh the inventory data through the `inventory` feature's public entry. KPIs, list order and vehicle data do not change (AC-28, AC-36). `vehicle` and `inventory` do not import each other.
 
 `shared/` stays inside `apps/web`.
 
@@ -170,8 +170,8 @@ apps/web             calls /api through shared/api only
 - Only the mock imports `domain`; the UI never computes aging or KPIs.
 - The future API reuses the package and keeps the module ownership of ADR-0007: store date is shared, current action belongs to `actions`, and aging, KPIs and row classification belong to `inventory`. `domain` is split into matching folders, and each backend module imports only the shared folder and its own.
 - The mock covers all routes and error codes, sessions, CSRF, cross-store 404, filtering, pagination and an append-only log persisted in browser storage.
-- An injected clock and fixed seed date make results deterministic.
-- Demo controls force latency and errors, and reset browser storage. The mock provides them and they start from the same entry point, so the app UI does not depend on them.
+- Two injected clocks: a fixed seed date for business time, so results are deterministic, and elapsed time for sessions and the sign-in limit.
+- Demo controls (`window.inventoryMock`) force latency and errors, and reset browser storage. The mock provides them and they start from the same entry point, so the app UI does not depend on them. See the [mock README](../packages/mock-api/README.md).
 - The mock demonstrates UI behaviour only. It provides no security or data integrity guarantee, and the README MUST say so.
 
 ## 6. Testing
@@ -200,7 +200,8 @@ Business rules and store isolation are test-first. UI and framework setup are te
 4. Filtering by make and days updates rows, KPIs and URL, and survives reload (AC-18).
 5. An aging vehicle's page shows its history.
 6. Logging "Price Reduction Planned" makes it current and keeps earlier events (AC-26).
-7. After sign-out, the dashboard is blocked (AC-22).
+7. Back on the dashboard, the vehicle's row shows that action (AC-36).
+8. After sign-out, the dashboard is blocked (AC-22).
 
 | Journey | Scenario | AC |
 |---|---|---|
@@ -214,7 +215,7 @@ A script checks that every non-deferred AC ID starts a test name, unless it is o
 
 | Group | ACs | Verification |
 |---|---|---|
-| UI behaviour | 01, 02, 04, 06, 08, 13, 16, 18–21, 26, 27, 29, 31 | Integration or E2E |
+| UI behaviour | 01, 02, 04, 06, 08, 13, 16, 18–21, 26, 27, 29, 31, 35, 36 | Integration or E2E |
 | Domain rules | 03, 05, 07, 15 | Unit |
 | Simulated by the mock | 09, 14, 17, 22–25, 28, 30, 32, 34 | Contract tests, labelled as simulated |
 | Deferred with the backend | 10, 11, 12, 33 | Not tested |
@@ -238,6 +239,6 @@ Node 22 is required. Phases 1–6 each go through Spec Kit (specify, plan, tasks
 | 1. Guardrails | Workspace, tooling, hooks, CI, and a thin slice: a placeholder screen calls one mocked route through `shared/api` and the contracts | The slice passes CI, and a deliberate violation of each automated check set up so far fails |
 | 2. Design system | Remaining docs, tokens, components, gallery, visual test setup | Contrast, accessibility and visual tests pass |
 | 3. Mock system | Contracts, domain, handlers, seed | Unit and contract tests pass |
-| 4. Sign-in and dashboard | Auth, KPIs, filters, table, data quality panel | J3, J1 steps 1–4 and 7, and AC-18 pass |
+| 4. Sign-in and dashboard | Auth, KPIs, filters, table, data quality panel | J3, J1 steps 1–4 and 8, AC-18 and AC-35 pass |
 | 5. Vehicle and actions | Detail, history, action form | J1, J2 and J4 pass |
 | 6. Release | README; optional static deployment | A clean clone installs and runs with two commands |

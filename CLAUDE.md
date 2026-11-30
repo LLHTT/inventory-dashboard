@@ -18,6 +18,7 @@ This delivery builds the frontend. A mock API stands in for the backend.
 | Actions and metrics | `docs/domain/actions.md`, `metrics.md` |
 | Acceptance criteria | `docs/domain/acceptance-tests.md` |
 | Unresolved questions | `docs/domain/open-questions.md` |
+| Demo accounts and controls of the mock | `packages/mock-api/README.md` |
 
 ## UI
 

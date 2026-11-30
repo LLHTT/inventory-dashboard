@@ -43,8 +43,8 @@ One record per received vehicle row.
 | stock_number | no | Display only. |
 | make | no | |
 | model | no | |
-| model_year | no | Display only. |
-| inventory_type | no | `new`, `used`, `cpo`, `demo`, `wholesale`. Null if unrecognised (OQ-12). |
+| model_year | no | Display only. Null if missing or unreadable (BR-23). |
+| inventory_type | no | `new`, `used`, `cpo`, `demo`, `wholesale`. Null if missing or unrecognised (BR-23). |
 | source_status | no | As received. |
 | status | no | `in_stock`, `in_transit`, `sold`. BR-01, BR-03. |
 | in_stock_since | no | Date. Null if missing or invalid. |

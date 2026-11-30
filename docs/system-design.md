@@ -11,7 +11,7 @@ A manager signs in and sees their store's unsold inventory. Aging vehicles are h
 | Login/logout, one role (manager), one store per user (BR-39–42) | GM/read-only roles BR-L09; sign-up/reset BR-L10; group views BR-L11 |
 | Aging list, filters, KPIs, aging section (BR-01–09, BR-28–38) | Buckets BR-L01; per-store threshold BR-L02 |
 | DQ panel and import exceptions (BR-13–14, BR-23–27) | VIN decoding BR-L04; stale status BR-L06 |
-| Action log + history (AR-01–10) | Transfers BR-L03; action completion; bulk logging |
+| Action log + history, current action on the list (AR-01–11) | Transfers BR-L03; action completion; bulk logging |
 | Seed loader + dev reset (BR-15–22) | DMS sync / repeated sync BR-L05 |
 | Metric instrumentation (MR-01–03) | Metric calculation, analytics UI MR-04–08 |
 | — | Price history BR-L07; sold-vehicle history UI BR-L14; multi-currency BR-L12 |
@@ -29,7 +29,7 @@ The current delivery implements the frontend and mocks the rest ([plan](frontend
 | Business rules (`packages/domain`) | Built | Run only inside the mock |
 | Tests and CI for the built parts | Built | |
 | HTTP API (§4) | Mocked | MSW handlers |
-| Sessions, CSRF, rate limit, store isolation (§5) | Mocked | Simulated; no security guarantee |
+| Sessions, CSRF, rate limit, store isolation (§5) | Mocked | Simulated; no security guarantee. The mock holds the session itself; no cookie is set ([ADR-0009](adr/0009-mock-api.md)) |
 | Action log and activity events | Mocked | Browser storage; no integrity guarantee |
 | Seed data | Mocked | Synthetic rows inside the mock |
 | Fastify modules, PostgreSQL, Drizzle | Designed only | §4 |
@@ -206,17 +206,18 @@ sequenceDiagram
   participant Auth as auth preHandler
   participant Q as InventoryQuery (store-scoped)
   participant DB
-  SPA->>API: GET /api/inventory?make=&model=&minDays=&maxDays=&sort=&page=
+  SPA->>API: GET /api/inventory?make=&model=&minDays=&maxDays=&page=
   API->>Auth: load session → RequestContext {userId, storeId, storeTz}
   Auth-->>API: 401 if no valid session (AC-22)
   API->>API: today = storeToday(storeTz, clock.now()) (pure domain)
-  API->>Q: list(filters, sort, page, today, threshold)
+  API->>Q: list(filters, page, today, threshold)
   Q->>DB: WITH aged AS (agingProjection WHERE store_id=$ctx AND status IN (in_stock,in_transit) AND filters) → page rows + KPI aggregates + total
   DB-->>Q: rows, aggregates
   Q-->>API: page, total, raw aggregates, lastSyncedAt
+  API->>API: CurrentActions port (implemented by actions) → current action of each vehicle on the page (AR-11, ADR-0010)
   API->>API: deriveKpis(aggregates) (pure: %, avg, null when denominator 0)
   API->>DB: ActivityLog.record(dashboard_view) (MR-01)
-  API-->>SPA: {items, total, page, kpis, dqCountNoDate, lastSyncedAt}
+  API-->>SPA: {items, page, pageSize, total, kpis, lastSyncedAt, synthetic}
 ```
 
 ### 3.6 (c) Logging an action
@@ -248,8 +249,8 @@ One process, grouped **by module, with layers inside** ([ADR-0007](adr/0007-back
 | Module | Does | Owns tables | May use |
 |---|---|---|---|
 | `auth` | Login, logout, session, password hashing | `store`, `user`, `session` | `shared` |
-| `inventory` | List, filters, KPIs, facets, data quality, aging, seed classification | `vehicle`, `sync_run`, `import_exception`, `baseline_snapshot` | `shared` |
-| `actions` | Vehicle detail, history, `LogAction`, current action | `action_event` | `inventory`, `auth`, `shared` |
+| `inventory` | List, filters, KPIs, facets, data quality, aging, seed classification; declares the `CurrentActions` port | `vehicle`, `sync_run`, `import_exception`, `baseline_snapshot` | `shared` |
+| `actions` | Vehicle detail, history, `LogAction`, current action; implements `CurrentActions` | `action_event` | `inventory`, `auth`, `shared` |
 | `seed` (CLI only) | `LoadSeed`, `ResetDatabase` | none; writes all tables | `inventory`, `auth`, `shared` |
 
 `activity_event` is written only through the shared `ActivityLog` adapter.
@@ -284,6 +285,7 @@ flowchart TB
 **Rules**
 - A module imports another only through its `index.ts`, in the directions above.
 - A module queries only its own tables. Exceptions: `seed`, and foreign keys in the shared schema.
+- The list needs current actions, which `actions` owns. `inventory` declares a `CurrentActions` port, `actions` implements it, and `app/` connects them, so `inventory` still imports no other module ([ADR-0010](adr/0010-current-action-on-list.md)).
 - Inside a module, dependencies point inward: `http` and `infrastructure` → `application` → `domain`. A layer exists only where there is logic.
 - Simple reads (inventory list, DQ panel, facets, vehicle detail) need no use case. Routes call store-scoped queries directly. Vehicle detail combines the `inventory` entry with the `actions` history.
 
@@ -304,7 +306,7 @@ flowchart TB
 | POST | `/auth/login`, `/auth/logout` | Rate-limited login; logout needs CSRF |
 | GET | `/auth/me` | User, store, csrfToken |
 | GET | `/config` | Active actions, currency/format, threshold (display only) |
-| GET | `/inventory` | Filters, sort, page (50) → items + KPIs + lastSyncedAt |
+| GET | `/inventory` | Filters and page (50), in the fixed BR-29 order → items (with current action) + KPIs + lastSyncedAt + synthetic mark |
 | GET | `/inventory/facets` | Make and model values for filters (store-scoped) |
 | GET | `/data-quality` | Vehicle DQ codes + import exceptions (BR-25) |
 | GET | `/vehicles/:id` | Detail, derived aging, current action, history, `canLogAction` |
@@ -338,7 +340,7 @@ Full detail is in [ADR-0003](adr/0003-data-access-isolation.md).
 | Path | Screen | Data |
 |---|---|---|
 | `/login` | Login form | `POST /auth/login` |
-| `/` | Dashboard: header (store, last synced at, "Synthetic data" badge, logout), KPI bar, filters, aging-first table with aging highlight (BR-30), DQ panel | `/inventory`, `/inventory/facets`, `/data-quality`, `/config` |
+| `/` | Dashboard: header (store, last synced at, "Synthetic data" badge, logout), KPI bar, filters, aging-first table with aging highlight (BR-30) and current action (AR-11), DQ panel | `/inventory`, `/inventory/facets`, `/data-quality`, `/config` |
 | `/vehicles/:id` | Vehicle detail: attributes, derived aging, current action, action form (only when `canLogAction`), history with "previous stay" label | `/vehicles/:id`, `POST …/actions` |
 | `/design-system` | Gallery of tokens and component variants | None |
 
@@ -358,7 +360,7 @@ flowchart TB
     Q[TanStack Query<br/>server-state cache]
     CL[shared/api<br/>client]
   end
-  URL[URL search params<br/>filters, sort, page]
+  URL[URL search params<br/>filters, page]
   C[[packages/contracts<br/>Zod schemas and types]]
   API[API: MSW mock now,<br/>Fastify later]
 
@@ -392,15 +394,15 @@ apps/web/src/
 - A feature imports only from `shared/` and `@inventory/contracts`, never from another feature.
 - `app/` imports a feature only through its `index.ts`.
 - Each feature owns its query keys.
-- When one feature's change affects another, `app/` connects them through a callback. The MVP needs none: logging an action changes nothing outside the vehicle feature.
+- When one feature's change affects another, `app/` connects them through a callback. The MVP has one: `onActionLogged`, because the inventory list shows the current action (AR-11).
 - Only `shared/api` calls `fetch`.
 
 **State boundaries**
 - Server state lives in TanStack Query.
-- Filters, sort and page live in URL search params. Query keys are derived from the URL (`['inventory', searchParams]`), so views can be shared and the back button works.
+- Filters and page live in URL search params. Query keys are derived from the URL (`['inventory', searchParams]`), so views can be shared and the back button works.
 - Local UI state (form inputs, open panels) uses `useState`.
 - There is no global store library; nothing needs one.
-- After `useLogAction` succeeds, it invalidates `['vehicle', id]`.
+- After `useLogAction` succeeds, it invalidates `['vehicle', id]` and calls `onActionLogged`. `app/` then invalidates the inventory queries through the `inventory` feature's public entry.
 - The dashboard refetches on window focus and every 60 seconds, shows "last synced at" and never labels data as live (BR-17).
 
 **Auth handling**
@@ -423,7 +425,7 @@ apps/web/src/
 ├ KPI bar: Aging count │ Aging value (n lack price) │ Avg days │ % lot aging (DQ: n) ┤
 ├ Filters: [Make ▾] [Model ▾] [Min days] [Max days] [Reset]                          ┤
 ├ Inventory table (aging rows first, highlighted badge)                    ┌ DQ panel ┐
-│  Stock# │ VIN(flag) │ Make │ Model │ Status │ Days │ Price │ Aging      │ code │ row│
+│  Stock# │ VIN(flag) │ Make │ Model │ Status │ Days │ Price │ Aging │ Action │ code │ row│
 │  …                                                     ‹ 1 2 3 › │ …          │
 └───────────────────────────────────────────────────────────────────────┴───────────┘
 ```
@@ -481,7 +483,7 @@ With the backend:
 **Testing strategy (constitution VII): selective TDD**
 - Business rules and isolation are written **test-first**: the AC becomes a failing test, then the code makes it pass. UI and framework/setup code are tested **after** they are built.
 - Every test name starts with its AC ID (`it('AC-19: …')`).
-- A CI script greps the test names to check that AC-01…AC-34 are all present, except those deferred (AC-10, 11, 12, 33).
+- A CI script greps the test names to check that AC-01…AC-36 are all present, except those deferred (AC-10, 11, 12, 33).
 - The table below describes the full system. Test layers for this delivery are in the [plan](frontend-plan.md) §6.
 
 | Area | Approach | Tooling | ACs |
