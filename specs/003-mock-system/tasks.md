@@ -23,8 +23,8 @@ description: "Task list for Phase 3 mock system"
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `@inventory/domain: workspace:*` to `packages/mock-api/package.json`; add `test` to the `include` of `packages/domain/tsconfig.json`; run `pnpm install` and confirm `pnpm check` passes
-- [ ] T002 [P] In `quality/violations/cases.js`, retarget case C-18 from `AC-03` to `AC-04`, both the repeated ID it appends and the expected "repeated ID" message (research R9)
+- [X] T001 Add `@inventory/domain: workspace:*` to `packages/mock-api/package.json`; add `test` to the `include` of `packages/domain/tsconfig.json`; run `pnpm install` and confirm `pnpm check` passes
+- [X] T002 [P] In `quality/violations/cases.js`, retarget case C-18 from `AC-03` to `AC-04`, both the repeated ID it appends and the expected "repeated ID" message (research R9)
 
 ---
 

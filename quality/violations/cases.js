@@ -260,7 +260,7 @@ export default [
             ...JSON.parse(source).filter((id) => id !== 'AC-01'),
             'AC-11',
             'AC-99',
-            'AC-03',
+            'AC-04',
           ]),
       },
       add(
@@ -275,7 +275,7 @@ export default [
       'AC-10: deferred, but a test claims it',
       'AC-11: deferred ID on the pending list',
       'AC-99: unknown ID on the pending list',
-      'AC-03: repeated ID on the pending list',
+      'AC-04: repeated ID on the pending list',
     ],
   },
   {
