@@ -8,11 +8,12 @@ The delivery implements the frontend and mocks the rest of the system. `docs/sys
 
 | Change | Reason |
 |---|---|
-| Constitution 1.4.0: limit delivery to the frontend with a mock API | Principles VII and IX require a tested API over PostgreSQL; X, XI and XIII also bind backend code, which is deferred. For principle VII, the amendment names the untested criteria (AC-10, 11, 12, 33) and requires mocked ones to be labelled as simulated |
+| Constitution 1.4.0: limit delivery to the frontend with a mock API | Principles VII and IX require a tested API over PostgreSQL; X, XI and XIII also bind backend code, which is deferred. For principle VII, the amendment names the untested criteria (AC-10, 11, 12, 33) and requires mocked ones to be labelled as simulated. Principle II allows resetting the mock's synthetic data. Principle XII adds the feature boundary rules (§4) |
 | Constitution XIV: UI MUST follow `docs/design-system/`; checks MUST NOT be disabled to pass | Binds every spec and plan to the design system |
 | ADR-0008: change the UI stack (§2) | Supersedes part of ADR-0001 |
 | ADR-0009: mock API with MSW; business rules in `packages/domain` | The SQL projection in ADR-0004 is deferred with the backend; the domain placement in ADR-0007 changes. TypeScript is the only aging definition in this delivery; before the API is built, either it or the SQL projection is retired (principle X) |
-| Update `system-design.md` §4 and §6–7, and the `CLAUDE.md` commands | Keeps the sources of truth accurate |
+| Update `system-design.md` §4 and §6–7, and the `CLAUDE.md` commands. In §6, move query keys into features and remove the `['inventory']` invalidation after logging an action | Keeps the sources of truth accurate |
+| Add "split into micro-frontends" to the `system-design.md` extensibility map | Records what the feature boundaries allow, and that routing, shared sign-in state and design system versions would still need work |
 | Add a delivery scope table to `system-design.md`: each part is built, mocked or designed only | The whole-system design shows what this delivery covers |
 
 ### Assumption: real-time overview
@@ -140,7 +141,19 @@ The `/design-system` route renders every token and variant and is the target for
 
 Required code owner review is turned on only when someone other than the author can approve, because GitHub does not allow self-approval. Until then, the owner checks changes to these paths before merging.
 
-## 4. Mock system
+## 4. Frontend features
+
+| Rule | Detail |
+|---|---|
+| Public entry | Each feature exposes an `index.ts`; `app/` imports a feature only through it |
+| Query keys | Each feature owns its keys; `shared/api` holds only the client |
+| Cross-feature effects | When one feature's change affects another, `app/` connects them through a callback, such as `onActionLogged` |
+
+No callback is built in the MVP. Logging an action changes nothing on the dashboard: the list shows no current action, KPIs do not use actions, and no vehicle data changes (AC-28). It refreshes only the vehicle feature's own data. A callback is added when another feature starts to depend on actions.
+
+`shared/` stays inside `apps/web`.
+
+## 5. Mock system
 
 ```
 packages/contracts   Zod schemas
@@ -161,14 +174,14 @@ apps/web             calls /api through shared/api only
 - Demo controls force latency and errors, and reset browser storage. The mock provides them and they start from the same entry point, so the app UI does not depend on them.
 - The mock demonstrates UI behaviour only. It provides no security or data integrity guarantee, and the README MUST say so.
 
-## 5. Testing
+## 6. Testing
 
 Business rules and store isolation are test-first. UI and framework setup are tested after.
 
 | Layer | Tool | Covers |
 |---|---|---|
 | Static | `tsc` strict, ESLint | Types, DS rules |
-| Architecture | dependency-cruiser | No cross-feature imports; `web` never imports `domain` directly; only `app/startMocks.ts` (`mock-api/browser`) and test setup (`mock-api/node`) import the mock; `fetch` only in `shared/api`. Checks apply to direct imports, so reaching `domain` through the mock is allowed. In `domain`, `inventory` and `actions` import only the shared folder and their own |
+| Architecture | dependency-cruiser | No cross-feature imports; `app` imports features only through `index.ts`; `web` never imports `domain` directly; only `app/startMocks.ts` (`mock-api/browser`) and test setup (`mock-api/node`) import the mock; `fetch` only in `shared/api`. Checks apply to direct imports, so reaching `domain` through the mock is allowed. In `domain`, `inventory` and `actions` import only the shared folder and their own |
 | Unit | Vitest | `domain`, formatters, URL–filter mapping, token contrast |
 | Contract | Vitest + MSW | Schemas, isolation matrix, append-only routes, error codes |
 | Component | Vitest + React Testing Library | Variants, data states, action form |
@@ -206,7 +219,7 @@ A script checks that every non-deferred AC ID appears in a test name.
 | Simulated by the mock | 09, 14, 17, 22–25, 28, 30, 32, 34 | Contract tests, labelled as simulated |
 | Deferred with the backend | 10, 11, 12, 33 | Not tested |
 
-## 6. Checks and review
+## 7. Checks and review
 
 - `pnpm check`: typecheck, lint, architecture, unit, contract, component and integration tests, AC coverage.
 - `pnpm test:e2e`: journeys, accessibility and visual tests.
@@ -214,7 +227,7 @@ A script checks that every non-deferred AC ID appears in a test name.
 - The pull request template records ACs, DS rules, screenshots and the constitution check.
 - Agent review (`/code-review`) covers rules that need judgement, followed by the owner's decision to merge.
 
-## 7. Phases
+## 8. Phases
 
 Node 22 is required. Each phase goes through Spec Kit (specify, plan, tasks, implement) and ends with CI passing.
 
