@@ -1,0 +1,126 @@
+/*
+ * The only file with raw values (DS-01).
+ * Primitives hold values. @theme holds everything usable as a class (DS-03).
+ * Components use theme tokens only, never primitives (DS-05).
+ */
+
+:root {
+  --primitive-carbon-900: #11181c;
+  --primitive-carbon-800: #20292e;
+  --primitive-slate-900: #1e2e3d;
+  --primitive-slate-800: #2e4758;
+  --primitive-slate-600: #3c576b;
+  --primitive-gray-500: #6b7280;
+  --primitive-gray-300: #d1d5db;
+  --primitive-stone-200: #e6e7e8;
+  --primitive-stone-100: #f3f3f6;
+  --primitive-white: #ffffff;
+  --primitive-blue-800: #0b6694;
+  --primitive-blue-600: #1290cc;
+  --primitive-blue-400: #3da5ff;
+  --primitive-cyan-400: #00ddff;
+  --primitive-green-800: #17663a;
+  --primitive-amber-800: #8a5300;
+  --primitive-amber-300: #e6ac74;
+  --primitive-red-700: #b42318;
+  --primitive-accent-gradient: linear-gradient(90deg, #5e78ff, #3fa9f5, #12c6ff);
+}
+
+@theme {
+  /* Removes every default theme value. */
+  --*: initial;
+
+  --color-foreground: var(--primitive-carbon-800);
+  --color-muted-foreground: var(--primitive-gray-500);
+  --color-background: var(--primitive-stone-100);
+  --color-surface: var(--primitive-white);
+  --color-primary: var(--primitive-slate-600);
+  --color-primary-foreground: var(--primitive-white);
+  --color-border: var(--primitive-stone-200);
+  --color-border-strong: var(--primitive-gray-500);
+  --color-ring: var(--primitive-blue-600);
+  --color-accent: var(--primitive-cyan-400);
+  --color-aging: var(--primitive-amber-300);
+  --color-aging-foreground: var(--primitive-carbon-800);
+  --color-link: var(--primitive-blue-800);
+  --color-danger: var(--primitive-red-700);
+  --color-success: var(--primitive-green-800);
+  --color-warning: var(--primitive-amber-800);
+  --color-inverse: var(--primitive-carbon-900);
+  --color-inverse-foreground: var(--primitive-white);
+
+  /* Decoration only, never behind text. */
+  --background-image-brand: var(--primitive-accent-gradient);
+
+  --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+
+  --spacing: 0.25rem;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-pill: 9999px;
+
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+
+  --shadow-card: 0 1px 3px rgb(17 24 28 / 0.12);
+  --shadow-raised: 0 8px 24px rgb(17 24 28 / 0.16);
+
+  --transition-duration-fast: 150ms;
+  --transition-duration-slow: 300ms;
+  --default-transition-duration: 150ms;
+
+  --container-form: 28rem;
+  --container-page: 80rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-heading);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --transition-duration-fast: 0ms;
+      --transition-duration-slow: 0ms;
+      --default-transition-duration: 0ms;
+    }
+  }
+}

@@ -1,4 +1,4 @@
-// One deliberate violation for each check C-01 to C-18 (spec: Check Inventory).
+// A deliberate violation for each check C-01 to C-18 and from C-24 (spec: Check Inventory).
 // Comments that disable checks are built from parts so the scan does not flag this file.
 
 const lines = (...text) => `${text.join('\n')}\n`;
@@ -9,6 +9,14 @@ const at = (line, text) => new RegExp(`^\\s*${line}:\\d+\\s+(?:error|warning)\\s
 
 const APP = 'apps/web/src/app/__violation__';
 const FEATURE = 'apps/web/src/features/__violation__/index';
+const DS = 'apps/web/src/shared/design-system';
+const INTERNAL = `${DS}/ui/internal/__violation__.ts`;
+
+const replace = (file, from, to) => ({ file, edit: (source) => source.replace(from, to) });
+const addToken = (after, token) => replace(`${DS}/tokens.css`, after, `${after}\n  ${token}`);
+/** TypeScript reports "file:line:column - error", or "file(line,column): error" without colour. */
+const typeError = (line) =>
+  new RegExp(`__violation__\\.tsx[(:]${line}[,:]\\d+(?:\\):| -) error TS2322`);
 
 export default [
   {
@@ -268,6 +276,141 @@ export default [
       'AC-11: deferred ID on the pending list',
       'AC-99: unknown ID on the pending list',
       'AC-03: repeated ID on the pending list',
+    ],
+  },
+  {
+    check: 'C-24',
+    name: 'DS-03 default theme classes and numeric durations',
+    command: 'pnpm lint',
+    changes: [
+      add(
+        `${APP}.tsx`,
+        'export const Colour = () => <p className="bg-red-500" />;',
+        'export const Size = () => <p className="text-5xl" />;',
+        'export const Radius = () => <p className="rounded-lg" />;',
+        'export const Shadow = () => <p className="shadow-xl" />;',
+        'export const Font = () => <p className="font-serif" />;',
+        'export const Breakpoint = () => <p className="sm:flex" />;',
+        'export const Duration = () => <p className="duration-1000" />;',
+        "export const variants = cva('text-rose-500');",
+      ),
+    ],
+    expect: [
+      `${APP}.tsx`,
+      ...[1, 2, 3, 4, 5, 6, 8].map((line) => at(line, 'Unknown class')),
+      at(7, 'DS-03'),
+    ],
+  },
+  {
+    check: 'C-25',
+    name: 'DS-05 a new primitive used as a class and as a variable',
+    command: 'pnpm lint',
+    changes: [
+      addToken(':root {', '--primitive-teal-500: #0f766e;'),
+      add(
+        INTERNAL,
+        "import { cva } from 'class-variance-authority';",
+        "export const classes = cva('bg-teal-500');",
+        "export const variable = 'var(--primitive-teal-500)';",
+      ),
+    ],
+    expect: [INTERNAL, at(2, 'DS-05'), `DS-05: ${INTERNAL}:3`],
+  },
+  {
+    check: 'C-26',
+    name: 'DS-07 unknown variant, class name and style on a component',
+    command: 'pnpm typecheck',
+    changes: [
+      add(
+        `${APP}.tsx`,
+        "import { Button } from '../shared/design-system/ui';",
+        'export const Variant = () => <Button variant="ghost">a</Button>;',
+        'export const Classes = () => <Button className="p-4">b</Button>;',
+        'export const Style = () => <Button style={{ margin: 0 }}>c</Button>;',
+      ),
+    ],
+    expect: ['src/app/__violation__.tsx', ...[2, 3, 4].map(typeError)],
+  },
+  {
+    check: 'C-27',
+    name: 'DS-08 a numeric column aligned left',
+    command: 'pnpm test',
+    changes: [
+      replace(`${DS}/ui/Table.tsx`, "number: 'text-right tabular-nums',", "number: 'text-left',"),
+    ],
+    expect: ['Table.test.tsx', 'aligns the Days column right'],
+  },
+  {
+    check: 'C-28',
+    name: 'DS-10 a failing colour pair and a colour with no pair',
+    command: 'pnpm test',
+    changes: [
+      replace(
+        `${DS}/tokens.css`,
+        '--color-muted-foreground: var(--primitive-gray-500);',
+        '--color-muted-foreground: var(--primitive-gray-300);',
+      ),
+      addToken('--*: initial;', '--color-unpaired: var(--primitive-white);'),
+    ],
+    expect: [
+      'DS-10: muted-foreground on surface is',
+      'DS-10: no contrast pair or restriction for unpaired',
+    ],
+  },
+  {
+    check: 'C-29',
+    name: 'DS-10 an accessibility defect in the gallery',
+    command: 'pnpm test:e2e a11y',
+    changes: [
+      replace(
+        'apps/web/src/app/gallery/Gallery.tsx',
+        '<ComponentExamples />',
+        '<img src="data:," />\n      <ComponentExamples />',
+      ),
+    ],
+    expect: ['the gallery has no WCAG 2.2 A or AA violations', 'image-alt'],
+  },
+  {
+    check: 'C-30',
+    name: 'DS-11 an unannounced error view and a missing empty view',
+    command: 'pnpm test',
+    changes: [
+      replace(`${DS}/ui/StateView.tsx`, "error: 'alert'", 'error: undefined'),
+      replace(`${DS}/ui/StateView.tsx`, '{text}', "{state === 'empty' ? null : text}"),
+    ],
+    expect: ['announces an error as an alert', 'shows the empty message'],
+  },
+  {
+    check: 'C-31',
+    name: 'DS-12 a component and a token without docs, gallery or test',
+    command: 'pnpm lint',
+    changes: [
+      add(`${DS}/ui/Violation.tsx`, 'export const Violation = () => null;'),
+      addToken('--*: initial;', '--color-violation: var(--primitive-white);'),
+    ],
+    expect: [
+      'DS-12: Violation has no section',
+      'DS-12: Violation is not used in the gallery',
+      'DS-12: Violation has no test',
+      'DS-12: --color-violation is not named',
+    ],
+  },
+  {
+    check: 'C-31',
+    name: 'DS-12 a token the gallery does not show',
+    command: 'pnpm test',
+    changes: [addToken('--*: initial;', '--animate-example: none;')],
+    expect: ['DS-12: the gallery does not show --animate-example'],
+  },
+  {
+    check: 'C-32',
+    name: 'a visible change to a token',
+    command: 'pnpm test:visual',
+    changes: [replace(`${DS}/tokens.css`, '--spacing: 0.25rem;', '--spacing: 0.3rem;')],
+    expect: [
+      'placeholder at 1280px matches the approved image',
+      'gallery at 768px matches the approved image',
+      'placeholder-1280-diff.png',
     ],
   },
 ];

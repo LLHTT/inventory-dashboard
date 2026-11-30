@@ -18,6 +18,8 @@ export default defineConfig({
           environment: 'jsdom',
           include: ['apps/web/{src,test}/**/*.test.{ts,tsx}'],
           setupFiles: ['apps/web/test/setup.ts'],
+          // Vitest empties stylesheets; tests read this one as text.
+          css: { include: [/tokens\.css/] },
         },
       },
     ],

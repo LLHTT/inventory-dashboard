@@ -16,6 +16,8 @@
     "check:ac": "node scripts/checks/ac-coverage.js",
     "check": "pnpm typecheck && pnpm lint && pnpm arch && pnpm test && pnpm check:ac",
     "test:e2e": "playwright test",
+    "test:visual": "node scripts/visual.js",
+    "test:visual:update": "node scripts/visual.js --update-snapshots",
     "check:violations": "node scripts/violations.js"
   },
   "devDependencies": {

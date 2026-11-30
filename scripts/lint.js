@@ -6,6 +6,7 @@ const steps = [
   ['eslint', ['.', '--max-warnings', '0']],
   ['node', ['scripts/checks/raw-values.js']],
   ['node', ['scripts/checks/disabled-checks.js']],
+  ['node', ['scripts/checks/ds-complete.js']],
   ['node', ['scripts/checks/worker-file.js']],
 ];
 

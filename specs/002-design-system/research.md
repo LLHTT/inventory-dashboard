@@ -57,7 +57,9 @@ Gallery colour swatches are SVG rectangles whose `fill` is the parsed value, so 
 - `updateSnapshots: 'none'`: a missing or different image fails. Only `pnpm test:visual:update` writes.
 - Captures wait for fonts, use reduced motion and cover the full page at 768px and 1280px.
 
-**To verify**: the Docker daemon was not running during planning, so none of this has run. Build step 1 checks it, including that the mock's service worker works through the connection.
+**Verified** on an Apple Silicon Mac (Colima, macOS virtualisation, `linux/amd64`): images are identical across repeated runs, the mock's service worker works through the connection, the container is removed afterwards, and an unavailable Docker fails with instructions. The first run downloaded the image in about 6 minutes.
+
+**To verify**: that CI renders the same images. The draft pull request compares them.
 
 **Alternatives**: run the whole test run in the container (needs a second, Linux `node_modules`); native screenshots per platform (two sets of images, and the owner cannot reproduce CI).
 

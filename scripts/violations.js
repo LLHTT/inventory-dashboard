@@ -1,4 +1,4 @@
-// Proves that each check C-01 to C-18 still rejects a deliberate violation.
+// Proves that each check still rejects a deliberate violation.
 // Changes files, runs the owning command, then restores them.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,10 @@ import { stripVTControlCharacters } from 'node:util';
 import cases from '../quality/violations/cases.js';
 import { root } from './lib/files.js';
 
-const REQUIRED = Array.from({ length: 18 }, (_, i) => `C-${String(i + 1).padStart(2, '0')}`);
+// C-19 to C-23 are shown once by hand (specs/001-phase-1-guardrails).
+const REQUIRED = Array.from({ length: 32 }, (_, i) => i + 1)
+  .filter((n) => n <= 18 || n >= 24)
+  .map((n) => `C-${String(n).padStart(2, '0')}`);
 
 let undo = [];
 function restore() {
@@ -53,21 +56,27 @@ function run(command) {
 
 const missing = REQUIRED.filter((id) => !cases.some((item) => item.check === id));
 const checkScript = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).scripts.check;
-const unowned = cases.filter((item) => !checkScript.split(' && ').includes(item.command));
+const steps = checkScript.split(' && ');
+// Browser checks may name test files after the command.
+const isBrowser = (command) => /^pnpm test:(e2e|visual)( |$)/.test(command);
+const unowned = cases.filter((item) => !steps.includes(item.command) && !isBrowser(item.command));
 if (missing.length || unowned.length) {
   if (missing.length) console.error(`No violation case for: ${missing.join(', ')}`);
   for (const item of unowned) {
-    console.error(`${item.check}: "${item.command}" is not a step of pnpm check`);
+    console.error(`${item.check}: "${item.command}" is not a step of pnpm check or a browser test`);
   }
   process.exit(1);
 }
 
-console.log('Confirming that pnpm check passes before any violation…');
-const baseline = await run('pnpm check');
-if (baseline.status !== 0) {
-  console.error(baseline.output);
-  console.error('pnpm check must pass first.');
-  process.exit(1);
+const browserCommands = new Set(cases.map((item) => item.command).filter(isBrowser));
+for (const command of ['pnpm check', ...browserCommands]) {
+  console.log(`Confirming that ${command} passes before any violation…`);
+  const baseline = await run(command);
+  if (baseline.status !== 0) {
+    console.error(baseline.output);
+    console.error(`${command} must pass first.`);
+    process.exit(1);
+  }
 }
 
 let failures = 0;

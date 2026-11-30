@@ -74,7 +74,10 @@ Components use only these.
 | `ring` | blue-600 | 3.6:1; focus and non-text only |
 | `accent` | cyan-400 | Dark surfaces only (1.6:1 on white) |
 | `aging` / `aging-foreground` | amber-300 / carbon-800 | 7.4:1; always with a text label |
-| `link`, `danger`, `success`, `warning` | new darker shades | Values set to pass the contrast test |
+| `link` / `danger` / `success` / `warning` | blue-800 `#0b6694` / red-700 `#b42318` / green-800 `#17663a` / amber-800 `#8a5300` | Darker shades that pass the contrast test |
+| `inverse` / `inverse-foreground` | carbon-900 / white | The page header; the surface `accent` is for |
+
+[`tokens.css`](../apps/web/src/shared/design-system/tokens.css) is the source of values; this section records why they were chosen.
 
 ### 3.3 Type, space and shape
 
@@ -103,7 +106,7 @@ docs/design-system/
   components.md    component usage and allowed variants
   patterns.md      layout, table, KPI tile, filters, data states, aging highlight
 apps/web/src/shared/design-system/
-  tokens.css       the only file with raw values (@theme: primitive → semantic)
+  tokens.css       the only file with raw values (primitives in :root, semantic in @theme)
   ui/              Button, Badge, Card, Input, Select, Table, KpiTile, StateView, PageLayout
 ```
 
@@ -114,6 +117,8 @@ The `/design-system` route renders every token and variant and is the target for
 ### 3.5 Rules
 
 The rules, DS-01 to DS-12, and the check for each are in [`design-system/rules.md`](design-system/rules.md).
+
+Components accept no class names or styles (DS-07); a screen positions them with a wrapper element.
 
 ### 3.6 Agent compliance
 
@@ -183,7 +188,7 @@ Business rules and store isolation are test-first. UI and framework setup are te
 | Integration (most UI tests) | Vitest + app router + MSW | Screen flows |
 | E2E | Playwright on the production build | Journeys J1–J4 |
 | Accessibility | `@axe-core/playwright` | Every screen and the gallery |
-| Visual | Playwright screenshots in its Docker image | Gallery and dashboard |
+| Visual | Playwright screenshots, with the browser in its Docker image (`pnpm test:visual`) | Gallery and placeholder screen; the dashboard from Phase 4 |
 
 ### E2E journeys
 
@@ -217,8 +222,9 @@ A script checks that every non-deferred AC ID starts a test name, unless it is o
 ## 7. Checks and review
 
 - `pnpm check`: typecheck, lint, architecture, unit, contract, component and integration tests, AC coverage.
-- `pnpm test:e2e`: journeys, accessibility and visual tests. Visual tests start in Phase 2.
-- GitHub Actions runs both on every pull request and uploads traces and, from Phase 2, screenshot diffs.
+- `pnpm test:e2e`: journeys, accessibility and keyboard tests. No Docker needed.
+- `pnpm test:visual`: visual tests, from Phase 2. Needs Docker. `pnpm test:visual:update` rewrites the approved images.
+- GitHub Actions runs all three on every pull request and uploads traces and, from Phase 2, screenshot diffs.
 - The pull request template records ACs, DS rules, screenshots and the constitution check.
 - Agent review (`/code-review`) covers rules that need judgement, followed by the owner's decision to merge.
 
