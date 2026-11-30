@@ -4,12 +4,14 @@
 
 Triggers: every pull request, and pushes to `main`. Token permission: read contents only.
 
-| Job | Runs | On failure |
-|---|---|---|
-| `check` | `pnpm check`, `pnpm build` | |
-| `e2e` | `pnpm test:e2e` | Uploads traces, report and screenshot differences |
-| `violations` | `pnpm check:violations` | |
-| `ci` | Always; fails unless the three jobs succeeded | |
+One job, `ci`, runs these steps in order:
+
+1. Install dependencies and the test browser
+2. `pnpm check`
+3. `pnpm test:e2e` (builds the app)
+4. `pnpm check:violations`
+
+A failed step fails the job. On failure it uploads the browser test traces and report.
 
 ## Protection of `main`
 
@@ -43,6 +45,10 @@ It informs only; it blocks nothing while the author is the sole owner.
 
 Sections: summary; acceptance criteria (mocked ones labelled simulated); design-system rules; screenshots; constitution check; protected paths changed.
 
-## Evidence for C-24
+## Evidence for C-23
 
 A pull request with a deliberately failing check shows the merge blocked. Record the link in the phase pull request, then close it unmerged.
+
+## Evidence for C-19 to C-22
+
+Show each violation failing once and record the result in the phase pull request.

@@ -48,8 +48,8 @@ Every non-deferred ID is either listed or starts a test name. A test name never 
 
 | Field | Meaning |
 |---|---|
-| `check` | Inventory ID, C-01 to C-23 |
+| `check` | Inventory ID, C-01 to C-18 |
 | `name` | What is violated |
-| `change` | Files to write or edit in the temporary copy |
+| `change` | Files to add or edit, restored afterwards |
 | `command` | Command that must fail |
-| `expect` | Text the output must contain: rule and file |
+| `expect` | List of texts the output must contain: rule and file for each violating line |

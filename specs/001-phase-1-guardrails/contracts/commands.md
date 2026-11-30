@@ -9,9 +9,8 @@ All run from the repository root and exit non-zero on failure.
 | `pnpm build` | Production build of the app, with the mock enabled |
 | `pnpm test` | Unit, contract, component and integration tests |
 | `pnpm check` | `typecheck`, `lint`, `arch`, `test`, `check:ac`, in that order |
-| `pnpm test:e2e` | Build, preview, browser container, then journey, accessibility and visual tests |
-| `pnpm test:e2e:update` | Same environment; rewrites visual snapshots |
-| `pnpm check:violations` | Every violation case |
+| `pnpm test:e2e` | Build, preview, then browser journey and accessibility tests |
+| `pnpm check:violations` | One violation case for each of C-01 to C-18 |
 
 | `check` step | Checks |
 |---|---|
@@ -21,6 +20,4 @@ All run from the repository root and exit non-zero on failure.
 | `test` | C-17 |
 | `check:ac` | C-18 |
 
-`test:e2e` covers C-19 to C-21. It fails, and skips nothing, when Docker is unavailable.
-
-`pnpm check` needs no Docker.
+`test:e2e` covers C-19 and C-20. It needs the test browser, installed once with `pnpm exec playwright install chromium`, and fails without it.

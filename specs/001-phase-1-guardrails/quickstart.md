@@ -4,7 +4,7 @@
 
 - Node from `.nvmrc` (`nvm use`)
 - pnpm 12 (`corepack enable`, or install it)
-- Docker running (browser tests and violations only)
+- Test browser, once after installing: `pnpm exec playwright install chromium`
 
 ## 1. Slice (US1, SC-001)
 
@@ -31,7 +31,7 @@ pnpm check:violations
 git status --short
 ```
 
-Every case reports "rejected", every ID from C-01 to C-23 appears, and the working tree is unchanged.
+Every case reports "rejected", every ID from C-01 to C-18 appears, and `git status` shows the same as before the run. Show C-19 to C-22 failing once.
 
 ## 4. Unsupported runtime (FR-002)
 
@@ -57,4 +57,4 @@ The screen shows `ok`.
 
 ## 7. CI and protection (US4, SC-004)
 
-Open the pull request. `ci` passes within 10 minutes. Then apply [protection](contracts/ci-and-protection.md) and record the C-24 evidence.
+Open the pull request. `ci` passes within 10 minutes. Then apply [protection](contracts/ci-and-protection.md) and record the C-23 evidence.

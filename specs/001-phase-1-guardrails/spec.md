@@ -41,9 +41,9 @@ A contributor or agent breaks a project rule, such as importing the mock from a 
 **Acceptance Scenarios**:
 
 1. **Given** a passing repository, **When** any one violation from the Check Inventory is introduced, **Then** the command that owns that check fails and its output names the broken rule and the file.
-2. **Given** the full set of deliberate violations, **When** CI runs, **Then** it verifies that every one is rejected, without leaving any violation in the product code.
-3. **Given** a check that stops detecting its violation, **When** CI runs, **Then** CI fails.
-4. **Given** a failed browser, accessibility or visual test in CI, **When** the contributor opens the run, **Then** the trace and any screenshot differences are available for download.
+2. **Given** the deliberate violations for the checks in `pnpm check`, **When** CI runs, **Then** it verifies that every one is rejected, without leaving any violation in the code.
+3. **Given** a check in `pnpm check` that stops detecting its violation, **When** CI runs, **Then** CI fails.
+4. **Given** a failed browser or accessibility test in CI, **When** the contributor opens the run, **Then** the trace is available for download.
 
 ---
 
@@ -81,8 +81,8 @@ The project owner can see when a change touches the guardrails, reviews every pu
 ### Edge Cases
 
 - The runtime is older than the required version: installation fails with a message naming the required version.
-- Screenshots differ between a contributor's machine and CI: visual tests run in one pinned environment in both places, so only real changes fail.
-- Visual tests cannot run because the container runtime is unavailable: the command fails and says why. It does not skip them.
+- The test browser is not installed: the browser tests fail and say how to install it. They do not skip.
+- A violation run fails or is interrupted: the files it changed are restored.
 - A check finds no files to inspect, for example a rule about a folder that has no code yet: the rule is still active and its deliberate violation still fails.
 - A guardrail tool is misconfigured or crashes: the command fails.
 - The pull request author is the only code owner: no review is requested, and the owner checks changes to protected paths before merging.
@@ -99,7 +99,7 @@ The project owner can see when a change touches the guardrails, reviews every pu
 - **FR-002**: The repository MUST declare the required runtime and package manager versions, and installation MUST fail on an unsupported runtime.
 - **FR-003**: The commands `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm test`, `pnpm check` and `pnpm test:e2e` MUST work as described in `CLAUDE.md`, and `CLAUDE.md` MUST describe them as built.
 - **FR-004**: `pnpm check` MUST run the type check, lint, architecture checks, tests and acceptance coverage, and MUST fail if any of them fails.
-- **FR-005**: `pnpm test:e2e` MUST run the browser, accessibility and visual tests against the production build.
+- **FR-005**: `pnpm test:e2e` MUST run the browser and accessibility tests against the production build.
 
 **Thin slice**
 
@@ -107,13 +107,13 @@ The project owner can see when a change touches the guardrails, reviews every pu
 - **FR-007**: The screen MUST reach the route only through the shared API client, and the client MUST validate the response against the shared contract.
 - **FR-008**: The screen MUST have loading and error views.
 - **FR-009**: The mock MUST be loaded only as plan §5 describes, in both the development app and the production build, and in tests.
-- **FR-010**: The slice MUST be covered by a contract test, a component or integration test, a browser test, an accessibility test and a visual test.
+- **FR-010**: The slice MUST be covered by a contract test, a component or integration test, a browser test and an accessibility test.
 - **FR-011**: The placeholder screen MUST follow the design-system rules that are automated in this phase. It MUST NOT introduce design-system components or tokens.
 
 **Checks**
 
 - **FR-012**: Every check in the Check Inventory MUST be active and MUST fail on its violation, naming the rule and the file where the tool supports it.
-- **FR-013**: The deliberate violations MUST be repeatable by one command, MUST run in CI, and MUST NOT affect the product build or the normal result of `pnpm check`.
+- **FR-013**: The deliberate violations for C-01 to C-18 MUST be repeatable by one command, MUST run in CI, and MUST leave the code as they found it. C-19 to C-23 are shown once by hand and recorded in the pull request.
 - **FR-014**: The acceptance coverage check MUST read the criterion IDs from `docs/domain/acceptance-tests.md` and exclude AC-10, 11, 12 and 33 as deferred. A checked-in pending list MUST name every other criterion that is not yet implemented. The check MUST fail when:
   - a criterion in scope has no test whose name starts with its ID and is not on the pending list;
   - a test name starts with a pending or deferred criterion ID;
@@ -132,13 +132,13 @@ The project owner can see when a change touches the guardrails, reviews every pu
 
 - **FR-021**: A code ownership file MUST list the tokens, lint settings, hooks, visual snapshots, CI definition, acceptance pending list and the ownership file itself, owned by the project owner's personal account. Paths that do not exist yet MUST be listed where their location is already decided.
 - **FR-022**: A pull request template MUST record acceptance criteria, design-system rules, screenshots and the constitution check.
-- **FR-023**: CI MUST run `pnpm check`, `pnpm test:e2e` and the deliberate violations on every pull request and on the main branch, and MUST upload traces and screenshot differences when browser tests fail.
+- **FR-023**: CI MUST run `pnpm check`, `pnpm test:e2e` and the deliberate violations on every pull request and on the main branch, and MUST upload traces when browser tests fail.
 - **FR-024**: Changes MUST reach the main branch only through a pull request with passing CI. This MUST apply to the repository owner too, with no bypass. No approving review is required, and required code owner review MUST stay off until someone other than the author can approve.
 - **FR-025**: `docs/design-system/rules.md` MUST state which rules are enforced by a check after this phase and which still rely on review. Plan §6 MUST describe the pending list, and plan §3.6 MUST state the limits of a personal account.
 
 ### Check Inventory
 
-Each row needs at least one deliberate violation. Where a row names several cases, each case needs its own.
+Each row needs one deliberate violation. Where a row names several violations, one case may contain them all, and each must be reported.
 
 | ID | Check | Deliberate violation | Runs in |
 |---|---|---|---|
@@ -162,12 +162,11 @@ Each row needs at least one deliberate violation. Where a row names several case
 | C-18 | Acceptance coverage | A criterion with no test that is not pending; a pending criterion with a test; a test claiming a deferred criterion; a deferred, unknown and repeated ID on the pending list | `pnpm check` |
 | C-19 | Browser journey test | A screen that no longer shows the status | `pnpm test:e2e` |
 | C-20 | Accessibility test | An accessibility defect on the screen | `pnpm test:e2e` |
-| C-21 | Visual test | A visible change without an updated snapshot | `pnpm test:e2e` |
-| C-22 | On-edit hook | An edit that adds a lint violation | Agent session |
-| C-23 | On-finish hook | Finishing while `pnpm check` fails | Agent session |
-| C-24 | Required CI on the main branch | Merging a pull request with failing CI | Repository host |
+| C-21 | On-edit hook | An edit that adds a lint violation | Agent session |
+| C-22 | On-finish hook | Finishing while `pnpm check` fails | Agent session |
+| C-23 | Required CI on the main branch | Merging a pull request with failing CI | Repository host |
 
-**Not set up in this phase** (they need tokens or components, and move to Phase 2 or stay with review): DS-03 theme reset, DS-07, DS-08, DS-09, DS-10 contrast test, DS-11, DS-12.
+**Not set up in this phase** (they need tokens, components or the gallery, and move to Phase 2 or stay with review): visual tests, DS-03 theme reset, DS-07, DS-08, DS-09, DS-10 contrast test, DS-11, DS-12.
 
 ## Success Criteria *(mandatory)*
 
@@ -175,7 +174,7 @@ Each row needs at least one deliberate violation. Where a row names several case
 
 - **SC-001**: From a clean copy with the required runtime, a contributor sees the placeholder status with two commands.
 - **SC-002**: All checks pass on the unchanged repository, locally and in CI, in 3 consecutive runs with no intermittent failure.
-- **SC-003**: 100% of the checks in the Check Inventory reject their deliberate violation. C-01 to C-23 are repeatable by command; C-24 is shown once and recorded in the pull request.
+- **SC-003**: 100% of the checks in the Check Inventory reject their deliberate violation. C-01 to C-18 are repeatable by command; C-19 to C-23 are shown once and recorded in the pull request.
 - **SC-004**: A pull request receives its full CI result within 10 minutes.
 - **SC-005**: A lint violation introduced by an agent edit is reported back within 15 seconds of the edit.
 - **SC-006**: Zero business rules, business screens or design-system components are added.
@@ -190,7 +189,8 @@ Each row needs at least one deliberate violation. Where a row names several case
 - The repository is public and has one collaborator, so branch protection is available at no cost. If it became private on a free plan, the requirement could not be enforced.
 - Limits of a personal account with one collaborator: the code ownership file informs but does not block, because GitHub does not allow self-approval; and the owner can still change or remove branch protection. The protected paths therefore rely on the owner's own check before merging.
 - The demo controls, seed data, sign-in, routing between business screens, deployment and README belong to later phases.
-- A container runtime is available locally and in CI for visual tests.
+- Visual tests move to Phase 2, when there is a design-system gallery to test. This phase needs no container runtime.
+- This is an assignment that demonstrates system design, so the tooling stays minimal and free.
 
 ## Constitution Compliance
 

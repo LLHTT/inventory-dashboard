@@ -6,7 +6,7 @@
 
 ## Summary
 
-Create the pnpm workspace, one thin slice (placeholder screen → `shared/api` → contracts → mocked `GET /api/health`), and the checks that guard later phases. Each check is proven by a repeatable deliberate violation ([R11](research.md)). Agent hooks, CI and branch protection run the same commands.
+Create the pnpm workspace, one thin slice (placeholder screen → `shared/api` → contracts → mocked `GET /api/health`), and the checks that guard later phases. Each check is proven by a deliberate violation: repeatable for the checks in `pnpm check`, shown once for the rest ([R11](research.md)). Agent hooks, CI and branch protection run the same commands.
 
 ## Technical Context
 
@@ -24,9 +24,9 @@ Create the pnpm workspace, one thin slice (placeholder screen → `shared/api` �
 
 **Performance Goals**: CI result within 10 minutes (SC-004); edit feedback within 15 seconds (SC-005)
 
-**Constraints**: Browser tests need Docker; `pnpm check` does not. Personal GitHub account, public repository
+**Constraints**: Free tools only; no Docker in this phase. Personal GitHub account, public repository
 
-**Scale/Scope**: One screen, one route, 24 checks
+**Scale/Scope**: One screen, one route, 23 checks
 
 ## Constitution Check
 
@@ -77,43 +77,42 @@ apps/web/
   src/shared/api/          client.ts, index.ts
   src/features/health/     index.ts, queryKeys.ts, useHealth.ts, HealthScreen.tsx
   test/                    setup.ts, health.test.tsx
-  e2e/                     health.spec.ts, a11y.spec.ts, visual.spec.ts, __screenshots__/
+  e2e/                     health.spec.ts, a11y.spec.ts
 
 packages/contracts/src/    errors.ts, health.ts, index.ts
 packages/domain/src/       shared/, inventory/, actions/  # empty modules, no rules
 packages/mock-api/         src/{handlers,browser,node}.ts, test/health.contract.test.ts
 
-scripts/checks/            raw-values, disabled-checks, worker-file, ac-coverage, e2e runner
-scripts/violations/        runner
+scripts/checks/            raw-values, disabled-checks, worker-file, ac-coverage
+scripts/violations.js      runner
 scripts/tests/             unit tests for the check logic
 quality/                   ac-pending.json, violations/cases.js
 
 .claude/settings.json
 .claude/hooks/             with-node, lint-edited, check-on-stop
 .claude/skills/design-system/SKILL.md
-.github/                   CODEOWNERS, pull_request_template.md, workflows/ci.yml
+.github/                   CODEOWNERS, pull_request_template.md, workflows/ci.yml  # one job
 ```
 
 **Structure Decision**: the monorepo of system design §7 and plan §3.4 and §5, limited to what this phase uses. `shared/design-system/` is created in Phase 2. `features/health` exists to prove the feature rules and is removed when Phase 4 adds real screens. The unit tests of C-17 cover the check scripts, which hold the only logic of this phase.
 
 ## Build order
 
-1. Verify the visual test environment ([R8](research.md) risks).
-2. Workspace and the slice.
-3. `pnpm check` and `pnpm test:e2e`.
-4. Violation runner and cases, added with each check.
-5. CODEOWNERS, template, CI.
-6. Skill and hooks. Hooks come late because they act on the session that builds them.
-7. Documentation updates.
-8. Pull request, CI, then branch protection after the owner confirms.
+1. Workspace and the slice.
+2. `pnpm check` and `pnpm test:e2e`.
+3. Violation runner and cases, added with each check.
+4. CODEOWNERS, template, CI.
+5. Skill and hooks. Hooks come late because they act on the session that builds them.
+6. Documentation updates.
+7. Pull request, CI, then branch protection after the owner confirms.
 
 ## Documentation updates
 
 | File | Change |
 |---|---|
-| `CLAUDE.md` | Commands as built, including the two new ones; Node version |
+| `CLAUDE.md` | Commands as built, including `check:violations`; Node version; browser install |
 | `docs/design-system/rules.md` | Which rules a check enforces now |
-| `docs/frontend-plan.md` | §3.6 personal account limits; §6 pending list |
+| `docs/frontend-plan.md` | §3.6 personal account limits; §6 pending list. §7–8 already record that visual tests move to Phase 2 |
 | `docs/system-design.md` | Package names in §6; new commands in §7 |
 
 ## Complexity Tracking

@@ -24,7 +24,7 @@ Checked 2026-11-30. "Spike" means tried in a throwaway project with Node 22.23.3
 | ESLint / `@eslint/js` / typescript-eslint | 10.16 / 10.0 / 8.74 | |
 | better-tailwindcss, react-hooks, `@vitest/eslint-plugin`, playwright plugin | 4.11, 7.1, 1.6, 2.12 | |
 | dependency-cruiser | 18.9 | |
-| Playwright / `@axe-core/playwright` | 1.65.1 / 4.14 | Pinned exactly, matching the Docker image |
+| Playwright / `@axe-core/playwright` | 1.65.1 / 4.14 | |
 
 Exact versions are fixed by the lockfile.
 
@@ -68,19 +68,16 @@ Exact versions are fixed by the lockfile.
 
 ## R7. Acceptance coverage
 
-- **Decision:** a script reads IDs from `**AC-NN**` headings, takes test titles from `vitest list --json` and `playwright test --list`, and compares them with `quality/ac-pending.json`.
-- **Rationale:** listing gives the real test names, so comments and strings cannot count as coverage.
-- **Alternatives:** text search of test files (counts commented-out tests).
+- **Decision:** a script reads IDs from `**AC-NN**` headings, searches test files for `it(` and `test(` names that start with an ID, and compares them with `quality/ac-pending.json`.
+- **Rationale:** one short script with no dependency on the test tools.
+- **Limit:** a commented-out test could count as covered. Review catches this.
+- **Alternatives:** listing test names through Vitest and Playwright (exact, but more moving parts).
 
-## R8. Visual tests
+## R8. Browser tests
 
-- **Decision:** the test runner and preview server run on the host; browsers run in `mcr.microsoft.com/playwright:v1.65.1-noble` through `playwright run-server`, on `linux/amd64`. Tests connect with `connectOptions` and `exposeNetwork: '<loopback>'`. All browser and accessibility tests use the same browser. Snapshot paths omit the platform.
-- **Rationale:** one environment locally and in CI. The runner stays on the project's Node version. The app stays on `localhost`, which the mock's service worker requires; a host alias such as `host.docker.internal` is not a secure context. See [Docker](https://playwright.dev/docs/docker) and [snapshots](https://playwright.dev/docs/test-snapshots).
-- **Risks, to verify first in implementation:**
-  - `exposeNetwork` is not on the Docker page.
-  - This machine is arm64, so amd64 runs under emulation and Chromium may be slow or unstable. Fallback: create and update baselines through CI only.
-  - The Docker daemon was not running when checked.
-- **Alternatives:** run all tests inside the image (ties the project to the image's Node version); per-platform snapshots (two baselines that CI cannot compare).
+- **Decision:** Playwright with its Chromium installed locally and in CI, against the preview of the production build. Visual tests and their pinned Docker environment move to Phase 2.
+- **Rationale:** Phase 1 has only a placeholder screen, so screenshots would protect nothing. No Docker is needed.
+- **For Phase 2:** the runner can stay on the host while browsers run in the Playwright image, connected with `exposeNetwork` so the app stays on `localhost`, which the mock's service worker requires. Verify this, and amd64 emulation on arm64, before relying on it.
 
 ## R9. Agent hooks
 
@@ -90,13 +87,14 @@ Exact versions are fixed by the lockfile.
 
 ## R10. CI and branch protection
 
-- **Decision:** one workflow with jobs `check`, `e2e` and `violations`, and a final job `ci` that fails unless all three succeed. Only `ci` is required. Actions are pinned to commit SHAs.
-- **Rationale:** one stable required name. The final job runs always, because GitHub treats a skipped required job as passing.
+- **Decision:** one workflow with one job, `ci`, which is the required check. Actions are pinned to commit SHAs.
+- **Rationale:** one file, one required name.
+- **Alternatives:** parallel jobs with a summary job (faster, more configuration).
 - **Pins:** `actions/checkout` v7.0.1, `pnpm/action-setup` v6.1.1, `actions/setup-node` v7.1.0, `actions/upload-artifact` v7.0.2.
 - **To verify:** pnpm 12 with `pnpm/action-setup`.
 
 ## R11. Proving violations
 
-- **Decision:** `pnpm check:violations` copies the workspace to a temporary folder, confirms each owning command passes, then applies one violation at a time and requires failure with the expected rule and file. It fails if any inventory ID from C-01 to C-23 has no case.
-- **Rationale:** the product tree is never touched, and a failure for the wrong reason does not count.
-- **Alternatives:** permanent violating fixtures (need exclusions from every check); a manual demonstration (not repeatable).
+- **Decision:** `pnpm check:violations`, one short script. It confirms `pnpm check` passes, then for each of C-01 to C-18 adds or edits files, runs the owning step, requires failure with the expected rule and file, and restores the files, also on error or interrupt. It fails if an ID in that range has no case. C-19 to C-23 are shown once by hand.
+- **Rationale:** a failure for the wrong reason does not count, and the checks that guard code stay proven.
+- **Alternatives:** copying the workspace to a temporary folder (safer, more code); permanent violating fixtures (need exclusions from every check).
