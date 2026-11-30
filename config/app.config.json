@@ -1,0 +1,59 @@
+{
+  "aging_threshold_days": 90,
+  "actions": [
+    {
+      "code": "PRICE_REDUCTION_PLANNED",
+      "label": "Price Reduction Planned",
+      "definition": "The manager intends to lower the price. The price has not been changed by this action.",
+      "active": true
+    },
+    {
+      "code": "WHOLESALE_CANDIDATE",
+      "label": "Wholesale Candidate",
+      "definition": "The manager is considering selling the vehicle wholesale.",
+      "active": true
+    },
+    {
+      "code": "TRANSFER_TO_ANOTHER_STORE",
+      "label": "Transfer to Another Store",
+      "definition": "The manager proposes moving the vehicle to another store.",
+      "active": true
+    },
+    {
+      "code": "PROMOTION_MARKETING_PUSH",
+      "label": "Promotion/Marketing Push",
+      "definition": "The manager proposes extra promotion of the vehicle.",
+      "active": true
+    },
+    {
+      "code": "HOLD_FOR_CUSTOMER",
+      "label": "Hold for Customer",
+      "definition": "The manager records that the vehicle is to be held for a customer.",
+      "active": true
+    },
+    {
+      "code": "UNDER_REVIEW",
+      "label": "Under Review",
+      "definition": "The manager has seen the vehicle and has not decided.",
+      "active": true
+    },
+    {
+      "code": "NO_ACTION",
+      "label": "No Action",
+      "definition": "The manager decided to take no action.",
+      "active": true
+    }
+  ],
+  "source_status_mapping": {
+    "available": "in_stock",
+    "in reconditioning": "in_stock",
+    "on hold": "in_stock",
+    "in transit": "in_transit",
+    "sold pending delivery": "sold",
+    "sold": "sold",
+    "wholesaled": "sold"
+  },
+  "source_date_formats": ["iso-date"],
+  "currency": "USD",
+  "display_format": { "locale": "en-US" }
+}
