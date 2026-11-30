@@ -1,8 +1,14 @@
-import { routes, type PolicyConfig, type RouteDefinition } from '@inventory/contracts';
+import {
+  routes,
+  type PolicyConfig,
+  type RouteDefinition,
+  type RouteId,
+} from '@inventory/contracts';
 import { http, type HttpHandler } from 'msw/http';
 import { listActions } from './actionLog';
 import type { Clock } from './clock';
 import type { MockContext, Seed } from './context';
+import { createControls } from './controls';
 import { errorResponse, MockError } from './errors';
 import { otherHandlers, resolvers } from './handlers';
 import { loadSeed, type LoadedSeed } from './seed/load';
@@ -38,6 +44,7 @@ export function createMock(options: MockOptions) {
   };
   // A seed that cannot be loaded stops the mock at start.
   context.loaded();
+  const controls = createControls(records);
 
   const table: Record<string, RouteDefinition> = routes;
   const built = Object.entries(table).flatMap(([id, route]): HttpHandler[] => {
@@ -47,6 +54,10 @@ export function createMock(options: MockOptions) {
     const method = route.method.toLowerCase() as Lowercase<RouteDefinition['method']>;
     return [
       http[method](`*/api${route.path}`, async ({ request, params }) => {
+        // A forced delay or error comes first, so nothing is read or written.
+        const forced = controls.forRoute(id as RouteId);
+        if (forced.delay) await new Promise((resolve) => setTimeout(resolve, forced.delay));
+        if (forced.fail) return errorResponse(forced.fail);
         try {
           const session = guard(context, route, request);
           return await resolver(context, {
@@ -63,6 +74,7 @@ export function createMock(options: MockOptions) {
 
   return {
     context,
+    controls,
     handlers: [...built, ...otherHandlers],
     setPolicy(next: PolicyConfig) {
       policy = next;

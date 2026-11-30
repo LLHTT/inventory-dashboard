@@ -30,15 +30,17 @@ export function useMock(options: { seed?: Seed; storage?: () => KeyValueStore } 
   let clock: ReturnType<typeof createClock>;
   let instance: ReturnType<typeof createMock>;
   let server: ReturnType<typeof setupServer>;
-  const tokens = new Map<string, string>();
 
-  beforeEach(() => {
-    storage = options.storage?.() ?? memoryStore();
-    clock = createClock(() => 0);
+  /** A new mock on the current storage and clock, as after a page reload. */
+  function start() {
     instance = createMock({ storage, clock, policy: loadPolicy(), seed: options.seed ?? demoSeed });
     server = setupServer(...instance.handlers);
     server.listen({ onUnhandledFrame: 'error' });
-    tokens.clear();
+  }
+  beforeEach(() => {
+    storage = options.storage?.() ?? memoryStore();
+    clock = createClock(() => 0);
+    start();
   });
   afterEach(() => server.close());
 
@@ -72,7 +74,6 @@ export function useMock(options: { seed?: Seed; storage?: () => KeyValueStore } 
     const login = await call('login', { body: { loginIdentifier, password: PASSWORD } });
     const { user, store } = loginResponseSchema.parse(login.body);
     const { csrfToken } = meSchema.parse((await call('me')).body);
-    tokens.set(loginIdentifier, csrfToken);
     return { user, store, token: csrfToken };
   }
 
@@ -81,6 +82,11 @@ export function useMock(options: { seed?: Seed; storage?: () => KeyValueStore } 
     call,
     signIn,
     context: () => instance.context,
+    controls: () => instance.controls,
+    reload() {
+      server.close();
+      start();
+    },
     setPolicy: (policy: ReturnType<typeof loadPolicy>) => instance.setPolicy(policy),
     clock: () => clock,
     storage: () => storage,

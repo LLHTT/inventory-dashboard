@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { server } from '@inventory/mock-api/node';
+import { mock, server } from '@inventory/mock-api/node';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
@@ -10,5 +10,6 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  mock.reset();
 });
 afterAll(() => server.close());

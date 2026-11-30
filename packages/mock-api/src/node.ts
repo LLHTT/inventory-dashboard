@@ -1,4 +1,4 @@
-import type { PolicyConfig } from '@inventory/contracts';
+import type { ErrorCode, PolicyConfig, RouteId } from '@inventory/contracts';
 import { setupServer } from 'msw/node';
 import { createClock } from './clock';
 import { loadPolicy } from './config';
@@ -30,6 +30,10 @@ export const mock = {
   setNow: (instant: string) => clock.setNow(instant),
   advance: (milliseconds: number) => clock.advance(milliseconds),
   setConfig: (policy: PolicyConfig) => instance.setPolicy(policy),
+  delay: (milliseconds: number, routeId?: RouteId) =>
+    instance.controls.delay(milliseconds, routeId),
+  fail: (code: ErrorCode, routeId?: RouteId) => instance.controls.fail(code, routeId),
+  clear: () => instance.controls.clear(),
   activityEvents: (): RecordedActivity[] =>
     instance.context.records.list(
       'activity:',
