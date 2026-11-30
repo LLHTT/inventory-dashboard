@@ -465,8 +465,10 @@ This delivery:
 | `pnpm build` | Builds the production app |
 | `pnpm test` | Runs unit, contract, component and integration tests |
 | `pnpm check` | Typecheck, lint, architecture checks, tests, AC coverage |
-| `pnpm test:e2e` | Journeys, accessibility and visual tests (visual from Phase 2) |
-| `pnpm check:violations` | Proves that each check rejects a violation |
+| `pnpm test:e2e` | Journeys, accessibility and keyboard tests |
+| `pnpm test:visual` | Visual tests, with the browser in a container (needs Docker) |
+| `pnpm test:visual:update` | Rewrites the approved images (needs Docker) |
+| `pnpm check:violations` | Proves that each check rejects a violation (needs Docker) |
 
 With the backend:
 

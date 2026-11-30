@@ -1,4 +1,5 @@
 // DS-01: raw colour, size and font values appear only in tokens.css.
+// DS-05: primitive variables are used only there.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isMain, matchLines, report, root, sourceFiles } from '../lib/files.js';
@@ -17,15 +18,20 @@ const CSS_PATTERNS = [
   /(?:^|[\s;{-])(?:color|background)\s*:\s*(?!var\(|inherit|transparent|currentcolor|none)[a-z]+/i,
 ];
 
+const PRIMITIVE_PATTERNS = [/var\(\s*--primitive-/];
+
 export function findRawValues(file, text) {
   if (!IN_SCOPE.test(file) || file === TOKENS) return [];
   const patterns = file.endsWith('.css') ? [...PATTERNS, ...CSS_PATTERNS] : PATTERNS;
-  return matchLines('DS-01', file, text, patterns);
+  return [
+    ...matchLines('DS-01', file, text, patterns),
+    ...matchLines('DS-05', file, text, PRIMITIVE_PATTERNS),
+  ];
 }
 
 if (isMain(import.meta.url)) {
   report(
-    'DS-01 raw values',
+    'DS-01 and DS-05 values',
     sourceFiles(process.argv.slice(2)).flatMap((file) =>
       findRawValues(file, readFileSync(resolve(root, file), 'utf8')),
     ),

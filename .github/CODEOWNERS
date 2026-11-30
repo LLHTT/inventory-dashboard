@@ -2,11 +2,14 @@
 # With one collaborator this informs only: GitHub does not allow self-approval.
 
 /apps/web/src/shared/design-system/tokens.css  @LLHTT
+/apps/web/src/shared/design-system/contrast.ts @LLHTT
+/apps/web/src/shared/design-system/parseTokens.ts @LLHTT
 /eslint.config.js                              @LLHTT
 /.dependency-cruiser.cjs                       @LLHTT
 tsconfig*.json                                 @LLHTT
 /vitest.config.ts                              @LLHTT
 /playwright.config.ts                          @LLHTT
+/playwright.visual.config.ts                   @LLHTT
 package.json                                   @LLHTT
 /scripts/                                      @LLHTT
 /quality/                                      @LLHTT

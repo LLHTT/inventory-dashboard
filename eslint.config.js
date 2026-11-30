@@ -4,7 +4,15 @@ import betterTailwind from 'eslint-plugin-better-tailwindcss';
 import playwright from 'eslint-plugin-playwright';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
+import { readFileSync } from 'node:fs';
 import tseslint from 'typescript-eslint';
+import { parseTokens, primitiveName } from './apps/web/src/shared/design-system/parseTokens.ts';
+
+// Every primitive in the token file, so a new one is covered too.
+const tokens = new URL('./apps/web/src/shared/design-system/tokens.css', import.meta.url);
+const primitives = parseTokens(readFileSync(tokens, 'utf8'))
+  .primitives.map(primitiveName)
+  .join('|');
 
 const noStyleProp = {
   selector: "JSXAttribute[name.name='style']",
@@ -67,10 +75,13 @@ export default tseslint.config(
               message: 'DS-02: no arbitrary Tailwind values.',
             },
             {
-              // Primitive names of docs/frontend-plan.md §3.1.
-              pattern:
-                '^.*-(?:(?:carbon|slate|gray|stone|blue|cyan|amber)-[0-9]+|white)(?:/.*)?!?$',
+              pattern: `^.*-(?:${primitives})(?:/.*)?!?$`,
               message: 'DS-05: use semantic tokens, never primitives.',
+            },
+            {
+              // Tailwind accepts any number here, so the theme reset cannot remove them.
+              pattern: '^(?:.*:)?!?(?:duration|delay)-[0-9]+!?$',
+              message: 'DS-03: use the theme durations, such as duration-fast.',
             },
           ],
         },

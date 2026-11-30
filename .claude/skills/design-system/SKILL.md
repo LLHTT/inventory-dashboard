@@ -13,4 +13,4 @@ Before writing any UI code:
 2. Read `docs/design-system/README.md`, then each file it links that covers your task.
 3. Follow them. Never disable or skip a check to make it pass.
 
-After the change, run `pnpm check`. Run `pnpm test:e2e` if a screen changed.
+After the change, run `pnpm check`. If a screen, component or token changed, also run `pnpm test:e2e` and `pnpm test:visual`. Update the approved images only for an intended change, and show them for review.

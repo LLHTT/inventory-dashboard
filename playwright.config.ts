@@ -4,6 +4,8 @@ const url = 'http://localhost:4173';
 
 export default defineConfig({
   testDir: 'apps/web/e2e',
+  // They run in a container: playwright.visual.config.ts.
+  testIgnore: 'visual/**',
   forbidOnly: true,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: { baseURL: url, trace: 'retain-on-failure' },

@@ -1,1 +1,4 @@
 @import "tailwindcss";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "../shared/design-system/tokens.css";

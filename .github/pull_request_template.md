@@ -15,7 +15,7 @@
 
 ## Screenshots
 
-<!-- Before and after for UI changes, or "no UI change". -->
+<!-- Before and after for UI changes, or "no UI change". List any approved image changed in apps/web/e2e/__screenshots__ and why. -->
 
 ## Constitution check
 

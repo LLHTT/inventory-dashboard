@@ -33,7 +33,7 @@ This delivery builds the frontend. A mock API stands in for the backend.
 
 ## Commands
 
-Node 22.22.2 or later in the 22 line is required (`nvm use` reads `.nvmrc`). After installing, get the test browser once: `pnpm exec playwright install chromium`.
+Node 22.22.2 or later in the 22 line is required (`nvm use` reads `.nvmrc`). After installing, get the test browser once: `pnpm exec playwright install chromium`. Docker can be Docker Desktop or Colima (`colima start`).
 
 | Command | Purpose |
 |---|---|
@@ -42,8 +42,10 @@ Node 22.22.2 or later in the 22 line is required (`nvm use` reads `.nvmrc`). Aft
 | `pnpm build` | Build the production app |
 | `pnpm test` | Run unit, contract, component and integration tests |
 | `pnpm check` | Typecheck, lint, architecture checks, tests, AC coverage |
-| `pnpm test:e2e` | Browser and accessibility tests on the production build |
-| `pnpm check:violations` | Prove that each check in `pnpm check` rejects a violation |
+| `pnpm test:e2e` | Browser, accessibility and keyboard tests on the production build |
+| `pnpm test:visual` | Compare the screens with the approved images (needs Docker) |
+| `pnpm test:visual:update` | Rewrite the approved images, only for an intended change (needs Docker) |
+| `pnpm check:violations` | Prove that each check rejects a violation (needs Docker) |
 
 Single steps of `pnpm check`: `typecheck`, `lint`, `arch`, `test`, `check:ac`.
 

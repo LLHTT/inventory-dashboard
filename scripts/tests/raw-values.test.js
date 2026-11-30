@@ -15,6 +15,13 @@ describe('DS-01 raw values', () => {
     expect(findRawValues('apps/web/src/a.css', 'p { color: red; }')).toHaveLength(1);
   });
 
+  it.each(["'var(--primitive-white)'", 'p { color: var( --primitive-white ); }'])(
+    'reports a primitive variable as DS-05: %s',
+    (text) => {
+      expect(findRawValues(FILE, text)).toEqual([expect.stringContaining('DS-05')]);
+    },
+  );
+
   it('accepts theme classes, element IDs and CSS variables', () => {
     expect(findRawValues(FILE, "'max-w-xl text-2xl p-6' + '#root'")).toEqual([]);
     expect(findRawValues('apps/web/src/a.css', 'p { color: var(--x); }')).toEqual([]);

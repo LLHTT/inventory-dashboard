@@ -7,7 +7,9 @@ The design system choices are inspired by [Keyloop](https://keyloop.com)'s publi
 | Need | Where |
 |---|---|
 | Rules | [`rules.md`](rules.md) |
-| Token values | [`../frontend-plan.md`](../frontend-plan.md) §3.1–3.3, until `tokens.css` exists |
+| Colour, type, space, alignment, accessibility | [`foundations.md`](foundations.md) |
+| Components and their variants | [`components.md`](components.md) |
+| Layout, table, KPI tile, filters, data states, aging highlight | [`patterns.md`](patterns.md) |
+| Token values, the only source | [`tokens.css`](../../apps/web/src/shared/design-system/tokens.css) |
+| Every token and variant, rendered | `/design-system` in the app |
 | UI stack | [ADR-0008](../adr/0008-ui-stack.md) |
-
-Phase 2 adds `foundations.md`, `components.md` and `patterns.md`.
