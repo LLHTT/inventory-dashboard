@@ -184,6 +184,18 @@ Then each is accepted and references that `vehicle.id`
 And the other duplicate has no new event.
 (An aging vehicle with an invalid or duplicate VIN can still be given an action.)
 
+**AC-35** (AR-11, AR-04, AR-08)
+Given four listed vehicles: an aging one with two events in the current stay, an aging one with only a "previous stay" event, an aging one with no event, and a non-aging one with an event in the current stay
+When the manager opens the dashboard
+Then the first shows the label of its latest event, the second and third show no current action, and the fourth shows the label of its event
+And a label whose code is now inactive is still shown.
+
+**AC-36** (AR-11, AR-06)
+Given an aging vehicle shown in the list with current action "Under Review"
+When the manager logs "Price Reduction Planned" and returns to the dashboard
+Then the vehicle's row shows "Price Reduction Planned" without a page reload
+And the list order and KPIs are unchanged.
+
 ## Metric instrumentation
 
 **AC-32** (MR-01)

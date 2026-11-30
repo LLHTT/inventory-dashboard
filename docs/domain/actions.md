@@ -28,6 +28,7 @@ Source documents give the action names only. Every definition is tagged [assumpt
 | AR-08 | [MVP] | A retired code cannot be logged. Its past events still display with their label. | AC-29 |
 | AR-09 | [MVP] | Definitions are descriptive only. No action has extra required fields or side effects. Example: "Price Reduction Planned" needs no price. | AC-28 |
 | AR-10 | [MVP] | An aging vehicle with a missing, invalid or duplicate VIN can be given an action. The event references `vehicle.id`. | AC-31 |
+| AR-11 | [MVP] | The inventory list shows each vehicle's current action (AR-04) by label, and nothing when there is none. It does not filter or order by it (BR-29, BR-31). | AC-35, AC-36 |
 
 ## Deferred
 
