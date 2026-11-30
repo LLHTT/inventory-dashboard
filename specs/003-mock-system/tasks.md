@@ -150,10 +150,10 @@ description: "Task list for Phase 3 mock system"
 
 **Independent Test**: `pnpm check:violations` rejects every case and leaves `git status` unchanged.
 
-- [ ] T050 [P] [US5] Add to `scripts/checks/ac-coverage.js` an exported `SIMULATED` list (contracts/checks.md) and a finding `C-36: <ID> in <file>: …` for a test title of a listed ID without `(simulated)`, covering `it.each` titles; test it in `scripts/tests/ac-coverage.test.js`
-- [ ] T051 [P] [US5] Add the `C-37-domain-pure` rule to `.dependency-cruiser.cjs` (from `packages/domain/src/`, anything outside `packages/domain/`) and, in `eslint.config.js`, rules for `packages/domain/src/**` per research R8 whose messages start `C-37:`, keeping the existing rules for those files
-- [ ] T052 [US5] Add cases C-33 to C-38 to `quality/violations/cases.js` per contracts/checks.md (two cases for C-37, one per command) and require C-33 to C-38 in `scripts/violations.js`
-- [ ] T053 [US5] Run `pnpm check:violations` (Docker): every case rejected, including all earlier ones, and `git status` unchanged
+- [X] T050 [P] [US5] Add to `scripts/checks/ac-coverage.js` an exported `SIMULATED` list (contracts/checks.md) and a finding `C-36: <ID> in <file>: …` for a test title of a listed ID without `(simulated)`, covering `it.each` titles; test it in `scripts/tests/ac-coverage.test.js`
+- [X] T051 [P] [US5] Add the `C-37-domain-pure` rule to `.dependency-cruiser.cjs` (from `packages/domain/src/`, anything outside `packages/domain/`) and, in `eslint.config.js`, rules for `packages/domain/src/**` per research R8 whose messages start `C-37:`, keeping the existing rules for those files
+- [X] T052 [US5] Add cases C-33 to C-38 to `quality/violations/cases.js` per contracts/checks.md (two cases for C-37, one per command) and require C-33 to C-38 in `scripts/violations.js`
+- [X] T053 [US5] Run `pnpm check:violations` (Docker): every case rejected, including all earlier ones, and `git status` unchanged
 
 **Checkpoint**: the guarantees are enforced.
 

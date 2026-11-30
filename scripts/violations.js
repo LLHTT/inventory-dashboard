@@ -8,7 +8,7 @@ import cases from '../quality/violations/cases.js';
 import { root } from './lib/files.js';
 
 // C-19 to C-23 are shown once by hand (specs/001-phase-1-guardrails).
-const REQUIRED = Array.from({ length: 32 }, (_, i) => i + 1)
+const REQUIRED = Array.from({ length: 38 }, (_, i) => i + 1)
   .filter((n) => n <= 18 || n >= 24)
   .map((n) => `C-${String(n).padStart(2, '0')}`);
 
