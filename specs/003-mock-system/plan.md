@@ -72,9 +72,9 @@ packages/domain/src/actions/                ~ index.ts; + current.ts, canLog.ts
 packages/domain/test/                       + one test file per rule file
 packages/domain/{package,tsconfig}.json     ~ test folder
 packages/mock-api/src/                      ~ browser.ts, node.ts, handlers.ts
-packages/mock-api/src/                      + createMock.ts, storage.ts, clock.ts, config.ts, session.ts, errors.ts, controls.ts
+packages/mock-api/src/                      + createMock.ts, storage.ts, clock.ts, config.ts, session.ts, errors.ts, controls.ts, activity.ts, data.ts, actionLog.ts
 packages/mock-api/src/routes/               + auth.ts, config.ts, inventory.ts, dataQuality.ts, vehicle.ts
-packages/mock-api/src/seed/                 + stores.ts, rows.ts, actions.ts
+packages/mock-api/src/seed/                 + stores.ts, rows.ts, actions.ts, load.ts
 packages/mock-api/test/                     + contract, isolation, route-table, config, seed and controls tests
 packages/mock-api/{package.json,README.md}  ~ + domain dependency, demo accounts and controls
 apps/web/test/setup.ts                      ~ mock.reset() after each test
@@ -95,9 +95,9 @@ Rules and isolation tests are written before the code they test (FR-026). A crit
 
 1. Policy file, its schema and the contracts with the route registry; C-38.
 2. Domain tests, then rules: store date, classification, aging, list, KPIs, current action; C-37 (AC-03, 05, 07, 15).
-3. Mock core (storage, clocks, errors, controls hook). Isolation and route-table tests with the first protected route, then sign-in and sessions; C-33 to C-35 (AC-22).
-4. Seed rows and their coverage test; configuration, inventory, facets and data-quality routes (AC-09, 14, 17, 32).
-5. Vehicle detail and action logging (AC-23, 24, 25, 28, 30, 34). AC-23 waits until detail and writes are covered.
+3. Mock core (storage, clocks, errors, controls hook). Isolation and route-table tests with the first protected route, then sign-in and sessions; C-33 to C-35.
+4. Seed rows and their coverage test; configuration, inventory, facets and data-quality routes (AC-14, 17, 32).
+5. Vehicle detail and action logging (AC-09, 22, 23, 24, 25, 28, 30, 34). AC-09, 22 and 23 wait because each needs vehicle detail or the write.
 6. Demo controls, entry points, README, browser test of the controls.
 7. C-36, violation cases, documentation, pull request.
 
@@ -116,7 +116,7 @@ Rules and isolation tests are written before the code they test (FR-026). A crit
 |---|---|
 | The mock, domain and seed enlarge the production bundle or slow start-up | Seed stays small; the browser test covers start-up |
 | A seed case is lost when rows change | One test asserts every FR-021 case |
-| A frozen date makes later tests depend on wall time by accident | Tests set both clocks; SC-005 is checked by a run with a different business date |
+| A frozen date makes later tests depend on wall time by accident | Tests set both clocks; SC-005 is checked by runs with different system dates |
 
 ## Complexity Tracking
 

@@ -28,7 +28,7 @@ Delay and failure survive a reload until cleared. No call edits or deletes a sin
 
 The web test setup calls `mock.reset()` after each test.
 
-Contract tests that need their own fixtures or storage build an instance from the package's internal factory.
+Contract tests that need their own seed or storage build an instance from the package's internal factory, which takes storage, clocks, policy and seed.
 
 ## Demo accounts
 

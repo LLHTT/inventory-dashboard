@@ -6,7 +6,7 @@ Entities, fields and constraints are in [`docs/domain/data-model.md`](../../docs
 
 | Entity | Held in | Changes |
 |---|---|---|
-| Store, user, sync run | Seed, in memory | Never |
+| Store, user, sync run | Seed, in memory; sync run counts calculated at load | Never |
 | Raw rows | Seed, as CSV text per store | Never |
 | Vehicle, import exception | Derived from raw rows by `domain` at start | Never |
 | Action event | Seeded history in memory; new events in storage | Insert only |
@@ -20,10 +20,17 @@ The baseline snapshot is not built (spec, Key Entities).
 
 | Record | Fields | Rule |
 |---|---|---|
+| Store | `code` | `north` (store A), `harbor` (store B); named by each raw row |
 | User | `passwordDigest` | SHA-256 of the demo password. Synthetic; no security meaning |
 | Session | `id`, `userId`, `storeId`, `csrfToken`, `lastSeenAt` | Expires 8 hours of elapsed time after `lastSeenAt` |
 | Sign-in attempts | `loginIdentifier`, times | Sixth attempt within 15 minutes is refused; refused attempts are not counted |
 | Seed | `version`, `synthetic: true` | A stored version that differs asks for a reset |
+
+## Raw rows
+
+One CSV line per vehicle, with these columns in order:
+
+`store_code,stock_number,vin,make,model,model_year,inventory_type,source_status,in_stock_since,list_price`
 
 ## Storage keys
 

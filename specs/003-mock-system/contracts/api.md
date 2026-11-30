@@ -41,7 +41,7 @@ Dates are `YYYY-MM-DD`; instants are ISO 8601 UTC. Averages and percentages are 
 ## Request rules
 
 - Checks run in this order: session, anti-forgery token (`x-csrf-token`), input, record. Login: input, rate limit, credentials.
-- Writes need a JSON body. Unknown body fields and query parameters are `VALIDATION`, so a caller cannot send a store ID or a sort.
+- A request body must be JSON; `logout` has none. Unknown body fields, and unknown query parameters on `inventory`, are `VALIDATION`, so a caller cannot send a store ID or a sort. Routes without a query ignore one.
 - `minDays`, `maxDays`: whole numbers, 0 or more, minimum not above maximum. `page`: whole number, 1 or more. Make and model match exactly.
 - `note`: at most 1,000 characters; blank is stored as `null`.
 - A missing `actionCode` is `VALIDATION`; a code that is unknown or inactive is `INVALID_ACTION_CODE`.

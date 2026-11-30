@@ -34,11 +34,11 @@ A contributor relies on one set of rules for store dates, aging, KPIs, row class
 
 ### User Story 2 - A signed-in manager reads only their own store (Priority: P2)
 
-Code written for the screens signs in as a seeded manager and reads the configuration, inventory list, KPIs, filter values, data-quality list and vehicle detail of that manager's store, in the shapes the shared contracts define.
+Code written for the screens signs in as a seeded manager and reads the configuration, inventory list, KPIs, filter values and data-quality list of that manager's store, in the shapes the shared contracts define.
 
 **Why this priority**: This is what Phase 4 is built on. Isolation is built with the first protected route, not added later.
 
-**Independent Test**: Run the contract tests: sign in as each manager, read every route, then try each one without a session and with the other store's identifiers.
+**Independent Test**: Run the contract tests: sign in as each manager, read every route this story adds, and try each one without a session; neither manager receives the other store's data. Scenarios 2 to 4 also need vehicle detail and logging, so AC-09, 22 and 23 are completed with User Story 3.
 
 **Acceptance Scenarios**:
 
@@ -54,7 +54,7 @@ Code written for the screens signs in as a seeded manager and reads the configur
 
 ### User Story 3 - Actions are logged once and never changed (Priority: P3)
 
-A signed-in manager logs an action on an aging vehicle through the mock and sees it in that vehicle's history, which only ever grows.
+A signed-in manager reads a vehicle's detail, logs an action on an aging vehicle through the mock and sees it in that vehicle's history, which only ever grows. This story completes AC-09, 22 and 23.
 
 **Why this priority**: It is the only change a manager can make in the product, and Phase 5 depends on it. It needs sign-in, isolation and the vehicle detail first.
 
@@ -131,7 +131,7 @@ A contributor or agent adds a route without isolation tests, drifts from a contr
 
 **Business rules**
 
-- **FR-003**: The rules MUST cover store date (BR-05), status mapping (BR-01–03), aging (BR-04, BR-06–09), VIN flags (BR-13, BR-14), data-quality classification (BR-23, BR-24, BR-26, BR-27, import exceptions), default order (BR-29), KPIs (BR-33–36, BR-38) current action and previous stay (AR-04, AR-05) and the list's current action (AR-11).
+- **FR-003**: The rules MUST cover store date (BR-05), status mapping (BR-01–03), aging (BR-04, BR-06–09), VIN flags (BR-13, BR-14), data-quality classification (BR-23, BR-24, BR-26, BR-27, import exceptions), default order (BR-29), KPIs (BR-33–36, BR-38), current action and previous stay (AR-04, AR-05) and the list's current action (AR-11).
 - **FR-004**: The rules MUST be pure: the current time and configuration are given to them, and they read no clock, storage or network. Each rule MUST have one definition.
 - **FR-005**: Rules MUST be grouped by owner as in ADR-0009 (shared, inventory, actions).
 
