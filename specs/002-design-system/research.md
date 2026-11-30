@@ -59,7 +59,7 @@ Gallery colour swatches are SVG rectangles whose `fill` is the parsed value, so 
 
 **Verified** on an Apple Silicon Mac (Colima, macOS virtualisation, `linux/amd64`): images are identical across repeated runs, the mock's service worker works through the connection, the container is removed afterwards, and an unavailable Docker fails with instructions. The first run downloaded the image in about 6 minutes.
 
-**To verify**: that CI renders the same images. The draft pull request compares them.
+**Verified** in CI (pull request #3, `ubuntu-latest`): the images approved from the Mac match, so the fallback is not needed. The real visual tests made the comparison in place of a temporary spec and CI step.
 
 **Alternatives**: run the whole test run in the container (needs a second, Linux `node_modules`); native screenshots per platform (two sets of images, and the owner cannot reproduce CI).
 
