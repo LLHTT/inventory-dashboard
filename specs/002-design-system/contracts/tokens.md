@@ -36,7 +36,7 @@
 | `aging-foreground` | `aging` | 4.5 |
 | `inverse-foreground`, `accent` | `inverse` | 4.5 |
 | `ring` | `surface`, `background`, `inverse` | 3 |
-| `border-strong` | `surface`, `background` | 3 |
+| `border-strong` | `surface`, `background`, `inverse` | 3 |
 | `primary` (control against page) | `surface`, `background` | 3 |
 
 Restriction: `border` is decorative.

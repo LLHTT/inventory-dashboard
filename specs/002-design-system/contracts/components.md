@@ -16,7 +16,9 @@ Exported from `shared/design-system/ui/index.ts`. No component accepts `classNam
 
 **No value**: a dash that is hidden from assistive technology, plus the hidden text "No value".
 
-**Header content on a dark surface**: `meta` may hold Badges and Buttons; the gallery shows both there so contrast is checked.
+**Buttons on any surface**: both variants carry their own background and a `border-strong` edge, so they look the same on light surfaces and on the dark header. `primary` is `primary` with `primary-foreground` text; `secondary` is `surface` with `foreground` text.
+
+**Header content on a dark surface**: `meta` may hold Badges and Buttons. Badges also carry their own background. The gallery shows both there for the accessibility and visual tests.
 
 ## Placeholder screen
 

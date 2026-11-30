@@ -114,7 +114,7 @@ A contributor or agent breaks a design-system rule, such as using a default them
 
 - **FR-004**: One token file MUST hold every raw colour, size and font value, with the values of plan §3.1–3.3, in two layers: primitive and semantic.
 - **FR-005**: The `link`, `danger`, `success` and `warning` colours MUST be new darker shades that pass the contrast test, recorded as primitives and documented.
-- **FR-006**: Only values defined by the project MUST be usable for styling: default theme colours, sizes, fonts, radii, shadows, breakpoints and motion values MUST NOT be available (DS-03).
+- **FR-006**: Default theme colours, sizes, fonts, radii, shadows, breakpoints and motion values MUST NOT be available; only the project's values for these are usable (DS-03). Multiples of the project's spacing base, and numeric border width, opacity and stacking order, are not theme values and remain available.
 - **FR-007**: Fonts MUST be served by the app itself, with no request to another host.
 
 **Components**
