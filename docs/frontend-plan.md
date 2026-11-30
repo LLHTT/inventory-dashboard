@@ -13,7 +13,6 @@ The delivery implements the frontend and mocks the rest of the system. `docs/sys
 | ADR-0008: change the UI stack (§2) | Supersedes part of ADR-0001 |
 | ADR-0009: mock API with MSW; business rules in `packages/domain` | The SQL projection in ADR-0004 is deferred with the backend; the domain placement in ADR-0007 changes. TypeScript is the only aging definition in this delivery; before the API is built, either it or the SQL projection is retired (principle X) |
 | Update `system-design.md` §4 and §6–7, and the `CLAUDE.md` commands. In §6, move query keys into features and remove the `['inventory']` invalidation after logging an action | Keeps the sources of truth accurate |
-| Add "split into micro-frontends" to the `system-design.md` extensibility map | Records what the feature boundaries allow, and that routing, shared sign-in state and design system versions would still need work |
 | Add a delivery scope table to `system-design.md`: each part is built, mocked or designed only | The whole-system design shows what this delivery covers |
 
 ### Assumption: real-time overview
@@ -152,6 +151,8 @@ Required code owner review is turned on only when someone other than the author 
 No callback is built in the MVP. Logging an action changes nothing on the dashboard: the list shows no current action, KPIs do not use actions, and no vehicle data changes (AC-28). It refreshes only the vehicle feature's own data. A callback is added when another feature starts to depend on actions.
 
 `shared/` stays inside `apps/web`.
+
+Micro-frontends are not planned. Reconsider if separate teams need to release features independently.
 
 ## 5. Mock system
 
