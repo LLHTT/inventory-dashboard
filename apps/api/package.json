@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "tsx --env-file-if-exists=../../.env src/app/main.ts",
+    "seed": "tsx --env-file-if-exists=../../.env src/cli/seed.ts",
+    "db:reset": "tsx --env-file-if-exists=../../.env src/cli/reset.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=../../.env src/cli/migrate.ts",
     "typecheck": "tsc -p tsconfig.json"

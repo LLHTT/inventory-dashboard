@@ -1,11 +1,12 @@
-// Every acceptance criterion is tested, pending or deferred, and mocked ones say so.
+// Every acceptance criterion is tested or pending, and mocked ones say so.
 // The backend is tracked apart: only a test under apps/api counts for it.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import ts from 'typescript';
 import { isMain, report, root, sourceFiles } from '../lib/files.js';
 
-export const DEFERRED = ['AC-10', 'AC-11', 'AC-12', 'AC-33'];
+// Nothing but the backend can verify these, so only its tests count for them.
+export const BACKEND_ONLY = ['AC-10', 'AC-11', 'AC-12', 'AC-33'];
 // Verified against the mock in place of the backend (docs/frontend-plan.md §6).
 export const SIMULATED = [
   'AC-01',
@@ -134,23 +135,31 @@ export function findUnlabelled(file, source) {
     .map(({ id }) => `C-36: ${id} in ${file}: the test name must say (simulated)`);
 }
 
-export function checkCoverage({ known, pending, tested }) {
+/** `tested` holds the IDs of the tests outside apps/api. */
+export function checkCoverage({ known, pending, tested, backendTested }) {
   const errors = [];
   const testedSet = new Set(tested);
+  const backendSet = new Set(backendTested);
   const pendingSet = new Set(pending);
 
   pending.forEach((id, index) => {
     if (!known.includes(id)) errors.push(`${id}: unknown ID on the pending list`);
-    if (DEFERRED.includes(id)) errors.push(`${id}: deferred ID on the pending list`);
+    if (BACKEND_ONLY.includes(id)) errors.push(`${id}: backend-only ID on the pending list`);
     if (pending.indexOf(id) !== index) errors.push(`${id}: repeated ID on the pending list`);
   });
+  for (const id of new Set([...testedSet, ...backendSet])) {
+    if (!known.includes(id)) errors.push(`${id}: unknown ID in a test name`);
+  }
   for (const id of testedSet) {
-    if (DEFERRED.includes(id)) errors.push(`${id}: deferred, but a test claims it`);
-    else if (!known.includes(id)) errors.push(`${id}: unknown ID in a test name`);
-    else if (pendingSet.has(id)) errors.push(`${id}: tested, so remove it from the pending list`);
+    if (BACKEND_ONLY.includes(id)) {
+      errors.push(`${id}: only a backend test can verify it, but another test claims it`);
+    } else if (pendingSet.has(id)) {
+      errors.push(`${id}: tested, so remove it from the pending list`);
+    }
   }
   for (const id of known) {
-    if (!DEFERRED.includes(id) && !pendingSet.has(id) && !testedSet.has(id)) {
+    // The backend check below accounts for the backend-only criteria.
+    if (!BACKEND_ONLY.includes(id) && !pendingSet.has(id) && !testedSet.has(id)) {
       errors.push(`${id}: not tested and not pending`);
     }
   }
@@ -197,7 +206,9 @@ if (isMain(import.meta.url)) {
   const pending = JSON.parse(read('quality/ac-pending.json'));
   const all = sourceFiles();
   const files = all.filter((file) => TEST_FILE.test(file));
-  const tested = files.flatMap((file) => testedIds(read(file), file));
+  const tested = files
+    .filter((file) => !BACKEND_FILE.test(file))
+    .flatMap((file) => testedIds(read(file), file));
   const backendPending = JSON.parse(read('quality/ac-pending-api.json'));
   const backendTested = files
     .filter((file) => BACKEND_RUN.test(file))
@@ -205,7 +216,7 @@ if (isMain(import.meta.url)) {
 
   const errors = known.length
     ? [
-        ...checkCoverage({ known, pending, tested }),
+        ...checkCoverage({ known, pending, tested, backendTested }),
         ...checkBackendCoverage({
           known,
           tracked: BACKEND,
@@ -216,10 +227,10 @@ if (isMain(import.meta.url)) {
         ...findNeverRun(all),
       ]
     : ['No criteria found in docs/domain/acceptance-tests.md'];
-  const inScope = known.filter((id) => !DEFERRED.includes(id));
+  const inScope = known.filter((id) => !BACKEND_ONLY.includes(id));
   console.log(
     `Acceptance criteria: ${inScope.filter((id) => tested.includes(id)).length} covered, ` +
-      `${new Set(pending).size} pending, ${DEFERRED.length} deferred`,
+      `${new Set(pending).size} pending, ${BACKEND_ONLY.length} for the backend only`,
   );
   console.log(
     `Backend criteria: ${BACKEND.filter((id) => backendTested.includes(id)).length} covered, ` +
