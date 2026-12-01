@@ -47,13 +47,13 @@ Routes and shapes are in [`packages/contracts`](../contracts/src/routes.ts).
 | `inventoryMock.fail('INTERNAL')` | Every route answers with that error; nothing is written |
 | `inventoryMock.fail('RATE_LIMITED', 'login')` | One route fails |
 | `inventoryMock.clear()` | Turns delays and errors off |
-| `inventoryMock.reset()` | Removes all mock data from this browser, signs out and reloads |
+| `inventoryMock.reset()` | Removes the mock data this browser holds for the current address, signs out and reloads |
 
 Delays and errors survive a reload until cleared. No control edits or deletes a single record.
 
 ## Data and time
 
-- Signed-in state and logged actions are kept in `localStorage`, under keys starting `inventory-mock:`. Other browsers do not see them.
+- Signed-in state and logged actions are kept in `localStorage`, under keys starting `inventory-mock:`. Other browsers do not see them, and each address, including the port, keeps its own.
 - The business date stays at 27 November 2026, so days in stock do not change. Sessions (8 idle hours) and the sign-in limit (5 attempts in 15 minutes) follow real time.
 - If the stored data cannot be read, routes answer with an error that asks for a reset. Nothing is discarded until you reset.
 
