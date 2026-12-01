@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft
+**Status**: Approved, 2026-12-01 (assumptions A-01 to A-06 accepted)
 
 **Input**: User description: "Phase 6, release, from docs/frontend-plan.md §8: README; optional static deployment. Done when a clean clone installs and runs with two commands. Owner guidance: (1) README: a clean clone installs and runs with two commands; state prerequisites and demo accounts; (2) README: say that data is mocked with no security or integrity guarantee, a refresh shows only changes made in the same browser, and logged actions are dated from 27 November 2026, 1:00 PM EST; (3) no static deployment."
 
