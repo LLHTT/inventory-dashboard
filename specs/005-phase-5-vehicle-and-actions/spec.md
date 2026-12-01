@@ -136,7 +136,7 @@ Waiting, failure and changes elsewhere are shown plainly, and a manager never lo
 **Verification**
 
 - **FR-022**: Journeys MUST cover J1 steps 1–8 in one run, J2 and J4, on the production build.
-- **FR-023**: Tests MUST show that a double-click and repeated presses during a slow save create exactly one event, and that two sessions acting on one vehicle leave both events with the latest current and no warning.
+- **FR-023**: Tests MUST show that a double-click and repeated presses during a slow save create exactly one event, and that two actions from different places on one vehicle leave both events with the latest current and no warning.
 - **FR-024**: AC-02, 08, 26, 27, 29, 31 and 36 MUST be covered by tests named with their ID, labelled simulated, and removed from the pending list, which MUST then be empty.
 - **FR-025**: The vehicle screen MUST be in the screen list that tests use to prove it requires a session, and a test MUST show it gives no data of the other store.
 - **FR-026**: Approved images that change because of the vehicle link (dashboard and gallery at both widths) MUST be rewritten and listed in the pull request. No new approved images are added.
@@ -185,7 +185,7 @@ Each is a choice made here for the owner to confirm. None adds a business rule.
 - **A-07**: The vehicle screen shows no "last synced at" or synthetic data badge, since its data does not carry them; the dashboard shows both (BR-17, BR-20). No contract changes.
 - **A-08**: The title is "Vehicle" with the stock number when there is one. The store name is in the header.
 - **A-09**: The note's limit and the number of characters used are shown beside the note.
-- **A-10**: Each store has one seeded manager (BR-42), so guidance 2 is verified with a second session of the same store logging while the screen is open.
+- **A-10**: Each store has one seeded manager (BR-42) and the mock holds one session per browser, so guidance 2 is verified with an action logged outside the open screen, as from another tab.
 - **A-11**: Without an idempotency key, a manager who retries after a lost answer can create a second event. This is accepted in this phase and covered by FR-013.
 - Release work (Phase 6), AC-10, 11, 12 and 33, a real backend and [LATER] items are out of scope.
 

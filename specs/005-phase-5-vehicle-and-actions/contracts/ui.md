@@ -13,7 +13,7 @@ Header: `h1` "Vehicle {stock number}" or "Vehicle"; store name; "Sign out". Main
 | Part | Name and content |
 |---|---|
 | Link | "Back to dashboard", in every state |
-| Card "Details" | Terms: Stock number, VIN, Make, Model, Model year, Inventory type, Status, Received status, List price, In stock since, Days in stock, Aging start date, Current action. VIN mark and "Aging" badge as on the dashboard. A missing value is a dash read "No value" |
+| Table "Vehicle details" | Rows, by field: Stock number, VIN, Make, Model, Model year, Inventory type, Status, Received status, List price, In stock since, Days in stock, Aging start date, Aging, Current action. VIN mark and "Aging" badge as on the dashboard. A missing value is a dash read "No value" |
 | Card "Log an action" | Select "Action" (placeholder "Choose an action"), the chosen definition, text area "Note (optional)", "n of 1,000 characters", button "Save action" ("Saving…" while saving) |
 | Instead of the form | "Actions can be logged only on aging vehicles." or, when sold, "This vehicle is sold." |
 | Save status | Status: "Saving…", "Action saved.". Alert: the failure text |

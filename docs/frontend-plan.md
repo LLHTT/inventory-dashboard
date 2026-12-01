@@ -107,10 +107,10 @@ docs/design-system/
   patterns.md      layout, table, KPI tile, filters, data states, aging highlight
 apps/web/src/shared/design-system/
   tokens.css       the only file with raw values (primitives in :root, semantic in @theme)
-  ui/              Button, Badge, Card, Input, Select, Table, KpiTile, StateView, PageLayout
+  ui/              Button, Badge, Card, Input, Select, Table, KpiTile, StateView, PageLayout, TextLink
 ```
 
-Phase 2 builds only the nine components listed above.
+Phase 2 built the first nine; Phase 5 added `TextLink`.
 
 The `/design-system` route renders every token and variant and is the target for accessibility and visual tests.
 

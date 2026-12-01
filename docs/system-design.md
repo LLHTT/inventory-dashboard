@@ -315,6 +315,18 @@ flowchart TB
 
 Error format, used everywhere: `{ "error": { "code": "NOT_FOUND", "message": "...", "requestId": "..." , "details"?: [...] } }`. Codes: `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, `CSRF` 403, `NOT_FOUND` 404, `VEHICLE_NOT_AGING` 409, `VALIDATION`/`INVALID_ACTION_CODE` 422, `RATE_LIMITED` 429, `INTERNAL` 500. Responses never include stack traces.
 
+**Backend work recorded, not built: idempotency of `POST /vehicles/:id/actions`**
+
+This delivery has none. The form allows one request at a time, but a manager who tries again after a lost answer can create a second event; the screen asks them to check the history first. When the backend is built:
+
+| Request | Result |
+|---|---|
+| Carries an `Idempotency-Key` header; keys are unique per user | The event is created and the key kept with it |
+| Same key, same content | The original event is returned; nothing is created |
+| Same key, different content | Rejected; nothing is created |
+
+Two managers logging on one vehicle is not a conflict: both events are kept (AR-03), the latest is current (AR-04), and no warning is given.
+
 ## 5. Authorization design (store isolation)
 
 Full detail is in [ADR-0003](adr/0003-data-access-isolation.md).
@@ -333,6 +345,16 @@ Full detail is in [ADR-0003](adr/0003-data-access-isolation.md).
 | Same VIN in both stores: no `duplicate` flag, no reference to the other store | AC-17, AC-09 |
 | Route table has no PUT/PATCH/DELETE; direct SQL `UPDATE action_event` raises | AC-30 |
 
+### 5.1 Sign-in in the backend: owner decision and open question
+
+On 2026-12-01 the project owner decided that sign-in stays mocked when the backend is built too: real authentication is not designed then. This differs from the sign-in described in §2, §3.4, this section and [ADR-0002](adr/0002-auth-session.md), which are unchanged until the question below is settled.
+
+| Question | State |
+|---|---|
+| With sign-in mocked, does the server still enforce sessions and store isolation? | **Unresolved** |
+
+[Constitution](../.specify/memory/constitution.md) V requires every request to be authenticated and limited to the user's own store, and XI that the store comes from the session; both apply in full to any backend. Dropping or relaxing either needs an approved constitution amendment before backend specs are written.
+
 ## 6. Frontend
 
 **Routes**
@@ -341,17 +363,15 @@ Full detail is in [ADR-0003](adr/0003-data-access-isolation.md).
 |---|---|---|
 | `/login` | Login form | `POST /auth/login` |
 | `/` | Dashboard: header (store, last synced at, "Synthetic data" badge, logout), KPI bar, filters, aging-first table with aging highlight (BR-30) and current action (AR-11), DQ panel | `/inventory`, `/inventory/facets`, `/data-quality`, `/config` |
-| `/vehicles/:id` | Vehicle detail: attributes, derived aging, current action, action form (only when `canLogAction`), history with "previous stay" label | `/vehicles/:id`, `POST …/actions` |
+| `/vehicles/:id` | Vehicle detail: attributes, derived aging, current action, action form (only when `canLogAction`), history with "previous stay" label; no history for a sold vehicle (BR-L14) | `/vehicles/:id`, `/config`, `POST …/actions` |
 | `/design-system` | Gallery of tokens and component variants | None |
 | any other | "Page not found", for a signed-in manager | None |
-
-Until the vehicle screen is built (Phase 5), `/vehicles/:id` is an unknown address.
 
 **Component diagram**
 ```mermaid
 flowchart TB
   subgraph WEB[apps/web]
-    APPL[app<br/>routes, session, RequireAuth,<br/>DashboardPage, startMocks]
+    APPL[app<br/>routes, session, RequireAuth,<br/>DashboardPage, VehiclePage, startMocks]
     subgraph FEAT[features: no imports between them]
       FA[auth]
       FI[inventory]
@@ -382,16 +402,17 @@ flowchart TB
 **Folder structure (feature-based)**
 ```
 apps/web/src/
-  app/            routes.tsx, session.tsx (query cache per session), RequireAuth.tsx, LoginRoute, DashboardPage (composes features), startMocks.ts
+  app/            routes.tsx, session.tsx (query cache per session), RequireAuth.tsx, LoginRoute, DashboardPage and VehiclePage (compose features), startMocks.ts
   shared/api/     client.ts (fetch wrapper: credentials, csrf header, response validation, error → ApiError, reports a missing session)
   shared/query/   the refresh rule and the loading, error or data state of a query
-  shared/design-system/  tokens.css, ui/ (Button, Badge, Card, Input, Select, Table, KpiTile, StateView, PageLayout)
-  shared/config/  useConfig and its query key
+  shared/design-system/  tokens.css, ui/ (Button, Badge, Card, Input, Select, Table, KpiTile, StateView, PageLayout, TextLink)
+  shared/config/  useConfig, its query key and a refresh
   shared/format/  money and date formatting (formats from /config)
+  shared/vehicle/ names of vehicle status, type and VIN problems
   features/auth/       index.ts, queryKeys.ts, LoginForm, SignOutButton, useMe, useLogin, useLogout
   features/inventory/  index.ts, queryKeys.ts, InventorySection, SyncStatus, KpiBar, FilterBar, InventoryTable, useInventorySearch (URL ↔ filters)
   features/data-quality/ index.ts, queryKeys.ts, DqPanel, useDataQuality
-  features/vehicle/    index.ts, queryKeys.ts, VehiclePage, ActionForm, ActionHistory, useVehicle, useLogAction
+  features/vehicle/    index.ts, queryKeys.ts, VehicleSection, VehicleDetails, ActionForm, ActionHistory, useVehicle, useLogAction
 ```
 
 **Feature boundaries (constitution XII)**
@@ -406,7 +427,8 @@ apps/web/src/
 - Filters and page live in URL search params. Query keys are derived from the URL (`['inventory', searchParams]`), so views can be shared and the back button works.
 - Local UI state (form inputs, open panels) uses `useState`.
 - There is no global store library; nothing needs one.
-- After `useLogAction` succeeds, it invalidates `['vehicle', id]` and calls `onActionLogged`. `app/` then invalidates the inventory queries through the `inventory` feature's public entry.
+- After `useLogAction` succeeds, it calls `onActionLogged` and invalidates `['vehicle', id]`. `app/` then invalidates the inventory queries through the `inventory` feature's public entry. A failed save is never retried on its own.
+- `app/` also gives the inventory table each vehicle's address, with the dashboard's query as history state for the way back.
 - The dashboard refetches on window focus and every 60 seconds while visible, shows "last synced at" and never labels data as live (BR-17). A failed refresh shows the error instead of the old data.
 
 **Auth handling**
