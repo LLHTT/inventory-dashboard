@@ -87,3 +87,18 @@ The fixes of pass 2 were verified by the commands above, not by a third review.
 ## Approved images
 
 None changed.
+
+## CI
+
+Run [46685581024](https://github.com/LLHTT/inventory-dashboard/actions/runs/46685581024) passed on the final code. These results come from CI only (Ubuntu runner), among them a start of the containers from an empty image cache.
+
+| Job | Time | Budget |
+|---|---|---|
+| `checks` | 172 s | 480 s |
+| `api` | 87 s | 480 s |
+| `smoke` | 415 s | 480 s |
+| `violations (1)` | 445 s | 480 s |
+| `violations (2)` | 209 s | 480 s |
+| `violations (3)` | 435 s | 480 s |
+
+Three jobs are within 65 seconds of the budget. The next addition to the violation cases or the smoke test should make room first.
