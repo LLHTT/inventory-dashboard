@@ -80,3 +80,15 @@ The fixes of pass 2 were verified by `pnpm check` and `pnpm test:api`, not by a 
 ## Approved images
 
 None changed.
+
+## CI
+
+Run [46652357646](https://github.com/LLHTT/inventory-dashboard/actions/runs/46652357646) passed on the final code. These results come from CI only (Ubuntu runner): every job, including the browser, visual, database and violation runs.
+
+| Job | Time | Budget |
+|---|---|---|
+| `checks` | 152 s | 480 s |
+| `api` | 66 s | 480 s |
+| `violations (1)` | 269 s | 480 s |
+| `violations (2)` | 243 s | 480 s |
+| `violations (3)` | 279 s | 480 s |
