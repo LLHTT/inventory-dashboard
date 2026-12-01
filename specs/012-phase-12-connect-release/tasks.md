@@ -22,4 +22,4 @@
 ## Phase 4: Documents and checks
 
 - [X] T009 `README.md`, mock README, `CLAUDE.md`, `docs/{system-design,backend-plan,frontend-plan}.md`, `.env.example`
-- [ ] T010 Clean clone, every check command
+- [X] T010 Clean clone, every check command
