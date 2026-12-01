@@ -69,6 +69,7 @@ Constraints:
 | in_stock_since_at_event | yes | Copy at write time. |
 | days_in_stock_at_event | yes | Value at write time. |
 | threshold_at_event | yes | Value at write time. |
+| idempotency_key | no | Names the submission that created the event. Unique per user. |
 
 Constraints: insert and read only. No update. No delete. Exception: development reset (BR-22). Order by `created_at`, with a deterministic tie-break.
 

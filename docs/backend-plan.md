@@ -1,6 +1,6 @@
 # Backend Delivery Plan
 
-Status: **approved**, 2026-12-01 (owner decisions in §1 and §2). Phases 7 to 10 built.
+Status: **approved**, 2026-12-01 (owner decisions in §1 and §2). Phases 7 to 11 built.
 
 The delivery builds the backend of [`system-design.md`](system-design.md) and connects the delivered web app to it. This plan holds the order of work and what the design leaves open. Where the design or an ADR already covers something, this plan links to it.
 
