@@ -242,4 +242,4 @@ Node 22 is required. Phases 1–6 each go through Spec Kit (specify, plan, tasks
 | 3. Mock system | Contracts, domain, handlers, seed | Unit and contract tests pass |
 | 4. Sign-in and dashboard | Auth, KPIs, filters, table, data quality panel | J3, J1 steps 1–4 and 8, AC-18 and AC-35 pass |
 | 5. Vehicle and actions | Detail, history, action form | J1, J2 and J4 pass |
-| 6. Release | README; optional static deployment | A clean clone installs and runs with two commands |
+| 6. Release | README; no static deployment (owner decision, 2026-12-01) | A clean clone installs and runs with two commands |
