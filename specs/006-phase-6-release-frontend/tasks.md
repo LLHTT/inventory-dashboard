@@ -28,8 +28,8 @@ All README tasks edit one file, so they run in order. No setup or foundational t
 ## Phase 4: Documents and verification
 
 - [X] T005 [P] Update `docs/frontend-plan.md` §8: Phase 6 delivers the README; no static deployment (FR-011)
-- [ ] T006 Commit, then run every step of `specs/006-phase-6-release-frontend/quickstart.md` from a clean clone with an empty package store, following only `README.md`; fix any mismatch (FR-010, SC-001, SC-002)
-- [ ] T007 Run each command listed in `README.md` and resolve each of its links; confirm `quality/ac-pending.json` is empty and the branch changes no code, dependency or check (SC-003, SC-005, FR-012)
+- [X] T006 Commit, then run every step of `specs/006-phase-6-release-frontend/quickstart.md` from a clean clone with an empty package store, following only `README.md`; fix any mismatch (FR-010, SC-001, SC-002)
+- [X] T007 Run each command listed in `README.md` and resolve each of its links; confirm `quality/ac-pending.json` is empty and the branch changes no code, dependency or check (SC-003, SC-005, FR-012)
 
 ## Dependencies
 
