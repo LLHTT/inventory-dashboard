@@ -23,9 +23,14 @@ export async function startApi(
     change({
       ...composeDependencies({
         db: connection.db,
-        settings: { SESSION_SECRET: SECRET, COOKIE_SECURE: false },
+        settings: {
+          SESSION_SECRET: SECRET,
+          COOKIE_SECURE: false,
+          TRUSTED_PROXY: undefined,
+        },
       }),
       ping: () => Promise.resolve(),
+      trustedProxy: '127.0.0.1',
       logger: logOptions('trace', { write: (line) => void lines.push(line) }),
     }),
   );

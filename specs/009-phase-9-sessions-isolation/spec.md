@@ -72,7 +72,7 @@ A manager signs in with a demo account, the server remembers the session, and th
 
 - **A-01**: `fastify-type-provider-zod` is not added: it requires `@fastify/swagger` and `openapi-types`, which no plan names. One helper checks input against the contracts.
 - **A-02**: The sign-in limit uses the plugin's fixed window of 15 minutes from the first attempt, kept in memory: a restart clears it.
-- **A-03**: The API trusts no proxy yet. Trusting the proxy's client address comes with the containers of Phase 12.
+- **A-03**: The API trusts no proxy unless `TRUSTED_PROXY` names it; Phase 12 sets it. With `COOKIE_SECURE=true`, a sign-in that did not arrive over HTTPS fails and says why in the log.
 - **A-04**: `COOKIE_SECURE=true` sends the cookie only over HTTPS; local runs use `false`.
 - **A-05**: Expired sessions are deleted when someone signs in.
 - **A-06**: `authz.cross_store_denied` comes with the vehicle routes (Phase 11).

@@ -17,12 +17,13 @@ export function composeDependencies({
   clock = systemClock,
 }: {
   db: Database;
-  settings: Pick<Settings, 'SESSION_SECRET' | 'COOKIE_SECURE'>;
+  settings: Pick<Settings, 'SESSION_SECRET' | 'COOKIE_SECURE' | 'TRUSTED_PROXY'>;
   clock?: Clock;
 }): Omit<ServerDependencies, 'ping' | 'logger'> {
   const sessions = databaseSessionStore(db, clock);
   return {
     policy: loadPolicy(),
+    trustedProxy: settings.TRUSTED_PROXY,
     session: {
       store: sessions,
       secret: settings.SESSION_SECRET,

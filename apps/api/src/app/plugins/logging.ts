@@ -19,16 +19,22 @@ export function echoRequestId(app: FastifyInstance): void {
   });
 }
 
-/** The driver's own error: a query error of Drizzle repeats the values of the statement. */
+/**
+ * The error that started it, with the driver's own message: a query error of Drizzle
+ * repeats the values of the statement, which can hold a session ID or a hash.
+ */
 function serializeError(error: unknown) {
-  let own = error as Error & { code?: unknown; query?: unknown };
-  while (own?.query !== undefined && own.cause instanceof Error) own = own.cause;
+  const outer = error as Error;
+  let first = outer as Error & { code?: unknown };
+  while (first?.cause instanceof Error) first = first.cause;
+  const reason = describeError(first);
+  const context = first === outer || 'query' in outer ? '' : `${outer.message} `;
   return {
-    type: own?.name ?? 'Error',
-    message: describeError(error),
-    code: typeof own?.code === 'string' ? own.code : undefined,
+    type: first?.name ?? 'Error',
+    message: `${context}${reason}`,
+    code: typeof first?.code === 'string' ? first.code : undefined,
     // The first line of a stack is the message, which is given above.
-    stack: own?.stack?.split('\n').slice(1).join('\n') ?? '',
+    stack: first?.stack?.split('\n').slice(1).join('\n') ?? '',
   };
 }
 

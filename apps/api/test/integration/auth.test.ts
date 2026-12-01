@@ -111,7 +111,118 @@ describe('signing in', () => {
       session: { ...dependencies.session, secure: true },
     }));
 
-    expect(sidCookie(await api.login(A))).toMatchObject({ secure: true, httpOnly: true });
+    const proxied = await api.app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { loginIdentifier: A, password: PASSWORD },
+      headers: { 'x-forwarded-proto': 'https' },
+    });
+
+    expect(sidCookie(proxied)).toMatchObject({ secure: true, httpOnly: true });
+    const next = await api.app.inject({
+      url: '/api/auth/me',
+      cookies: { sid: sidCookie(proxied)?.value ?? '' },
+      headers: { 'x-forwarded-proto': 'https' },
+    });
+    expect(next.statusCode).toBe(200);
+  });
+
+  it('fails, and records nothing, when the cookie it needs could not be sent', async () => {
+    await api.close();
+    api = await startApi(db, (dependencies) => ({
+      ...dependencies,
+      session: { ...dependencies.session, secure: true },
+      trustedProxy: undefined,
+    }));
+
+    const response = await api.login(A);
+
+    expect(response.statusCode).toBe(500);
+    expect(await rows('select * from activity_event')).toEqual([]);
+    expect(await rows('select * from session')).toEqual([]);
+    expect(api.logs()).toContain('COOKIE_SECURE');
+  });
+
+  it('trusts the forwarded address only of the configured proxy', async () => {
+    const from = (remoteAddress: string) =>
+      api.app.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        payload: { loginIdentifier: A, password: 'wrong' },
+        headers: { 'x-forwarded-for': '203.0.113.7' },
+        remoteAddress,
+      });
+
+    await from('127.0.0.1');
+    await from('10.0.0.9');
+
+    expect(
+      api.logLines().flatMap((line) => (line.event === 'auth.login_failed' ? [line.ip] : [])),
+    ).toEqual(['203.0.113.7', '10.0.0.9']);
+  });
+
+  it('records no login when the session cannot be stored', async () => {
+    await api.close();
+    api = await startApi(db, (dependencies) => ({
+      ...dependencies,
+      session: {
+        ...dependencies.session,
+        store: {
+          ...dependencies.session.store,
+          set: (_sid, _session, done) => done(new Error('read only')),
+          compareAndSet: (_sid, _expected, _session, done) => done(new Error('read only')),
+        },
+      },
+    }));
+
+    const response = await api.login(A);
+
+    expect(response.statusCode).toBe(500);
+    expect(codeOf(response)).toBe('INTERNAL');
+    expect(await rows('select * from activity_event')).toEqual([]);
+  });
+
+  it('signs in although expired sessions cannot be removed', async () => {
+    await api.close();
+    api = await startApi(db, (dependencies) => ({
+      ...dependencies,
+      auth: {
+        ...dependencies.auth,
+        deleteExpiredSessions: () => Promise.reject(new Error('locked')),
+      },
+    }));
+
+    expect((await api.login(A)).statusCode).toBe(200);
+  });
+
+  it('answers both of two sign-ins that a signed-in browser sends at once', async () => {
+    const { cookie } = await api.signIn(A);
+
+    const both = await Promise.all([
+      api.login(A, PASSWORD, cookie),
+      api.login(A, PASSWORD, cookie),
+    ]);
+
+    expect(both.map((response) => response.statusCode)).toEqual([200, 200]);
+  });
+
+  it('refuses a sign-in name with a zero byte like any unknown name', async () => {
+    const response = await api.login('a\u0000');
+
+    expect(response.statusCode).toBe(401);
+    expect(codeOf(response)).toBe('INVALID_CREDENTIALS');
+  });
+
+  it('logs only the start of a very long sign-in name', async () => {
+    await api.login('n'.repeat(5000));
+
+    expect(api.logs()).not.toContain('n'.repeat(500));
+  });
+
+  it('refuses a body far larger than any request of the app', async () => {
+    const response = await api.login('n'.repeat(200_000));
+
+    expect(codeOf(response)).toBe('VALIDATION');
   });
 
   it.each([
@@ -188,6 +299,32 @@ describe('the sign-in limit', () => {
 });
 
 describe('a session', () => {
+  it('holds its anti-forgery secret from sign-in, so that no parallel request loses it', async () => {
+    await api.login(A);
+
+    const [row] = await rows('select sess from session');
+    expect(row.sess._csrf).toEqual(expect.any(String));
+  });
+
+  it('keeps the token valid after requests that ran at once', async () => {
+    const response = await api.login(A);
+    const cookies = { sid: sidCookie(response)?.value ?? '' };
+    const [first] = await Promise.all([
+      api.app.inject({ url: '/api/auth/me', cookies }),
+      api.app.inject({ url: '/api/config', cookies }),
+      api.app.inject({ url: '/api/auth/me', cookies }),
+    ]);
+
+    const logout = await api.app.inject({
+      method: 'POST',
+      url: '/api/auth/logout',
+      cookies,
+      headers: { 'x-csrf-token': (first.json() as { csrfToken: string }).csrfToken },
+    });
+
+    expect(logout.statusCode).toBe(204);
+  });
+
   it('ends at sign-out, at once', async () => {
     const { cookie, token } = await api.signIn(A);
 

@@ -14,7 +14,12 @@ function codeOf(error: FastifyError | ApiError): ErrorCode {
 export function handleErrors(app: FastifyInstance): void {
   app.setErrorHandler<FastifyError | ApiError>((error, request, reply) => {
     const code = codeOf(error);
-    if (code === 'INTERNAL') request.log.error({ err: error }, 'A request failed.');
+    if (code === 'INTERNAL') {
+      request.log.error({ err: error }, 'A request failed.');
+      // Nothing of a failed request is saved: a session write that fails again here would
+      // replace this answer with one of Fastify's own.
+      Object.assign(request, { session: null });
+    }
     return reply.code(errorStatus[code]).send(errorEnvelope(code, request.id));
   });
   app.setNotFoundHandler((request, reply) =>

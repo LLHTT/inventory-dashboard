@@ -29,6 +29,8 @@ export function databaseAccounts(db: Database): Accounts {
 
   return {
     async findForSignIn(loginIdentifier) {
+      // The database refuses this byte, and no account has it.
+      if (loginIdentifier.includes('\0')) return null;
       const [row] = await select().where(eq(user.loginIdentifier, loginIdentifier));
       return row ? { account: account(row), credential: row.credential } : null;
     },

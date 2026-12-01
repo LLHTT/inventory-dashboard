@@ -91,6 +91,45 @@ describe('logs', () => {
     for (const secret of secrets) expect(api.logs()).not.toContain(secret);
   });
 
+  it('answers a failed session write in the shared form, without the statement', async () => {
+    const session = await api.signIn(A);
+    const secrets = await secretsOf(session);
+    await db.pool.query(
+      `create function refuse_write() returns trigger language plpgsql as
+         $$ begin raise exception 'the disk is full'; end $$;
+       create trigger refuse_write before update on session
+         for each row execute function refuse_write()`,
+    );
+    try {
+      const response = await api.app.inject({
+        url: '/api/config',
+        cookies: { sid: session.cookie },
+      });
+
+      expect(response.statusCode).toBe(500);
+      expect(errorEnvelopeSchema.parse(response.json()).error.code).toBe('INTERNAL');
+      expect(response.body).not.toMatch(/query|update|disk/i);
+      expect(api.logs()).toContain('the disk is full');
+      for (const secret of secrets) expect(api.logs()).not.toContain(secret);
+    } finally {
+      await db.pool.query('drop function refuse_write cascade');
+    }
+  });
+
+  it('answers health from the database alone, also with a session cookie', async () => {
+    const session = await api.signIn(A);
+    await api.connection.close();
+
+    const response = await api.app.inject({
+      url: '/api/health',
+      cookies: { sid: session.cookie },
+    });
+
+    // The ping of this test answers; the session store, which would fail, is not asked.
+    expect(response.statusCode).toBe(200);
+    expect(response.cookies).toEqual([]);
+  });
+
   it('name a refused sign-in, with the sign-in name and address', async () => {
     for (let attempt = 0; attempt < 6; attempt += 1) {
       await api.login(A, 'wrong-secret-password');

@@ -15,6 +15,11 @@ const apiSchema = databaseSchema.extend({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
   SESSION_SECRET: z.string().min(32),
   COOKIE_SECURE: z.enum(['true', 'false']).transform((value) => value === 'true'),
+  // Optional: addresses or ranges, separated by commas. Empty means none.
+  TRUSTED_PROXY: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
 });
 
 type Environment = Record<string, string | undefined>;

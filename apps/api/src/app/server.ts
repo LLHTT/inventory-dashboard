@@ -13,7 +13,9 @@ export interface ServerDependencies {
   logger: FastifyServerOptions['logger'];
   policy: PolicyConfig;
   session: SessionSettings;
-  auth: Omit<AuthRouteDependencies, 'sessionCookie'>;
+  auth: Omit<AuthRouteDependencies, 'sessionCookie' | 'secureCookie'>;
+  /** The address of the proxy whose forwarded client address and protocol are believed. */
+  trustedProxy?: string;
   /** Told of every route as it is added, for the route-table check. */
   onRoute?: (route: RouteOptions) => void;
 }
@@ -25,6 +27,7 @@ export async function buildServer({
   session,
   auth,
   onRoute,
+  trustedProxy,
 }: ServerDependencies) {
   const app = fastify({
     logger,
@@ -32,6 +35,9 @@ export async function buildServer({
     requestIdHeader: false,
     // The route registry holds only the methods it names, so no implicit HEAD routes.
     exposeHeadRoutes: false,
+    trustProxy: trustedProxy ?? false,
+    // Far above any request of the app.
+    bodyLimit: 64 * 1024,
   });
   if (onRoute) app.addHook('onRoute', onRoute);
   // The API accepts JSON only.
@@ -43,7 +49,11 @@ export async function buildServer({
   requireSessions(app, auth.accounts);
 
   registerHealth(app, ping);
-  registerAuthRoutes(app, { ...auth, sessionCookie: SESSION_COOKIE });
+  registerAuthRoutes(app, {
+    ...auth,
+    sessionCookie: SESSION_COOKIE,
+    secureCookie: session.secure,
+  });
   registerConfig(app, policy);
   return app;
 }

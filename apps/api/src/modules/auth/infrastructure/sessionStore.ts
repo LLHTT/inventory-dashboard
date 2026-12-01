@@ -8,6 +8,12 @@ import { session } from '../../../shared/db/schema/auth';
 
 type Callback = (error?: unknown) => void;
 
+/**
+ * The plugin may put a store's error into an answer. This one says nothing; the driver's
+ * error, with the statement and its values, stays in the cause for the log.
+ */
+const storeFailure = (cause: unknown) => new Error('The session store failed.', { cause });
+
 /** The plugin changes this number when it replaces a session, as at sign-in. */
 const generation = sql<string>`coalesce(${session.sess}->'__fastifySessionMetadata'->>'generation', ${session.sid})`;
 
@@ -25,7 +31,10 @@ export function databaseSessionStore(db: Database, clock: Clock): DatabaseSessio
   const settle = (work: () => Promise<unknown>, callback: Callback) => {
     work().then(
       () => callback(),
-      (error: unknown) => callback(error),
+      (error: unknown) => {
+        const gone = (error as { code?: unknown }).code === 'ENOENT';
+        callback(gone ? error : storeFailure(error));
+      },
     );
   };
 
@@ -36,7 +45,7 @@ export function databaseSessionStore(db: Database, clock: Clock): DatabaseSessio
         .where(and(eq(session.sid, sid), gt(session.expiresAt, clock.now())))
         .then(
           ([row]) => callback(null, (row?.sess as Session | undefined) ?? null),
-          (error: unknown) => callback(error as Error),
+          (error: unknown) => callback(storeFailure(error)),
         );
     },
     set(sid, data, callback) {
