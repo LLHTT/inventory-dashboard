@@ -78,7 +78,7 @@ The reader runs the checks and finds the documents behind the delivery.
 - **FR-004**: The README MUST list both demo accounts with sign-in name, password and store, and say that the password protects nothing.
 - **FR-005**: The README MUST say that data is mocked and synthetic with no security or data integrity guarantee.
 - **FR-006**: The README MUST say that logged actions are kept in the browser and that a refresh shows only changes made in the same browser.
-- **FR-007**: The README MUST say that logged actions are dated from 27 November 2026, 1:00 PM EST, and that days in stock do not advance.
+- **FR-007**: The README MUST say that logged actions are dated from 27 November 2026, 1:00 PM EST (shown as 10:00 AM PST for Harbor Auto), that later actions are dated after the latest one, and that days in stock do not advance.
 - **FR-008**: The README MUST say that results against the mock are simulated and name the deferred criteria AC-10, 11, 12 and 33.
 - **FR-009**: The README MUST list the check commands with their extra setup, and link to the plan, system design, domain documents and mock README without restating them.
 - **FR-010**: Every command, version, account and date in the README MUST match the repository's behaviour, verified from a clean clone and recorded as evidence.
