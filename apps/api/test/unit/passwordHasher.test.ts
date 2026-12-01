@@ -26,6 +26,16 @@ describe('password hashing (ADR-0012)', () => {
     },
   );
 
+  it.each(['scrypt$3$8$1$', 'scrypt$1048576$8$1$', 'scrypt$32768$8$0$'])(
+    'accepts no password against a hash with unusable parameters %j',
+    async (start) => {
+      const hash = await hasher.hash('demo-password');
+      const damaged = start + hash.split('$').slice(4).join('$');
+
+      await expect(hasher.verify('demo-password', damaged)).resolves.toBe(false);
+    },
+  );
+
   it('accepts no password against a hash whose key was cut off', async () => {
     const hash = await hasher.hash('demo-password');
     const cut = hash.slice(0, hash.lastIndexOf('$') + 1);

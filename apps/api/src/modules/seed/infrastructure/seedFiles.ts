@@ -56,7 +56,15 @@ const eventsSchema = z.array(
 );
 
 export function seedFiles(directory: string): InventorySource {
-  const read = (file: string) => readFile(join(directory, file), 'utf8');
+  /** Fails rather than replace a byte it cannot read: a received row stays unchanged. */
+  async function read(file: string): Promise<string> {
+    const bytes = await readFile(join(directory, file));
+    try {
+      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
+    } catch (error) {
+      throw new Error(`Seed file ${file}: it is not UTF-8 text.`, { cause: error });
+    }
+  }
 
   async function json<T>(file: string, schema: z.ZodType<T>): Promise<T> {
     let value: unknown;
@@ -77,6 +85,11 @@ export function seedFiles(directory: string): InventorySource {
     const [header, ...rows] = (await read(file)).replace(/\r?\n$/, '').split(/\r?\n/);
     if (header !== COLUMNS.join(',')) {
       throw new Error(`Seed file ${file}: the header must be ${COLUMNS.join(',')}`);
+    }
+    // The database cannot hold this byte, and dropping it would change the row.
+    const zero = rows.findIndex((row) => row.includes('\0'));
+    if (zero >= 0) {
+      throw new Error(`Seed file ${file} line ${zero + 2}: it holds a zero byte.`);
     }
     return rows;
   }

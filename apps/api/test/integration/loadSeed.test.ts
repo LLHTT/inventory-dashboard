@@ -1,10 +1,12 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { scryptPasswordHasher } from '../../src/modules/auth';
 import { seedFiles, type SeedStore } from '../../src/modules/seed';
 import { loadPolicy } from '../../src/shared/config/policy';
+import { describeError } from '../../src/shared/db/errors';
+import { importException, vehicle as vehicleTable } from '../../src/shared/db/schema';
 import { openTestDatabase, type TestDatabase } from './support/database';
 import { actionRow, insert } from './support/records';
 import { LOADED_AT, SEED_DIR, seedHarness } from './support/seed';
@@ -160,6 +162,52 @@ describe('loading the seed', () => {
         threshold_at_event: 90,
       }),
     ]);
+  });
+
+  it('AC-10: takes the sync time after the vehicles are written, not at the start', async () => {
+    let reading = 0;
+    const completed = new Date(LOADED_AT.getTime() + 60_000);
+    const now = () => (reading++ === 0 ? LOADED_AT : completed);
+
+    await seed.load({ now });
+
+    const runs = await rows<{ finished_at: Date }>('select finished_at from sync_run');
+    expect(runs.map((run) => run.finished_at)).toEqual([completed, completed]);
+  });
+
+  it('gives each raw row back unchanged through the data layer', async () => {
+    const odd = ['12345', 'true', 'null', '"quoted"', '{"a":1}'];
+    const source = seedWith(
+      'inventory/harbor.csv',
+      (text) => `${text.split('\n')[0]}\n${[...odd, ...received('harbor')].join('\n')}\n`,
+    );
+
+    await seed.load({ source });
+
+    const stored = await seed.connection.db.select().from(importException);
+    expect(stored.map((record) => record.rawRow)).toEqual(expect.arrayContaining(odd));
+    const [vehicle] = await seed.connection.db.select().from(vehicleTable).limit(1);
+    expect(typeof vehicle?.rawRow).toBe('string');
+  });
+
+  it('names a seed file that is not readable JSON', async () => {
+    const source = seedWith('stores.json', () => '{ "stores": [ , ] }');
+
+    const failure = await seed.load({ source }).catch((error: unknown) => describeError(error));
+
+    expect(failure).toMatch(/stores\.json/);
+  });
+
+  it.each([
+    ['is not UTF-8', Buffer.from([0x43, 0xeb, 0x0a]), /north\.csv.*UTF-8/],
+    ['holds a zero byte', Buffer.from('north,\0\n'), /north\.csv line 80.*zero byte/],
+  ])('refuses an inventory file that %s, naming it', async (_, bytes, message) => {
+    const source = seedWith('inventory/north.csv', (text) => text);
+    appendFileSync(join(copies.at(-1) as string, 'inventory/north.csv'), bytes);
+
+    await expect(seed.load({ source })).rejects.toThrow(message);
+
+    await expectEmpty();
   });
 
   it('AC-11: refuses a database that is not empty and changes nothing', async () => {

@@ -30,12 +30,20 @@ export const scryptPasswordHasher: PasswordHasher = {
     if (!match) return false;
     const [, N, r, p, salt, expected] = match;
     const wanted = Buffer.from(expected ?? '', 'base64url');
-    if (wanted.length !== KEY_BYTES) return false;
-    const key = await derive(password, Buffer.from(salt ?? '', 'base64url'), {
-      N: Number(N),
-      r: Number(r),
-      p: Number(p),
-    });
-    return timingSafeEqual(key, wanted);
+    // Zero would make Node use its default instead of the stored value.
+    if (wanted.length !== KEY_BYTES || [N, r, p].some((value) => Number(value) === 0)) {
+      return false;
+    }
+    try {
+      const key = await derive(password, Buffer.from(salt ?? '', 'base64url'), {
+        N: Number(N),
+        r: Number(r),
+        p: Number(p),
+      });
+      return timingSafeEqual(key, wanted);
+    } catch {
+      // Parameters that cannot be used: the hash cannot be read.
+      return false;
+    }
   },
 };

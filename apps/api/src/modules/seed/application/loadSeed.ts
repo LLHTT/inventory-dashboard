@@ -85,11 +85,11 @@ export async function loadSeed({
         'The database is not empty, so nothing was changed. In development, reset it first.',
       );
     }
-    // One instant for the whole load: the "last synced at" and the baseline (BR-17).
-    const loadedAt = now();
+    // The instant the rows and the baseline are judged at.
+    const startedAt = now();
     const loads = data.stores.map((entry) => {
       const rows = data.rows[entry.code] ?? [];
-      const { vehicles, exceptions } = importRows({ store: entry, rows, now: loadedAt, policy });
+      const { vehicles, exceptions } = importRows({ store: entry, rows, now: startedAt, policy });
       const syncRunId = randomUUID();
       return {
         vehicles,
@@ -101,30 +101,34 @@ export async function loadSeed({
         run: {
           id: syncRunId,
           storeId: entry.id,
-          finishedAt: loadedAt,
           rowsReceived: rows.length,
           rowsStored: vehicles.length,
           rowsExcepted: exceptions.length,
         },
         baseline: {
           storeId: entry.id,
-          takenAt: loadedAt,
-          ...takeBaseline({ vehicles, store: entry, now: loadedAt, policy }),
+          ...takeBaseline({ vehicles, store: entry, now: startedAt, policy }),
         },
         storeCode: entry.code,
       };
     });
     const vehicles = loads.flatMap((load) => load.vehicles);
-    const events = resolveEvents(data, vehicles, policy, loadedAt);
+    const events = resolveEvents(data, vehicles, policy, startedAt);
 
     await writer.insertStores(
       data.stores.map(({ id, name, timezone }) => ({ id, name, timezone })),
     );
     await writer.insertUsers(users);
-    await writer.insertSyncRuns(loads.map((load) => load.run));
     await writer.insertVehicles(vehicles);
+    // One completion time, read after the bulk of the writing: "last synced at" (BR-17).
+    const completedAt = now();
+    await writer.insertSyncRuns(
+      loads.map((load) => ({ ...load.run, finishedAt: completedAt })),
+    );
     await writer.insertImportExceptions(loads.flatMap((load) => load.exceptions));
-    await writer.insertBaselines(loads.map((load) => load.baseline));
+    await writer.insertBaselines(
+      loads.map((load) => ({ ...load.baseline, takenAt: completedAt })),
+    );
     await writer.insertActions(events);
 
     return loads.map(({ storeCode, run }) => ({

@@ -6,7 +6,6 @@ import {
   foreignKey,
   index,
   integer,
-  jsonb,
   numeric,
   pgTable,
   text,
@@ -16,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { store } from './auth';
 import { oneOf } from './checks';
+import { rawLine } from './raw';
 
 const storeId = () =>
   uuid('store_id')
@@ -39,7 +39,7 @@ export const vehicle = pgTable(
     status: text(),
     inStockSince: date('in_stock_since', { mode: 'string' }),
     listPrice: numeric('list_price'),
-    rawRow: jsonb('raw_row').$type<string>().notNull(),
+    rawRow: rawLine('raw_row').notNull(),
     dqCodes: text('dq_codes').array().notNull(),
   },
   (table) => [
@@ -82,7 +82,7 @@ export const importException = pgTable(
     id: uuid().primaryKey(),
     storeId: storeId(),
     syncRunId: uuid('sync_run_id').notNull(),
-    rawRow: jsonb('raw_row').$type<string>().notNull(),
+    rawRow: rawLine('raw_row').notNull(),
     reason: text().notNull(),
   },
   (table) => [

@@ -46,6 +46,9 @@ describe('the development reset', () => {
     const reset = run('reset', { APP_ENV: 'development' });
 
     expect(reset).toMatchObject({ status: 0 });
+    // The target is named, without its password.
+    expect(reset.output).toMatch(/Emptying inventory_test on [\w.-]+:\d+/);
+    expect(reset.output).not.toContain(new URL(db.url).password + '@');
     expect(await total()).toBe(0);
 
     const load = run('seed', {});

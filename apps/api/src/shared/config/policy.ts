@@ -19,5 +19,12 @@ export function parsePolicy(input: unknown): PolicyConfig {
   throw new Error(`Invalid policy:\n${lines.join('\n')}`);
 }
 
-export const loadPolicy = (file: string = POLICY_FILE) =>
-  parsePolicy(JSON.parse(readFileSync(file, 'utf8')));
+export function loadPolicy(file: string = POLICY_FILE) {
+  let input: unknown;
+  try {
+    input = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    throw new Error(`Policy file ${file}: ${(error as Error).message}`, { cause: error });
+  }
+  return parsePolicy(input);
+}
