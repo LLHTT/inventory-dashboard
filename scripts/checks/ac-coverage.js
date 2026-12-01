@@ -6,9 +6,18 @@ import { isMain, report, root, sourceFiles } from '../lib/files.js';
 export const DEFERRED = ['AC-10', 'AC-11', 'AC-12', 'AC-33'];
 // Verified against the mock in place of the backend (docs/frontend-plan.md §6).
 export const SIMULATED = [
+  'AC-01',
+  'AC-04',
+  'AC-06',
   'AC-09',
+  'AC-13',
   'AC-14',
+  'AC-16',
   'AC-17',
+  'AC-18',
+  'AC-19',
+  'AC-20',
+  'AC-21',
   'AC-22',
   'AC-23',
   'AC-24',
@@ -17,6 +26,7 @@ export const SIMULATED = [
   'AC-30',
   'AC-32',
   'AC-34',
+  'AC-35',
 ];
 const TEST_FILE = /^(?:apps|packages)\/.+\.(?:test|spec)\.tsx?$/;
 // A test name that starts with an ID: it('AC-01: …') or it.each(rows)('AC-01: …').
