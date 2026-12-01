@@ -40,6 +40,12 @@ const WEB = 'apps/web/src';
 const unnamedImage = (file, before) =>
   replace(`${WEB}/app/${file}`, before, `<img src="data:," />${before}`);
 
+const FAILING_TESTS = [
+  'scripts/tests/__violation__.test.js',
+  'packages/mock-api/test/__violation__.test.ts',
+  'apps/web/test/__violation__.test.tsx',
+];
+
 export default [
   {
     check: 'C-01',
@@ -254,12 +260,8 @@ export default [
   {
     check: 'C-17',
     name: 'a failing unit, contract and component test',
-    command: 'pnpm test',
-    changes: [
-      'scripts/tests/__violation__.test.js',
-      'packages/mock-api/test/__violation__.test.ts',
-      'apps/web/test/__violation__.test.tsx',
-    ].map((file) =>
+    command: `pnpm test ${FAILING_TESTS.join(' ')}`,
+    changes: FAILING_TESTS.map((file) =>
       add(file, "import { expect, it } from 'vitest';", "it('fails', () => expect(1).toBe(2));"),
     ),
     expect: [
@@ -353,7 +355,7 @@ export default [
   {
     check: 'C-27',
     name: 'DS-08 a numeric column aligned left',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/ui/Table.test.tsx',
     changes: [
       replace(`${DS}/ui/Table.tsx`, "number: 'text-right tabular-nums',", "number: 'text-left',"),
     ],
@@ -362,7 +364,7 @@ export default [
   {
     check: 'C-28',
     name: 'DS-10 a failing colour pair and a colour with no pair',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/contrast.test.ts',
     changes: [
       replace(
         `${DS}/tokens.css`,
@@ -392,7 +394,7 @@ export default [
   {
     check: 'C-30',
     name: 'DS-11 an unannounced error view and a missing empty view',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/ui/StateView.test.tsx',
     changes: [
       replace(`${DS}/ui/StateView.tsx`, "error: 'alert'", 'error: undefined'),
       replace(`${DS}/ui/StateView.tsx`, '{text}', "{state === 'empty' ? null : text}"),
@@ -417,7 +419,7 @@ export default [
   {
     check: 'C-31',
     name: 'DS-12 a token the gallery does not show',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/gallery.test.tsx',
     changes: [addToken('--*: initial;', '--animate-example: none;')],
     expect: ['DS-12: the gallery does not show --animate-example'],
   },
@@ -435,14 +437,14 @@ export default [
   {
     check: 'C-33',
     name: 'a protected route without an isolation case',
-    command: 'pnpm test',
+    command: 'pnpm test packages/mock-api/test/routeTable.test.ts',
     changes: [addRoute('extra', 'GET', '/extra', true), addResolver('extra')],
     expect: ['C-33: no isolation case for the route extra'],
   },
   {
     check: 'C-34',
     name: 'a route without a handler and a handler without a route',
-    command: 'pnpm test',
+    command: 'pnpm test packages/mock-api/test/routeTable.test.ts',
     changes: [
       addRoute('orphan', 'GET', '/orphan', false),
       replace(
@@ -462,7 +464,7 @@ import { http } from 'msw/http';`,
   {
     check: 'C-35',
     name: 'a route that deletes',
-    command: 'pnpm test',
+    command: 'pnpm test packages/mock-api/test/routeTable.test.ts',
     changes: [
       addRoute('removeAction', 'DELETE', '/vehicles/:id/actions', false),
       addResolver('removeAction'),
@@ -513,7 +515,7 @@ import { http } from 'msw/http';`,
   {
     check: 'C-38',
     name: 'a missing and an invalid configuration key',
-    command: 'pnpm test',
+    command: 'pnpm test packages/mock-api/test/config.test.ts',
     changes: [
       {
         file: 'config/app.config.json',
@@ -533,7 +535,7 @@ import { http } from 'msw/http';`,
   {
     check: 'C-39',
     name: 'a screen that opens without a session',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/screens.test.tsx',
     changes: [
       replace(
         `${WEB}/app/routes.tsx`,
@@ -596,7 +598,7 @@ import { http } from 'msw/http';`,
   {
     check: 'C-43',
     name: 'a form that neither guards nor disables while saving',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/actionForm.test.tsx',
     changes: [
       replace(
         `${WEB}/features/vehicle/useLogAction.ts`,

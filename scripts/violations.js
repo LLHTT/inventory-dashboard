@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, resolve } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import cases from '../quality/violations/cases.js';
+import { baselineCommands, isAllowed } from './lib/commands.js';
 import { root } from './lib/files.js';
 import { selectShard } from './lib/shard.js';
 
@@ -58,21 +59,18 @@ function run(command) {
 const missing = REQUIRED.filter((id) => !cases.some((item) => item.check === id));
 const checkScript = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).scripts.check;
 const steps = checkScript.split(' && ');
-// Browser checks may name test files after the command.
-const isBrowser = (command) => /^pnpm test:(e2e|visual)( |$)/.test(command);
-const unowned = cases.filter((item) => !steps.includes(item.command) && !isBrowser(item.command));
+const unowned = cases.filter((item) => !isAllowed(item.command, steps));
 if (missing.length || unowned.length) {
   if (missing.length) console.error(`No violation case for: ${missing.join(', ')}`);
   for (const item of unowned) {
-    console.error(`${item.check}: "${item.command}" is not a step of pnpm check or a browser test`);
+    console.error(`${item.check}: "${item.command}" is not a check a case may use`);
   }
   process.exit(1);
 }
 
 // CI runs the cases in parallel parts; without the variable, all of them run.
 const selected = selectShard(cases, process.env.VIOLATION_SHARD);
-const browserCommands = new Set(selected.map((item) => item.command).filter(isBrowser));
-for (const command of ['pnpm check', ...browserCommands]) {
+for (const command of baselineCommands(selected)) {
   console.log(`Confirming that ${command} passes before any violation…`);
   const baseline = await run(command);
   if (baseline.status !== 0) {
