@@ -13,6 +13,16 @@ export function formatters({ locale, currency }: Pick<Config, 'locale' | 'curren
     number: (value: Value) => (value === null ? null : number.format(value)),
     /** Takes a percentage from 0 to 100. */
     percent: (value: Value) => (value === null ? null : percent.format(value / 100)),
+    /** A date without a time, which is the same day in every time zone. */
+    date: (date: string | null) =>
+      date === null
+        ? null
+        : new Intl.DateTimeFormat(locale, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            timeZone: 'UTC',
+          }).format(new Date(`${date}T00:00:00Z`)),
     /** An instant as a date and time in one time zone, with the zone named. */
     dateTime: (instant: string, timeZone: string) =>
       new Intl.DateTimeFormat(locale, {

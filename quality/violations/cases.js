@@ -276,15 +276,12 @@ export default [
     changes: [
       {
         file: 'quality/ac-pending.json',
-        // Drop AC-08; add a deferred, an unknown and a repeated ID.
+        // A tested, a deferred, an unknown and a repeated ID, whatever the list holds.
         edit: (source) =>
-          JSON.stringify([
-            ...JSON.parse(source).filter((id) => id !== 'AC-08'),
-            'AC-11',
-            'AC-99',
-            'AC-26',
-          ]),
+          JSON.stringify([...JSON.parse(source), 'AC-02', 'AC-11', 'AC-99', 'AC-26', 'AC-26']),
       },
+      // A criterion that no test claims and the pending list does not hold.
+      append('docs/domain/acceptance-tests.md', '', '**AC-98** (none)'),
       add(
         'apps/web/test/__violation__.test.tsx',
         "it('AC-02: claimed while pending', () => {});",
@@ -292,7 +289,7 @@ export default [
       ),
     ],
     expect: [
-      'AC-08: not tested and not pending',
+      'AC-98: not tested and not pending',
       'AC-02: tested, so remove it from the pending list',
       'AC-10: deferred, but a test claims it',
       'AC-11: deferred ID on the pending list',
@@ -553,7 +550,7 @@ import { http } from 'msw/http';`,
     command: 'pnpm test:e2e a11y',
     changes: [
       unnamedImage('LoginRoute.tsx', '<div className="mx-auto w-full max-w-form">'),
-      unnamedImage('DashboardPage.tsx', '<InventorySection view={view} config={config} />'),
+      unnamedImage('DashboardPage.tsx', '<InventorySection view={view}'),
     ],
     expect: [
       'the sign-in screen has no WCAG 2.2 A or AA violations',
@@ -591,8 +588,63 @@ import { http } from 'msw/http';`,
       ),
     ],
     expect: [
-      'J1 steps 1–4 and 8: sign in, read the dashboard, filter, reload and sign out',
+      'J1: sign in, read the dashboard, filter, log an action and sign out',
       'J3: the data-quality panel lists every code and import exception',
+      '2 failed',
+    ],
+  },
+  {
+    check: 'C-43',
+    name: 'a form that neither guards nor disables while saving',
+    command: 'pnpm test',
+    changes: [
+      replace(
+        `${WEB}/features/vehicle/useLogAction.ts`,
+        'if (client.isMutating({ mutationKey }) === 0) mutation.mutate(body);',
+        'mutation.mutate(body);',
+      ),
+      replace(`${WEB}/features/vehicle/ActionForm.tsx`, 'disabled={saving}>', '>'),
+    ],
+    expect: ['C-43: creates one event however often the button is pressed'],
+  },
+  {
+    check: 'C-44',
+    name: 'an accessibility defect on a vehicle',
+    command: 'pnpm test:e2e a11y',
+    changes: [unnamedImage('VehiclePage.tsx', '<TextLink to={dashboardAddress(state)}>')],
+    expect: [
+      'a vehicle has no WCAG 2.2 A or AA violations, also with errors and history',
+      'image-alt',
+    ],
+  },
+  {
+    check: 'C-44',
+    name: 'links that Tab cannot reach',
+    command: 'pnpm test:e2e keyboard',
+    changes: [
+      replace(`${DS}/ui/TextLink.tsx`, '<Link to={to}', '<Link tabIndex={-1} to={to}'),
+    ],
+    expect: ['Tab reaches every enabled control of a vehicle'],
+  },
+  {
+    check: 'C-45',
+    name: "another store's vehicle shown, and a form on a vehicle that is not aging",
+    command: 'pnpm test:e2e journeys',
+    changes: [
+      replace(
+        'packages/mock-api/src/routes/vehicle.ts',
+        'const vehicle = agedVehicles(context, data).find(',
+        'const vehicle = agedVehicles(context, { ...data, vehicles: () => context.loaded().vehicles }).find(',
+      ),
+      replace(
+        `${WEB}/features/vehicle/VehicleSection.tsx`,
+        '{detail.canLogAction ? (',
+        '{detail ? (',
+      ),
+    ],
+    expect: [
+      "J2: a store A manager sees a store B vehicle's address as not found",
+      'J4: a vehicle that is not aging offers no action form',
       '2 failed',
     ],
   },

@@ -186,19 +186,31 @@ describe('inventory table (against the mock)', () => {
     await openSignedIn();
     const [entry] = await tableRows();
 
-    for (const column of ['Stock number', 'VIN', 'Make', 'Model', 'Status']) {
+    expect(entry?.['Stock number']).toBe('No stock number');
+    for (const column of ['VIN', 'Make', 'Model', 'Status']) {
       expect(entry?.[column], column).toBe('—No value');
     }
     expect(entry?.['Days in stock']).toBe('—No value');
     expect(entry?.['List price']).toBe('—No value');
   });
 
-  it('offers no link or action on a row', async () => {
+  it('links each row to its vehicle and offers no action on it', async () => {
+    answer('inventory', page([vehicle({})]));
     await openSignedIn();
     const table = await screen.findByRole('region', { name: 'Inventory' });
 
-    expect(within(table).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(table).getByRole('link', { name: 'T-1' })).toHaveAttribute(
+      'href',
+      '/vehicles/70000000-0000-4000-8000-000000000001',
+    );
     expect(within(table).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('names the link of a vehicle without a stock number', async () => {
+    answer('inventory', page([vehicle({ stockNumber: null })]));
+    await openSignedIn();
+
+    expect(await screen.findByRole('link', { name: 'No stock number' })).toBeInTheDocument();
   });
 
   it('moves between pages, keeping the page in the address', async () => {

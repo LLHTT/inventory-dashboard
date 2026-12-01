@@ -1,24 +1,20 @@
-import { useNavigate } from 'react-router';
+import { useLocation } from 'react-router';
 import { SignOutButton } from '../features/auth';
 import { DqPanel } from '../features/data-quality';
 import { InventorySection, SyncStatus, useInventoryView } from '../features/inventory';
 import { useConfig } from '../shared/config';
 import { PageLayout } from '../shared/design-system/ui';
 import { region } from '../shared/query';
-import { useSession } from './session';
 import { useSignedIn } from './signedIn';
+import { useSignOutRedirect } from './useSignOutRedirect';
+import { vehicleLink } from './vehicleAddress';
 
 export function DashboardPage() {
   const { store } = useSignedIn();
   const config = region(useConfig());
   const view = useInventoryView();
-  const navigate = useNavigate();
-  const { renew } = useSession();
-
-  function signedOut() {
-    void navigate('/login', { replace: true });
-    renew();
-  }
+  const signedOut = useSignOutRedirect();
+  const { search } = useLocation();
 
   return (
     <PageLayout
@@ -30,7 +26,7 @@ export function DashboardPage() {
         </>
       }
     >
-      <InventorySection view={view} config={config} />
+      <InventorySection view={view} config={config} vehicleLink={vehicleLink(search)} />
       <DqPanel />
     </PageLayout>
   );

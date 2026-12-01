@@ -6,9 +6,10 @@ import { dirname, resolve } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import cases from '../quality/violations/cases.js';
 import { root } from './lib/files.js';
+import { selectShard } from './lib/shard.js';
 
 // C-19 to C-23 are shown once by hand (specs/001-phase-1-guardrails).
-const REQUIRED = Array.from({ length: 42 }, (_, i) => i + 1)
+const REQUIRED = Array.from({ length: 45 }, (_, i) => i + 1)
   .filter((n) => n <= 18 || n >= 24)
   .map((n) => `C-${String(n).padStart(2, '0')}`);
 
@@ -68,7 +69,9 @@ if (missing.length || unowned.length) {
   process.exit(1);
 }
 
-const browserCommands = new Set(cases.map((item) => item.command).filter(isBrowser));
+// CI runs the cases in parallel parts; without the variable, all of them run.
+const selected = selectShard(cases, process.env.VIOLATION_SHARD);
+const browserCommands = new Set(selected.map((item) => item.command).filter(isBrowser));
 for (const command of ['pnpm check', ...browserCommands]) {
   console.log(`Confirming that ${command} passes before any violation…`);
   const baseline = await run(command);
@@ -80,7 +83,7 @@ for (const command of ['pnpm check', ...browserCommands]) {
 }
 
 let failures = 0;
-for (const item of cases) {
+for (const item of selected) {
   let result;
   try {
     item.changes.forEach(apply);
@@ -101,5 +104,8 @@ for (const item of cases) {
     console.error(result.output);
   }
 }
-console.log(`${cases.length - failures} of ${cases.length} violations rejected.`);
+console.log(
+  `${selected.length - failures} of ${selected.length} violations rejected` +
+    ` (${cases.length} in all).`,
+);
 process.exitCode = failures ? 1 : 0;

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dashboardReady, openDashboard, signIn } from './support';
+import { dashboardReady, openDashboard, openVehicle, signIn, vehicleReady } from './support';
 
-const CONTROLS = 'button:enabled, input:enabled, select:enabled, textarea:enabled, [tabindex="0"]';
+const CONTROLS =
+  'a[href], button:enabled, input:enabled, select:enabled, textarea:enabled, [tabindex="0"]';
 
 /** Presses Tab through every enabled control, in order. */
 async function tabThrough(page: Page) {
@@ -58,6 +59,37 @@ test('Tab reaches every enabled control of the dashboard', async ({ page }) => {
   // From the top of the page, wherever signing in left the focus.
   await page.reload();
   await dashboardReady(page);
+
+  await tabThrough(page);
+});
+
+test('a manager opens a vehicle, logs an action and returns by keyboard', async ({ page }) => {
+  await openDashboard(page, '/?minDays=91&maxDays=91');
+  await page.getByRole('link', { name: 'N-DAY91' }).focus();
+  await page.keyboard.press('Enter');
+  await vehicleReady(page, 'N-DAY91');
+
+  await page.getByLabel('Action', { exact: true }).focus();
+  await page.keyboard.type('Under');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Called the lot');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  // The focus goes to the result instead of being dropped with the disabled button.
+  await expect(page.getByRole('group', { name: 'Save status' })).toBeFocused();
+  await expect(page.getByText('Action saved.')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Save status' })).toBeFocused();
+
+  await page.getByRole('link', { name: 'Back to dashboard' }).focus();
+  await page.keyboard.press('Enter');
+  await dashboardReady(page);
+});
+
+test('Tab reaches every enabled control of a vehicle', async ({ page }) => {
+  await openVehicle(page, 'N-DAY91', 91);
+  // From the top of the page, wherever opening the vehicle left the focus.
+  await page.reload();
+  await vehicleReady(page, 'N-DAY91');
 
   await tabThrough(page);
 });

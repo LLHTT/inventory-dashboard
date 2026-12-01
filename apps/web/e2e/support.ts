@@ -59,3 +59,32 @@ const TILES = ['Aging vehicles', 'Aging value', 'Average days in stock', '% of l
 /** The text of the four KPI tiles. */
 export const tiles = (page: Page) =>
   Promise.all(TILES.map((name) => page.getByRole('group', { name }).innerText()));
+
+/** Opens a listed vehicle from a dashboard filtered to its days in stock. */
+export async function openVehicle(page: Page, stock: string, days: number) {
+  await openDashboard(page, `/?minDays=${days}&maxDays=${days}`);
+  await page.getByRole('link', { name: stock }).click();
+  await vehicleReady(page, stock);
+}
+
+export async function vehicleReady(page: Page, stock: string) {
+  await expect(page.getByRole('heading', { level: 1, name: `Vehicle ${stock}` })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Vehicle details' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+}
+
+export async function logAction(page: Page, label: string, note = '') {
+  await page.getByLabel('Action', { exact: true }).selectOption({ label });
+  await page.getByLabel('Note (optional)').fill(note);
+  await page.getByRole('button', { name: 'Save action' }).click();
+  await expect(page.getByText('Action saved.')).toBeVisible();
+}
+
+/** One field of the vehicle details. */
+export const detail = (page: Page, field: string) =>
+  page
+    .getByRole('region', { name: 'Vehicle details' })
+    .getByRole('row')
+    .filter({ has: page.getByRole('cell', { name: field, exact: true }) })
+    .getByRole('cell')
+    .nth(1);

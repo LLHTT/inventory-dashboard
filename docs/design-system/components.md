@@ -1,6 +1,6 @@
 # Components
 
-The nine components of `apps/web/src/shared/design-system/ui`, imported from its `index.ts`.
+The ten components of `apps/web/src/shared/design-system/ui`, imported from its `index.ts`.
 
 For all of them (DS-07):
 
@@ -96,3 +96,16 @@ Rows as received; it does not sort, filter or page.
 | `emptyMessage` | Shown instead of the table when there are no rows |
 
 The column type sets the alignment (DS-08). A wide table scrolls inside a named region that the keyboard can reach. Patterns: table, aging highlight.
+
+## TextLink
+
+A link to another screen of the app, underlined.
+
+| Prop | Values |
+|---|---|
+| `to` | An address inside the app |
+| `state` | Optional; kept with the history entry |
+| `children` | Text that names the destination, required |
+
+Use it to go somewhere; use `Button` to do something. It is for light surfaces: its colour does not pass contrast on the header. Patterns: table, layout.
+

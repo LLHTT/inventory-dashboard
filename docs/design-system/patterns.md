@@ -17,6 +17,7 @@ How components combine. Business rules are only referenced here; they are define
 - Keep the order the API returns (BR-29). There are no sort controls.
 - A missing value stays missing: pass `null`.
 - The current action column shows the action's label as text, and `null` when there is none (AR-11).
+- A row that leads to another screen links from its first cell with `TextLink`, with text even when the value is missing ("No stock number").
 - Pagination is a row of `Button`s below the table: previous, the page, page count and total, and next. Past the last page, offer the first page.
 - A cell that is empty on purpose, such as the aging column of a vehicle that is not aging, passes `''`. A VIN problem is a `warning` badge beside the VIN ("Missing VIN", "Invalid VIN", "Duplicate VIN").
 
@@ -25,6 +26,17 @@ How components combine. Business rules are only referenced here; they are define
 - Lay tiles out in a grid: one column, two from `md`, four from `lg`.
 - Pass `null` when there is no value (BR-36). Show "0" only when the value is zero.
 - Use `note` for the count that qualifies a figure: aging vehicles without a price (BR-34), the data-quality count (BR-38).
+
+## Record
+
+- One record is a two-column `Table` of field and value, so a missing value shows as in any table.
+- A `TextLink` back to the list comes first and is there in every state.
+
+## Forms that write
+
+- While a request is in progress the controls and submit button are disabled, and only one request can be started.
+- A status area that is always present takes the focus on submission and announces progress and success; failure shows `StateView` `error`.
+- The entry is kept after a failure and a refresh, and cleared after success. Nothing is retried automatically.
 
 ## Filters
 

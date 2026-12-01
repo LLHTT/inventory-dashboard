@@ -7,3 +7,4 @@ export { PageLayout, type PageLayoutProps } from './PageLayout';
 export { Select, type SelectOption, type SelectProps } from './Select';
 export { StateView, type StateViewProps } from './StateView';
 export { Table, type TableColumn, type TableProps, type TableRow } from './Table';
+export { TextLink, type TextLinkProps } from './TextLink';

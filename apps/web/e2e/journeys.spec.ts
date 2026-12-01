@@ -1,10 +1,18 @@
 import { expect, test } from '@playwright/test';
-import { dashboardReady, rows, signIn, STORE, tiles } from './support';
+import {
+  dashboardReady,
+  detail,
+  logAction,
+  openVehicle,
+  rows,
+  signIn,
+  STORE,
+  tiles,
+  vehicleReady,
+} from './support';
 
 // Journeys of docs/frontend-plan.md §6, against the mock in the production build.
-test('J1 steps 1–4 and 8: sign in, read the dashboard, filter, reload and sign out', async ({
-  page,
-}) => {
+test('J1: sign in, read the dashboard, filter, log an action and sign out', async ({ page }) => {
   await test.step('1. A store A manager signs in', async () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
@@ -61,6 +69,48 @@ test('J1 steps 1–4 and 8: sign in, read the dashboard, filter, reload and sign
     await expect(page.getByLabel('Minimum days')).toHaveValue('91');
   });
 
+  const listed = await rows(page);
+  const figures = await tiles(page);
+  const history = () => rows(page, 'Action history');
+
+  await test.step("5. An aging vehicle's page shows its history", async () => {
+    await page.getByRole('link', { name: 'N-SHARED' }).click();
+    await vehicleReady(page, 'N-SHARED');
+    await expect(detail(page, 'Aging')).toHaveText('Aging');
+    expect((await history()).map((row) => row[1])).toEqual([
+      'Price Reduction Planned',
+      'Under Review',
+    ]);
+    await page.getByRole('link', { name: 'Back to dashboard' }).click();
+    await dashboardReady(page);
+  });
+
+  await test.step('6. A logged action becomes current and keeps earlier events', async () => {
+    await page.getByRole('link', { name: 'N-DAY91' }).click();
+    await vehicleReady(page, 'N-DAY91');
+    await logAction(page, 'Under Review', 'First look');
+    await expect(detail(page, 'Current action')).toHaveText('Under Review');
+    const [first] = await history();
+
+    await logAction(page, 'Price Reduction Planned');
+    await expect(detail(page, 'Current action')).toHaveText('Price Reduction Planned');
+    const events = await history();
+    expect(events).toHaveLength(2);
+    expect(events[0]?.[1]).toBe('Price Reduction Planned');
+    expect(events[1]).toEqual(first);
+  });
+
+  await test.step('7. The dashboard row shows that action', async () => {
+    await page.getByRole('link', { name: 'Back to dashboard' }).click();
+    await expect(page).toHaveURL(/\?make=Honda&minDays=91$/);
+    await dashboardReady(page);
+    const expected = listed.map((row) =>
+      row[0] === 'N-DAY91' ? [...row.slice(0, 8), 'Price Reduction Planned'] : row,
+    );
+    await expect.poll(() => rows(page)).toEqual(expected);
+    expect(await tiles(page)).toEqual(figures);
+  });
+
   await test.step('8. After sign-out the dashboard is blocked', async () => {
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.getByLabel('Sign-in name')).toBeVisible();
@@ -101,4 +151,35 @@ test('J3: the data-quality panel lists every code and import exception', async (
   ]);
   expect(exceptions.map((row) => row[1]).join()).toContain('N-BROKEN');
   expect(exceptions.map((row) => row[1]).join()).toContain('X-900');
+});
+
+test("J2: a store A manager sees a store B vehicle's address as not found", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  // The address is read as manager B, in a browser of its own.
+  const other = await browser.newContext({ baseURL });
+  const theirs = await other.newPage();
+  await theirs.goto('/');
+  await signIn(theirs, 'manager.b');
+  const link = theirs.getByRole('link', { name: 'H-001' });
+  const address = await link.getAttribute('href');
+  await other.close();
+  expect(address).toMatch(/^\/vehicles\//);
+
+  await page.goto(address ?? '');
+  await signIn(page);
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Vehicle not found' })).toBeVisible();
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await expect(page.getByText('H-001')).toHaveCount(0);
+});
+
+test('J4: a vehicle that is not aging offers no action form', async ({ page }) => {
+  await openVehicle(page, 'N-DAY90', 90);
+
+  await expect(page.getByText('Actions can be logged only on aging vehicles.')).toBeVisible();
+  await expect(page.getByLabel('Action', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save action' })).toHaveCount(0);
 });

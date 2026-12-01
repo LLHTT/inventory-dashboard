@@ -13,8 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The only required status check on main.
-  ci:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -30,7 +29,6 @@ jobs:
       - run: pnpm test:e2e
       # The browser runs in the pinned Playwright container.
       - run: pnpm test:visual
-      - run: pnpm check:violations
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -39,3 +37,45 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
+
+  # Every violation case, split so that each part stays within the time limit.
+  violations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm check:violations
+        env:
+          VIOLATION_SHARD: ${{ matrix.shard }}/2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: violation-report-${{ matrix.shard }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
+  # The only required status check on main. It passes only if every job above passed.
+  ci:
+    needs: [checks, violations]
+    # Without this, a failed job would skip this one, and a skipped check counts as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "$CHECKS" = success && test "$VIOLATIONS" = success
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          VIOLATIONS: ${{ needs.violations.result }}

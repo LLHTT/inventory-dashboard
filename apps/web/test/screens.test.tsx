@@ -2,7 +2,10 @@ import { screen, waitFor } from '@testing-library/react';
 import type { RouteObject } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { routeTable } from '../src/app/routes';
-import { open, recordRequests } from './helpers';
+import { meSchema } from '@inventory/contracts';
+import { apiGet, apiPost, setCsrfToken } from '../src/shared/api';
+import { fillSignIn, open, recordRequests, signIn } from './helpers';
+import { idOf } from './vehicleHelpers';
 
 /** The only screens that open without a session. Neither shows store data. */
 const PUBLIC = ['/login', '/design-system'];
@@ -30,8 +33,34 @@ describe('screen isolation (against the mock)', () => {
     expect(paths(nested)).toEqual(['/vehicles', '/vehicles/:id']);
   });
 
-  it('has the dashboard among the screens it opens', () => {
-    expect(guarded).toContain('/');
+  it('has the dashboard and the vehicle among the screens it opens', () => {
+    expect(guarded).toEqual(expect.arrayContaining(['/', '/vehicles/:id']));
+  });
+
+  it('AC-23: shows manager B nothing of a store A vehicle (simulated)', async () => {
+    await signIn('manager.a');
+    const id = await idOf('N-DAY91');
+    await signIn('manager.b');
+    open(`/vehicles/${id}`);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Vehicle not found' }),
+    ).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent('N-DAY91');
+    expect(document.body).not.toHaveTextContent('Northside');
+  });
+
+  it('AC-22: returns to the vehicle after sign-in (simulated)', async () => {
+    await signIn('manager.a');
+    const id = await idOf('N-DAY91');
+    await apiGet('/auth/me', meSchema).then(({ csrfToken }) => setCsrfToken(csrfToken));
+    await apiPost('/auth/logout', null);
+    open(`/vehicles/${id}`);
+    await fillSignIn('manager.a');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Vehicle N-DAY91' }),
+    ).toBeInTheDocument();
   });
 
   it.each(guarded)('AC-22: sends %s to sign-in without a session (simulated)', async (path) => {

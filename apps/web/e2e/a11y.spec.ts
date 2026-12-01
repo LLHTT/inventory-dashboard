@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openDashboard, signIn } from './support';
+import { logAction, openDashboard, openVehicle, signIn, vehicleReady } from './support';
 
 async function violations(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -43,6 +43,49 @@ test('the not-found screen has no WCAG 2.2 A or AA violations', async ({ page })
   await signIn(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
 
+  expect(await violations(page)).toEqual([]);
+});
+
+test('a vehicle has no WCAG 2.2 A or AA violations, also with errors and history', async ({
+  page,
+}) => {
+  await openVehicle(page, 'N-DAY91', 91);
+  expect(await violations(page)).toEqual([]);
+
+  await page.getByLabel('Note (optional)').fill('x'.repeat(1001));
+  await page.getByRole('button', { name: 'Save action' }).click();
+  await expect(page.getByText('Choose an action.')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await logAction(page, 'Under Review', 'Line one\nLine two');
+  expect(await violations(page)).toEqual([]);
+
+  await page.evaluate(() => window.inventoryMock?.fail('INTERNAL', 'logAction'));
+  await page.getByLabel('Action', { exact: true }).selectOption({ label: 'No Action' });
+  await page.getByRole('button', { name: 'Save action' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
+test('a sold, a failed and an unknown vehicle have no violations', async ({ page }) => {
+  await openDashboard(page);
+  const sold = await page.evaluate(async () => {
+    const list = (await (await fetch('/api/data-quality')).json()) as {
+      vehicles: { id: string; stockNumber: string | null }[];
+    };
+    return list.vehicles.find((vehicle) => vehicle.stockNumber === 'N-SOLD')?.id ?? '';
+  });
+  await page.goto(`/vehicles/${sold}`);
+  await vehicleReady(page, 'N-SOLD');
+  expect(await violations(page)).toEqual([]);
+
+  await page.evaluate(() => window.inventoryMock?.fail('INTERNAL', 'vehicle'));
+  await page.reload();
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await page.goto('/vehicles/nothing');
+  await expect(page.getByRole('heading', { level: 1, name: 'Vehicle not found' })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
 
