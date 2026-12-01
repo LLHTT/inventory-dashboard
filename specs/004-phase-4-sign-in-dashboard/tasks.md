@@ -33,7 +33,7 @@ description: "Tasks for Phase 4: sign-in and dashboard"
 - [ ] T009 [US1] Create `src/app/nextAddress.ts`, `RequireAuth.tsx`, `LoginRoute.tsx`, `NotFoundPage.tsx`, `routes.tsx` (public and guarded screens, data-model.md "Session") and a first `DashboardPage.tsx` with the header store name and sign-out
 - [ ] T010 [US1] Rewrite `src/app/App.tsx` and `providers.tsx` for the router; delete `src/features/health/`
 - [ ] T011 [US1] Move the health tests: error envelope, no envelope, broken contract and network failure into `test/client.test.ts`, with new POST, token and listener cases; delete `test/health.test.tsx`; export the mock controls from `test/setup.ts` and add helpers in `test/helpers.tsx`
-- [ ] T012 [US1] Write `test/access.test.tsx`: spec US1 scenarios 1–9, the AC-22 cases labelled simulated, and the token absent from storage, cookies and address
+- [ ] T012 [US1] Write `test/access.test.tsx`: spec US1 scenarios 1–9, the not-found view, the AC-22 cases labelled simulated, and the token absent from storage, cookies and address
 - [ ] T013 [US1] Write `test/screens.test.tsx` (C-39): every screen outside `/login` and `/design-system` redirects without a session, and manager B never sees store A data after A signs out (FR-026)
 
 ## Phase 4: User Story 2 - Aging stock first (P2)
@@ -53,7 +53,7 @@ description: "Tasks for Phase 4: sign-in and dashboard"
 
 **Independent Test**: Filter, reload, go back, reset.
 
-- [ ] T018 [US3] Extend `src/features/inventory/useInventorySearch.ts` with make, model, minDays and maxDays (data-model.md "Dashboard view.minDays", "Dashboard view.maxDays", "Dashboard view.make"; research R-07) and add `useFacets.ts`
+- [ ] T018 [US3] Extend `src/features/inventory/useInventorySearch.ts` with make, model, minDays and maxDays (data-model.md "Dashboard view.minDays", "Dashboard view.maxDays", "Dashboard view.make", "Dashboard view.model"; research R-07) and add `useFacets.ts`
 - [ ] T019 [US3] Create `src/features/inventory/FilterBar.tsx` and `KpiBar.tsx`; handle invalid entries in the tiles and table; compose in `src/app/DashboardPage.tsx`
 - [ ] T020 [US3] Write `test/filters.test.tsx` for AC-18, AC-19, AC-20 and spec US3 scenarios 4–7 with the address edge cases; remove AC-18, 19 and 20 from `quality/ac-pending.json`
 
@@ -80,7 +80,7 @@ description: "Tasks for Phase 4: sign-in and dashboard"
 - [ ] T025 In `e2e/visual/visual.spec.ts` replace the placeholder with the signed-in dashboard; delete the placeholder images and create the dashboard images with `pnpm test:visual:update`; confirm the gallery images are unchanged
 - [ ] T026 In `quality/violations/cases.js` retarget C-10, C-11 and C-32 and add C-39 to C-42 (contracts/ui.md "Checks"); extend `REQUIRED` in `scripts/violations.js` to 42
 - [ ] T027 [P] Update `docs/system-design.md` §6, `docs/frontend-plan.md`, `docs/design-system/patterns.md`, `CLAUDE.md` and `packages/mock-api/README.md` where this phase makes them wrong (FR-029)
-- [ ] T028 Run `quickstart.md`: `pnpm check`, `pnpm test:e2e`, `pnpm test:visual`, `pnpm check:violations`
+- [ ] T028 Run `quickstart.md`: `pnpm check`, `pnpm test:e2e`, `pnpm test:visual`, `pnpm check:violations`; confirm the CI job stays under its 10-minute limit (SC-006)
 
 ## Dependencies & Execution Order
 
