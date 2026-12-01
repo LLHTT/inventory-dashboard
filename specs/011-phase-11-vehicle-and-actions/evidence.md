@@ -64,3 +64,15 @@ The backend criterion, isolation and idempotency tests were written before the c
 ## Approved images
 
 None changed.
+
+## CI
+
+Run [46675472534](https://github.com/LLHTT/inventory-dashboard/actions/runs/46675472534) passed on the final code, after one rerun: the first `checks` job failed while the runner installed browser packages, before any test ran (the same happened in Phase 10). These results come from CI only (Ubuntu runner).
+
+| Job | Time | Budget |
+|---|---|---|
+| `checks` | 146 s | 480 s |
+| `api` | 92 s | 480 s |
+| `violations (1)` | 270 s | 480 s |
+| `violations (2)` | 294 s | 480 s |
+| `violations (3)` | 369 s | 480 s |
