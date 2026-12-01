@@ -1,3 +1,4 @@
+import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 
 /** How long the database may take before it counts as down. */
@@ -13,6 +14,7 @@ export function createDatabase(url: string, onIdleError: (error: Error) => void)
   pool.on('error', (error) => onIdleError(new Error(error.message)));
 
   return {
+    db: drizzle(pool),
     /** Fails if the database is down, or has not answered in time. */
     async ping(): Promise<void> {
       let timer: NodeJS.Timeout | undefined;

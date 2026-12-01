@@ -6,11 +6,13 @@ const valid = {
   APP_ENV: 'development',
   PORT: '3000',
   LOG_LEVEL: 'info',
+  SESSION_SECRET: 'secret-value-of-at-least-32-characters',
+  COOKIE_SECURE: 'false',
 };
 
 describe('settings', () => {
   it('reads the settings of the API', () => {
-    expect(loadSettings(valid)).toEqual({ ...valid, PORT: 3000 });
+    expect(loadSettings(valid)).toEqual({ ...valid, PORT: 3000, COOKIE_SECURE: false });
   });
 
   it.each(Object.keys(valid))('names a missing %s, with no default', (name) => {
@@ -26,6 +28,9 @@ describe('settings', () => {
     ['PORT', '70000'],
     ['PORT', '3000x'],
     ['LOG_LEVEL', 'loud'],
+    ['SESSION_SECRET', 'secret-value-too-short'],
+    ['COOKIE_SECURE', ''],
+    ['COOKIE_SECURE', 'yes'],
   ])('names an invalid %s "%s"', (name, value) => {
     expect(() => loadSettings({ ...valid, [name]: value })).toThrow(`${name}:`);
   });

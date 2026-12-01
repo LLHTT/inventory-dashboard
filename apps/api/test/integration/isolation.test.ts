@@ -1,0 +1,136 @@
+// AC-22 and store isolation (constitution V), for every protected route.
+import { errorEnvelopeSchema } from '@inventory/contracts';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { isolationCases, type IsolationCase } from './isolationCases';
+import { A, B, other, startApi, type TestApi } from './support/api';
+import { openTestDatabase, type TestDatabase } from './support/database';
+import { seedHarness } from './support/seed';
+
+let db: TestDatabase;
+let api: TestApi;
+
+beforeAll(async () => {
+  db = await openTestDatabase();
+});
+beforeEach(async () => {
+  await db.empty();
+  const seed = seedHarness(db.url);
+  await seed.load();
+  await seed.close();
+  api = await startApi(db);
+});
+afterEach(() => api.close());
+afterAll(() => db.close());
+
+const TABLES = ['store', '"user"', 'vehicle', 'action_event', 'activity_event', 'session'];
+const everything = () =>
+  Promise.all(
+    TABLES.map(
+      async (table) => (await db.pool.query(`select * from ${table} order by 1`)).rows,
+    ),
+  );
+
+const send = (
+  { method, url }: IsolationCase,
+  session: { cookie?: string; token?: string } = {},
+) =>
+  api.app.inject({
+    method,
+    url,
+    cookies: session.cookie ? { sid: session.cookie } : undefined,
+    headers: session.token ? { 'x-csrf-token': session.token } : {},
+  });
+
+const refusal = (response: { statusCode: number; json: () => unknown }) => {
+  const { error } = errorEnvelopeSchema.strict().parse(response.json());
+  return [response.statusCode, error.code];
+};
+
+describe.each(isolationCases)('$route', (request) => {
+  it('AC-22: returns no data and writes nothing without a session', async () => {
+    const before = await everything();
+
+    const response = await send(request);
+
+    expect(refusal(response)).toEqual([401, 'UNAUTHENTICATED']);
+    expect(await everything()).toEqual(before);
+  });
+
+  it('AC-22: returns no data and writes nothing after sign-out', async () => {
+    const session = await api.signIn(A);
+    await send(isolationCases[0]!, session);
+    const before = await everything();
+
+    const response = await send(request, session);
+
+    expect(refusal(response)).toEqual([401, 'UNAUTHENTICATED']);
+    expect(await everything()).toEqual(before);
+  });
+
+  it.each([A, B] as const)('shows %s nothing of the other store', async (manager) => {
+    const foreign = await api.signIn(other(manager));
+    const own = await api.signIn(manager);
+
+    const response = await send(request, own);
+
+    expect(response.statusCode).toBe(request.status);
+    for (const marker of [
+      foreign.store.id,
+      foreign.store.name,
+      foreign.user.id,
+      foreign.user.displayName,
+      foreign.user.loginIdentifier,
+    ]) {
+      expect(response.body).not.toContain(marker);
+    }
+  });
+});
+
+describe('the anti-forgery token', () => {
+  const logout = isolationCases[0]!;
+  const signedIn = async (cookie: string) =>
+    (await api.app.inject({ url: '/api/auth/me', cookies: { sid: cookie } })).statusCode;
+
+  it.each([
+    ['without a token', () => undefined],
+    ['with a made-up token', () => 'made-up'],
+    ['with the token of another session', (foreign: string) => foreign],
+  ])('refuses a write %s and changes nothing', async (_, token) => {
+    const foreign = await api.signIn(B);
+    const own = await api.signIn(A);
+
+    const response = await send(logout, { cookie: own.cookie, token: token(foreign.token) });
+
+    expect(refusal(response)).toEqual([403, 'CSRF']);
+    expect(await signedIn(own.cookie)).toBe(200);
+  });
+
+  const unreadable = (cookie?: string) =>
+    api.app.inject({
+      method: 'POST',
+      url: logout.url,
+      payload: '{',
+      headers: { 'content-type': 'application/json' },
+      cookies: cookie ? { sid: cookie } : undefined,
+    });
+
+  it('is checked after the session and before the input', async () => {
+    const { cookie } = await api.signIn(A);
+
+    expect(refusal(await unreadable())).toEqual([401, 'UNAUTHENTICATED']);
+    expect(refusal(await unreadable(cookie))).toEqual([403, 'CSRF']);
+  });
+
+  it('is not taken from the body', async () => {
+    const own = await api.signIn(A);
+
+    const response = await api.app.inject({
+      method: 'POST',
+      url: logout.url,
+      payload: { _csrf: own.token },
+      cookies: { sid: own.cookie },
+    });
+
+    expect(refusal(response)).toEqual([403, 'CSRF']);
+  });
+});

@@ -11,6 +11,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "@fastify/csrf-protection": "8.0.2",
+    "@fastify/rate-limit": "11.3.0",
+    "@fastify/session": "11.2.1",
     "@inventory/contracts": "workspace:*",
     "@inventory/domain": "workspace:*",
     "drizzle-orm": "0.45.4",

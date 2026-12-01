@@ -13,6 +13,8 @@ const apiSchema = databaseSchema.extend({
     .transform(Number)
     .pipe(z.number().min(1).max(65535)),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
+  SESSION_SECRET: z.string().min(32),
+  COOKIE_SECURE: z.enum(['true', 'false']).transform((value) => value === 'true'),
 });
 
 type Environment = Record<string, string | undefined>;
@@ -26,4 +28,5 @@ function load<T>(schema: z.ZodType<T>, env: Environment): T {
 }
 
 export const loadDatabaseSettings = (env: Environment) => load(databaseSchema, env);
+export type Settings = z.infer<typeof apiSchema>;
 export const loadSettings = (env: Environment) => load(apiSchema, env);

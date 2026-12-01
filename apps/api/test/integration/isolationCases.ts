@@ -1,0 +1,17 @@
+// One request for every route that needs a session. A new protected route joins this list;
+// the route-table check names a route that is missing.
+import type { RouteId } from '@inventory/contracts';
+
+export interface IsolationCase {
+  route: RouteId;
+  method: 'GET' | 'POST';
+  url: string;
+  /** The answer to a signed-in manager. */
+  status: number;
+}
+
+export const isolationCases: IsolationCase[] = [
+  { route: 'logout', method: 'POST', url: '/api/auth/logout', status: 204 },
+  { route: 'me', method: 'GET', url: '/api/auth/me', status: 200 },
+  { route: 'config', method: 'GET', url: '/api/config', status: 200 },
+];
