@@ -1,13 +1,15 @@
 ---
 name: run-phase
 description: Take one delivery phase from Spec Kit specify to a reviewed pull request, with one approval stop.
-argument-hint: "Phase number, plus optional guidance (e.g. 4)"
+argument-hint: "Phase number, plus optional guidance (e.g. 7)"
 disable-model-invocation: true
 ---
 
 # Run a delivery phase
 
-Input: `$ARGUMENTS` (a phase number in `docs/frontend-plan.md` §8, then optional guidance). If there is no number, ask for it and stop.
+Input: `$ARGUMENTS` (a phase number, then optional guidance). If there is no number, ask for it and stop.
+
+"The plan" is `docs/frontend-plan.md` for phases 1–6 and `docs/backend-plan.md` for phases 7–12. Phases are listed in its §8.
 
 Running this skill asks for the commits below on the phase branch. The push and pull request are authorised by the approval at the gate. Never merge.
 
@@ -35,7 +37,7 @@ Before step 1, find what already exists for this phase (branch, `specs/NNN-*`, c
 
 ### 2. Specify
 
-Invoke `speckit-specify` with the phase's row of §8, the sections of `docs/frontend-plan.md` that apply, and the user's guidance. Name the spec directory `NNN-phase-N-<short-name>`.
+Invoke `speckit-specify` with the phase's row of §8, the sections of the plan that apply (for the backend, those and the documents its "Input for each phase" table names), and the user's guidance. Name the spec directory `NNN-phase-N-<short-name>`.
 
 Do not wait on clarifications. For each, write the recommended answer into the spec as an assumption and list it for the gate. A missing business rule is not an assumption: add it to `docs/domain/open-questions.md` and ask it at the gate.
 
@@ -67,8 +69,8 @@ Ask: "Approve to implement, push and open the pull request?" Then end the turn. 
 
 ### 7. Verify and review
 
-1. Run `pnpm check`, `pnpm test:e2e` and `pnpm test:visual`. Also run `pnpm check:violations` if the branch changes a check, a script or a configuration file (including `quality/`, `package.json` and CI); otherwise CI runs it. The last two need Docker (`colima start`). A command that cannot run is reported as not run.
-2. Check each "Done when" condition of the phase in §8, and that its IDs are gone from `quality/ac-pending.json`.
+1. Run `pnpm check`, `pnpm test:e2e` and `pnpm test:visual`, and `pnpm test:api` once it exists. Also run `pnpm check:violations` if the branch changes a check, a script or a configuration file (including `quality/`, `package.json` and CI); otherwise CI runs it. `test:visual`, `test:api` and `check:violations` need Docker (`colima start`). A command that cannot run is reported as not run.
+2. Check each "Done when" condition of the phase in §8, and that its IDs are gone from `quality/ac-pending.json` or, for the backend, `quality/ac-pending-api.json`.
 3. Invoke `code-review` with `high` on the branch diff against `main`.
 4. Fix correctness, security and rule violations. Record any finding you leave, with the reason.
 5. After fixes, run `pnpm check` and the browser tests the fixes can affect (`pnpm test:e2e`, `pnpm test:visual`), plus `pnpm check:violations` under the condition in item 1. CI runs the full set.

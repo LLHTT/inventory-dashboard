@@ -166,7 +166,7 @@ apps/web             calls /api through shared/api only
 - `mock-api` exposes only two entry points: `mock-api/browser` and `mock-api/node`.
 - The only app file that imports the mock is `apps/web/src/app/startMocks.ts`, which `main.tsx` calls before rendering. It loads `mock-api/browser` with a dynamic `import()` when `VITE_API_MODE=mock`; this delivery sets it, including in the production build.
 - Web test setup imports `mock-api/node`. No other file in `web` imports the mock.
-- To connect a real API, turn the setting off, then remove `startMocks.ts`, its call, the test setup import and the package. Feature code does not change.
+- Connecting a real API turns the setting off outside the frontend tests, which keep the mock ([ADR-0013](adr/0013-mock-for-frontend-tests.md), [backend plan](backend-plan.md)). Feature code does not change.
 - Only the mock imports `domain`; the UI never computes aging or KPIs.
 - The future API reuses the package and keeps the module ownership of ADR-0007: store date is shared, current action belongs to `actions`, and aging, KPIs and row classification belong to `inventory`. `domain` is split into matching folders, and each backend module imports only the shared folder and its own.
 - The mock covers all routes and error codes, sessions, CSRF, cross-store 404, filtering, pagination and an append-only log persisted in browser storage.

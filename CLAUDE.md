@@ -2,7 +2,7 @@
 
 A store manager sees aging vehicle inventory and logs actions on it (MVP).
 
-This delivery builds the frontend. A mock API stands in for the backend.
+The frontend is delivered. This delivery builds the backend (phases 7–12); until Phase 12 the app runs on a mock API.
 
 @.specify/memory/constitution.md
 
@@ -11,7 +11,8 @@ This delivery builds the frontend. A mock API stands in for the backend.
 | Need | File |
 |---|---|
 | Architecture, API, folder structure | `docs/system-design.md` |
-| Delivery scope, phases, test layers | `docs/frontend-plan.md` |
+| Delivery scope, phases, test layers | `docs/backend-plan.md` |
+| Frontend structure and tests | `docs/frontend-plan.md` |
 | Design system | `docs/design-system/` |
 | Why a decision was made | `docs/adr/` |
 | Business rules, terms, entities | `docs/domain/business-rules.md`, `glossary.md`, `data-model.md` |
@@ -30,7 +31,7 @@ This delivery builds the frontend. A mock API stands in for the backend.
 - Business rules and store isolation are test-first. UI and framework setup are tested after.
 - Every test that covers a criterion starts with its ID: `it('AC-19: …')`.
 - Add every new protected route to the isolation tests.
-- Label criteria verified against the mock as simulated. AC-10, 11, 12 and 33 are deferred.
+- Label criteria verified against the mock as simulated. AC-10, 11, 12 and 33 are untested until Phase 8.
 
 ## Commands
 

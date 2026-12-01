@@ -4,21 +4,13 @@ All principles are NON-NEGOTIABLE and apply to the MVP. Details live in `docs/do
 
 ## Delivery Scope
 
-This delivery MUST implement the frontend only, with a mock API standing in for the backend. The mock MUST implement the shared contracts and MUST NOT be presented as a guarantee of security or data integrity. Details live in `docs/frontend-plan.md`.
+This delivery MUST build the backend and connect the delivered web app to it. Details live in `docs/backend-plan.md`.
 
-While the backend is deferred, principles apply as follows. All of them apply in full to any backend that is built.
+- Sign-in uses seeded demo accounts; real authentication is out of scope (ADR-0012). Principles V and XI apply in full.
+- All principles apply to a backend part from the phase that builds it. Until the web app is connected, it runs on the mock.
+- The mock MUST implement the shared contracts and MUST NOT be presented as a guarantee of security or data integrity. Once the web app is connected, the mock MUST serve frontend tests only and MUST NOT be part of a production build (ADR-0013).
 
-| Principle | Applies in this delivery | Deferred with the backend |
-|---|---|---|
-| VII | Every criterion except those VII names as untested | Tests for AC-10, 11, 12 and 33 |
-| IX | TypeScript, the React single-page app and Zod contracts in `packages/contracts`; the mock replaces the API and database | Fastify, PostgreSQL and Drizzle |
-| X | Business rules are pure functions with no I/O in `packages/domain`; the TypeScript aging definition is the only one. Before the API is built, either it or the SQL projection (ADR-0004) MUST be retired | Layer import rules and ports |
-| XI | The mock takes the store ID from the session, never from the caller, and returns 404 for another store's record | Store-scoped repositories and queries; the unscoped lookups |
-| XIII | `packages/domain` is split into a shared folder and module folders; `inventory` and `actions` import only the shared folder and their own | Backend module entries, import directions and table ownership |
-
-*Rationale:* the delivery is a frontend, and a mock must not be mistaken for a verified backend.
-
-*Principles I–VI, VIII, XII and XIV are not limited by this section.*
+*Rationale:* a part is trusted only when it is built and tested, and a mock must not be mistaken for a verified backend.
 
 ## Core Principles
 
@@ -29,7 +21,7 @@ Days in stock and aging MUST derive from the stored `in_stock_since` supplied by
 ### II. Append-only action log
 Action events MUST NOT be updated or deleted. A correction is a new event. Current state is derived from history. The only exceptions are:
 - the development-only database reset (BR-22), which MUST be blocked outside the development environment;
-- while the backend is deferred (see Delivery Scope), a demo control that resets all of the mock's synthetic data in browser storage. It MUST NOT edit or delete individual events, and MUST NOT exist when a real API is connected.
+- a demo control in the mock that resets all of its synthetic data in browser storage. It MUST NOT edit or delete individual events, and MUST NOT exist in a build connected to a real API.
 
 *Rationale:* managers need to see what was tried and when.
 
@@ -52,9 +44,8 @@ The aging threshold and the action list MUST come from configuration, never from
 ### VII. Every business rule has a test
 Each [MVP] rule MUST be covered by at least one automated test that references its acceptance criterion ID.
 
-While the backend is deferred (see Delivery Scope):
-- AC-10, AC-11, AC-12 and AC-33 are untested, and so are rules covered only by them. They MUST be reported as deferred and MUST NOT be faked.
-- A criterion verified against the mock in place of the backend MUST be labelled as simulated.
+- AC-10, AC-11, AC-12 and AC-33, and rules covered only by them, MUST be reported as untested until a test against the backend covers them. They MUST NOT be faked.
+- A test that verifies a criterion against the mock in place of the backend MUST be labelled as simulated. Only a test against the backend verifies it for the backend.
 
 *Rationale:* an unverified rule is an assumption.
 
@@ -71,11 +62,11 @@ The system MUST be a TypeScript modular monolith: a React single-page app and a 
 *Rationale:* no [MVP] requirement needs more infrastructure.
 
 ### X. Dependencies point inward
-`domain` MUST be pure functions with no I/O. `domain` and `application` MUST NOT import from `infrastructure`, `http` or `cli`; `application` reaches them through ports. Each business rule has one definition, including aging (ADR-0004) and store-timezone conversion.
+`domain` MUST be pure functions with no I/O. `domain` and `application` MUST NOT import from `infrastructure`, `http` or `cli`; `application` reaches them through ports. Each business rule has one definition, including aging (ADR-0011) and store-timezone conversion.
 *Rationale:* rules stay testable and cannot drift between copies.
 
 ### XI. One store-scoped data layer
-Routes and use cases MUST reach store data only through store-scoped repositories and queries. The store ID comes from the session, never from the caller. Another store's record returns 404. The only unscoped lookups are login and the cross-store audit probe, which returns no data to the caller.
+Routes and use cases MUST reach store data only through store-scoped repositories and queries. The store ID comes from the session, never from the caller. Another store's record returns 404. The only unscoped lookups are login and the cross-store audit probe, which returns no data to the caller. The command-line `seed` tool, which no request can reach, writes all stores.
 *Rationale:* isolation enforced in one place cannot be forgotten per route.
 
 ### XII. Independent frontend features
@@ -103,7 +94,9 @@ UI MUST follow `docs/design-system/`. Checks MUST NOT be disabled to pass.
 - An amendment needs a stated reason, project owner approval and a version change.
 - Every spec and plan MUST check compliance with these principles.
 
-**Version**: 1.4.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-30
+**Version**: 1.5.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-01
+
+*1.5.0:* moved delivery from the frontend to the backend, so the designed backend can be built; kept sign-in to demo accounts with V and XI in full (ADR-0012); limited the mock to frontend tests once connected (ADR-0013); restated the mock exceptions of II and VII; X names the aging definition kept (ADR-0011); XI exempts the command-line seed tool, which must write all stores. Approved by the project owner.
 
 *1.4.0:* limited delivery to the frontend with a mock API, stated how VII, IX, X, XI and XIII apply, and added principle XIV, so the delivery can comply and UI work follows one design system; added the mock data reset exception to II, so synthetic data can be restored in the mock; added public feature entries, feature-owned query keys and callbacks through `app/` to XII, so features have no hidden coupling. Approved by the project owner.
 

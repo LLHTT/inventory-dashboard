@@ -1,6 +1,6 @@
 # ADR-0005: Seed loading and development reset
 
-**Status:** Accepted, 2026-11-28
+**Status:** Accepted, 2026-11-28. The baseline is computed by the domain functions, not `agingProjection` (ADR-0011).
 
 **Context**
 - BR-15–22 require:

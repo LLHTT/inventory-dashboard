@@ -1,6 +1,6 @@
 # System Design: Intelligent Inventory Dashboard (MVP)
 
-Status: approved. Source of truth: `.specify/memory/constitution.md` and `docs/domain/*` (frozen 2026-11-27). This document designs [MVP] items only. Decisions are recorded in [`docs/adr/`](adr/). The current delivery builds part of this design (§1.1).
+Status: approved. Source of truth: `.specify/memory/constitution.md` and `docs/domain/*` (frozen 2026-11-27). This document designs [MVP] items only. Decisions are recorded in [`docs/adr/`](adr/). The frontend delivery built part of this design; the current delivery builds the rest (§1.1).
 
 ## 1. Context and scope
 
@@ -20,22 +20,22 @@ Assumed volume: several thousand vehicles per store (OQ-25).
 
 ### 1.1 Delivery scope
 
-The current delivery implements the frontend and mocks the rest ([plan](frontend-plan.md), [ADR-0009](adr/0009-mock-api.md)).
+The frontend delivery built the web app and mocked the rest ([plan](frontend-plan.md), [ADR-0009](adr/0009-mock-api.md)). The current delivery builds the backend in phases 7–12 ([plan](backend-plan.md)). The table gives the state today.
 
 | Part | State | Note |
 |---|---|---|
 | React app and design system | Built | §6 |
 | Contracts (`packages/contracts`) | Built | Shared with the mock |
-| Business rules (`packages/domain`) | Built | Run only inside the mock |
+| Business rules (`packages/domain`) | Built | Run only inside the mock until the API uses them |
 | Tests and CI for the built parts | Built | |
 | HTTP API (§4) | Mocked | MSW handlers |
 | Sessions, CSRF, rate limit, store isolation (§5) | Mocked | Simulated; no security guarantee. The mock holds the session itself; no cookie is set ([ADR-0009](adr/0009-mock-api.md)) |
 | Action log and activity events | Mocked | Browser storage; no integrity guarantee |
 | Seed data | Mocked | Synthetic rows inside the mock |
-| Fastify modules, PostgreSQL, Drizzle | Designed only | §4 |
-| Seed loader and development reset CLI | Designed only | AC-10–12 and AC-33 deferred |
-| Docker Compose run | Designed only | |
-| Server observability (§9) | Designed only | |
+| Fastify modules, PostgreSQL, Drizzle | Designed only | §4; phases 7–11 |
+| Seed loader and development reset CLI | Designed only | Phase 8; AC-10–12 and AC-33 untested until then |
+| Docker Compose run | Designed only | Phases 7 and 12 |
+| Server observability (§9) | Designed only | Phases 9–11 |
 
 ## 2. Architecture
 
@@ -59,7 +59,7 @@ Details and rejected alternatives: [ADR-0001](adr/0001-stack.md).
 | Backend | Node 22 + Fastify + TS, Zod validation (`fastify-type-provider-zod`) |
 | Contracts | `packages/contracts`: Zod schemas and inferred types shared by web and api |
 | Database / data access | PostgreSQL 16 + Drizzle ORM (SQL-like, typed, migrations) |
-| Auth (decides OQ-20) | Username + password (`@node-rs/argon2`), server-side session in Postgres via `@fastify/session`, `@fastify/cookie`, `@fastify/csrf-protection`, `@fastify/rate-limit`. [ADR-0002](adr/0002-auth-session.md) |
+| Auth (decides OQ-20) | Seeded demo accounts with passwords hashed by `scrypt` (`node:crypto`), server-side session in Postgres via `@fastify/session`, `@fastify/cookie`, `@fastify/csrf-protection`, `@fastify/rate-limit`. [ADR-0002](adr/0002-auth-session.md), [ADR-0012](adr/0012-demo-sign-in.md) |
 | Testing | Vitest, React Testing Library + MSW, Playwright with axe. Backend: Vitest API integration against the compose Postgres `inventory_test` DB, truncated between tests |
 | Local run | `docker compose up`: `db`, `api` (migrate → seed-if-empty → serve), `web` (nginx serving the built SPA and proxying `/api`, so everything is same-origin) |
 
@@ -182,7 +182,7 @@ sequenceDiagram
   SPA->>API: POST /api/auth/login {loginIdentifier, password}
   Note over API: rate-limit 5/15min per IP+identifier
   API->>DB: select user by login_identifier
-  API->>API: argon2.verify(credential, password)
+  API->>API: PasswordHasher.verify(credential, password)
   alt invalid
     API-->>SPA: 401 {error.code: INVALID_CREDENTIALS} (log auth.login_failed)
   else valid
@@ -205,17 +205,20 @@ sequenceDiagram
   participant API
   participant Auth as auth preHandler
   participant Q as InventoryQuery (store-scoped)
+  participant R as domain (pure)
   participant DB
   SPA->>API: GET /api/inventory?make=&model=&minDays=&maxDays=&page=
   API->>Auth: load session → RequestContext {userId, storeId, storeTz}
   Auth-->>API: 401 if no valid session (AC-22)
   API->>API: today = storeToday(storeTz, clock.now()) (pure domain)
   API->>Q: list(filters, page, today, threshold)
-  Q->>DB: WITH aged AS (agingProjection WHERE store_id=$ctx AND status IN (in_stock,in_transit) AND filters) → page rows + KPI aggregates + total
-  DB-->>Q: rows, aggregates
-  Q-->>API: page, total, raw aggregates, lastSyncedAt
+  Q->>DB: SELECT vehicles WHERE store_id=$ctx AND status IN (in_stock,in_transit)
+  DB-->>Q: rows
+  Q-->>API: rows, lastSyncedAt
+  API->>R: age, filter, order, aggregate (today, threshold, filters)
+  R-->>API: page, total, aggregates
   API->>API: CurrentActions port (implemented by actions) → current action of each vehicle on the page (AR-11, ADR-0010)
-  API->>API: deriveKpis(aggregates) (pure: %, avg, null when denominator 0)
+  API->>R: deriveKpis(aggregates) (%, avg, null when denominator 0)
   API->>DB: ActivityLog.record(dashboard_view) (MR-01)
   API-->>SPA: {items, page, pageSize, total, kpis, lastSyncedAt, synthetic}
 ```
@@ -262,7 +265,7 @@ flowchart TB
   subgraph MOD[modules]
     AUTH[auth]
     ACT[actions]
-    INV[inventory<br/>agingProjection]
+    INV[inventory<br/>queries + domain rules]
     SEED[seed]
   end
   SH[shared<br/>config, clock, store date, RequestContext,<br/>store scoping, ActivityLog, db schema]
@@ -295,7 +298,7 @@ flowchart TB
   - `actions`: `currentAction(events, inStockSince, tz)` (AR-04) and `isPreviousStay` (AR-05).
   - `inventory`: aging (BR-04–08), `deriveKpis(aggregates)` (BR-33–36, BR-38), and seed classification `mapStatus`, `parseDate`, `parsePrice`, `vinFlag`, `dqCodes` (BR-01–03, BR-13–14, BR-23–27).
 - **application/**: use cases with real rules (`Login`, `LogAction`, `LoadSeed`, `ResetDatabase`) and their ports (`Clock`, `PasswordHasher`, `ActivityLog`, `AppConfig`, scoped repositories).
-- **infrastructure/**: port adapters, store-scoped repositories and queries ([ADR-0003](adr/0003-data-access-isolation.md)), and `agingProjection` in `inventory` ([ADR-0004](adr/0004-aging-computation.md)). In this delivery the TypeScript aging in `domain` is the only definition; before the API is built, either it or `agingProjection` is retired.
+- **infrastructure/**: port adapters, store-scoped repositories and queries ([ADR-0003](adr/0003-data-access-isolation.md)). Queries compute nothing about days: aging, filters, order and KPIs are defined only in `domain` ([ADR-0011](adr/0011-aging-in-domain.md)).
 - **http/**: each module's routes. Plugins (auth, CSRF, errors, logging) and manual DI (`composition-root.ts`, no container) sit in `app/`.
 - **Events:** there is no event bus. Use cases call the `ActivityLog` port directly. [ADR-0006](adr/0006-no-event-bus.md) covers the decision and when to change it.
 
@@ -315,9 +318,9 @@ flowchart TB
 
 Error format, used everywhere: `{ "error": { "code": "NOT_FOUND", "message": "...", "requestId": "..." , "details"?: [...] } }`. Codes: `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, `CSRF` 403, `NOT_FOUND` 404, `VEHICLE_NOT_AGING` 409, `VALIDATION`/`INVALID_ACTION_CODE` 422, `RATE_LIMITED` 429, `INTERNAL` 500. Responses never include stack traces.
 
-**Backend work recorded, not built: idempotency of `POST /vehicles/:id/actions`**
+**Idempotency of `POST /vehicles/:id/actions` (not built; Phase 11)**
 
-This delivery has none. The form allows one request at a time, but a manager who tries again after a lost answer can create a second event; the screen asks them to check the history first. When the backend is built:
+There is none yet. The form allows one request at a time, but a manager who tries again after a lost answer can create a second event; the screen asks them to check the history first. The backend adds it ([plan](backend-plan.md) §5):
 
 | Request | Result |
 |---|---|
@@ -345,15 +348,9 @@ Full detail is in [ADR-0003](adr/0003-data-access-isolation.md).
 | Same VIN in both stores: no `duplicate` flag, no reference to the other store | AC-17, AC-09 |
 | Route table has no PUT/PATCH/DELETE; direct SQL `UPDATE action_event` raises | AC-30 |
 
-### 5.1 Sign-in in the backend: owner decision and open question
+### 5.1 Sign-in in the backend
 
-On 2026-12-01 the project owner decided that sign-in stays mocked when the backend is built too: real authentication is not designed then. This differs from the sign-in described in §2, §3.4, this section and [ADR-0002](adr/0002-auth-session.md), which are unchanged until the question below is settled.
-
-| Question | State |
-|---|---|
-| With sign-in mocked, does the server still enforce sessions and store isolation? | **Unresolved** |
-
-[Constitution](../.specify/memory/constitution.md) V requires every request to be authenticated and limited to the user's own store, and XI that the store comes from the session; both apply in full to any backend. Dropping or relaxing either needs an approved constitution amendment before backend specs are written.
+On 2026-12-01 the project owner decided that sign-in stays mocked in the backend, and that the server still enforces sessions and store isolation. Only identity is mocked: the accounts are seeded demo accounts with a published password. Sessions, CSRF, the sign-in limit and isolation are as designed in §3.4, this section and ADR-0002 ([ADR-0012](adr/0012-demo-sign-in.md)).
 
 ## 6. Frontend
 
@@ -385,7 +382,7 @@ flowchart TB
   end
   URL[URL search params<br/>filters, page]
   C[[packages/contracts<br/>Zod schemas and types]]
-  API[API: MSW mock now,<br/>Fastify later]
+  API[API: Fastify<br/>MSW mock in frontend tests,<br/>and until Phase 12]
 
   APPL -->|composes through index.ts| FEAT
   FEAT --> DS
@@ -482,13 +479,13 @@ docker-compose.yml, docker/db-init.sql (creates inventory + inventory_test)
 
 **Configuration (constitution VI)**
 - **Policy** lives in `config/app.config.json` and is Zod-validated at startup (fail fast). It holds `aging_threshold_days`, `actions[] {code,label,definition,active}`, `source_status_mapping`, `source_date_formats`, `currency`, `display_format`.
-- **Environment variables (web):** `VITE_API_MODE` (`mock` in this delivery).
+- **Environment variables (web):** `VITE_API_MODE` (`mock` until Phase 12, then only in the `mock` mode of the frontend tests).
 - **Environment variables (api):** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `SESSION_SECRET`, `COOKIE_SECURE`, `LOG_LEVEL`, `PORT`.
 - Logic and UI contain no threshold or action literals. The UI reads them from `GET /config`.
 
 **Developer commands**
 
-This delivery:
+Today:
 
 | Command | What it does |
 |---|---|
@@ -502,7 +499,7 @@ This delivery:
 | `pnpm test:visual:update` | Rewrites the approved images (needs Docker) |
 | `pnpm check:violations` | Proves that each check rejects a violation (needs Docker) |
 
-With the backend:
+With the backend (also `pnpm test:api`, [plan](backend-plan.md) §6):
 
 | Command | What it does |
 |---|---|
@@ -513,13 +510,13 @@ With the backend:
 **Testing strategy (constitution VII): selective TDD**
 - Business rules and isolation are written **test-first**: the AC becomes a failing test, then the code makes it pass. UI and framework/setup code are tested **after** they are built.
 - Every test name starts with its AC ID (`it('AC-19: …')`).
-- A CI script greps the test names to check that AC-01…AC-36 are all present, except those deferred (AC-10, 11, 12, 33).
-- The table below describes the full system. Test layers for this delivery are in the [plan](frontend-plan.md) §6.
+- A CI script greps the test names to check that AC-01…AC-36 are all present. AC-10, 11, 12 and 33 are deferred until Phase 8; backend coverage is tracked separately from Phase 7.
+- The table below describes the full system. Test layers are in the [frontend plan](frontend-plan.md) §6 and the [backend plan](backend-plan.md) §6.
 
 | Area | Approach | Tooling | ACs |
 |---|---|---|---|
 | Domain pure functions (`storeToday`, `currentAction`, `deriveKpis`, seed classification) | Strict TDD | Vitest | AC-03, 08, 13, 15, 19, 20 |
-| `agingProjection` + inventory query | Test-first integration | Vitest + `app.inject` + `inventory_test`, `TRUNCATE` in `beforeEach`, serial | AC-01–07, 16, 18, 19 |
+| Inventory query and routes | Test-first integration | Vitest + `app.inject` + `inventory_test`, `TRUNCATE` in `beforeEach`, serial | AC-01–07, 16, 18, 19 |
 | Isolation + append-only | Harness written together with the first protected route; every new route is added to it | same | AC-09, 17, 22, 23, 30 |
 | Seed loader / reset | Test-first | Vitest calling the CLI use cases | AC-10–14, 33 |
 | `LogAction` + vehicle history | Test-first | API integration | AC-24–29, 31, 32, 34 |
@@ -538,8 +535,8 @@ Not test-first: Fastify/Drizzle wiring, Docker, styling. These have no rules to 
 | Transfers (BR-L03) | The action is already only a proposal (AR-06). A new `transfer` module and events; `in_stock_since` stays source-driven (BR-09). | M |
 | Sold-vehicle history UI (BR-L14) | Data is retained. Add a scoped `status='sold'` query and route; `/vehicles/:id` already renders history. | S (0.5–1 d) |
 | Price history (BR-L07) | A new insert-only `price_event` table using the same repository and trigger pattern. `action_event` is unchanged. | S–M |
-| Analytics (MR-04–08) | Read-only queries over `action_event` snapshots, `activity_event` and `baseline_snapshot`, reusing `agingProjection`. New `analytics` feature on both sides. | M |
-| Aging buckets / per-store threshold (BR-L01–02) | `agingProjection(today, policy)` computes a bucket; the threshold comes from a policy lookup instead of one value. | S |
+| Analytics (MR-04–08) | Read-only queries over `action_event` snapshots, `activity_event` and `baseline_snapshot`, reusing the domain aging functions. New `analytics` feature on both sides. | M |
+| Aging buckets / per-store threshold (BR-L01–02) | `ageVehicle` computes a bucket; the threshold comes from a policy lookup instead of one value. | S |
 | Split into services | Module public entries and table ownership; required changes are listed in [ADR-0007](adr/0007-backend-modules.md) | L |
 | Domain events | `ActivityLog` port → dispatcher once a second independent consumer exists ([ADR-0006](adr/0006-no-event-bus.md)) | S |
 | Metrics, tracing, dashboards, alerting | Metrics: `onRequest`/`onResponse` hooks (prom-client `/metrics`). Tracing: OpenTelemetry Node SDK + `@fastify/otel` registered before the app, which propagates the existing request id. Dashboards/alerting: on top of JSON logs and metrics in the hosting platform. | S each |
@@ -568,11 +565,12 @@ Not test-first: Fastify/Drizzle wiring, Docker, styling. These have no rules to 
 |---|---|
 | A new route forgets scoping | Routes only receive scoped repos; the route-table and isolation-matrix tests fail for any unlisted route |
 | Timezone or date-boundary bugs | One `toStoreDate` function; AC-03 tests a fixed instant across two timezones |
-| OFFSET pagination drifts if data changes | Data is static in the MVP (seed only) |
+| Page-number pagination drifts if data changes | Data is static in the MVP (seed only) |
+| Each list request reads the whole lot | Accepted at the assumed volume; revisit trigger in ADR-0011 |
 
 **At scale:**
 - Postgres Row-Level Security as a second isolation layer.
-- Keyset pagination.
+- Filtering, ordering and keyset pagination in the database, replacing ADR-0011.
 - A materialized daily aging snapshot instead of per-request projection.
 - Read replicas for analytics.
 - A job runner for DMS sync.
