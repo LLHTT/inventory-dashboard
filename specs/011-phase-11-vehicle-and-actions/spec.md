@@ -48,7 +48,7 @@ A manager whose answer was lost saves again and gets one event.
 ## Success Criteria *(mandatory)*
 
 - **SC-001**: All backend criteria pass.
-- **SC-002**: Retried saves create no second event.
+- **SC-002**: Saving the same draft again after a failure creates no second event. A save made after leaving the vehicle is a new submission.
 
 ## Assumptions
 

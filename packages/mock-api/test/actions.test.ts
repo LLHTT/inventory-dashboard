@@ -59,6 +59,21 @@ describe('logging actions (simulated by the mock)', () => {
       expect(stored()).toHaveLength(1);
     });
 
+    it('reads the vehicle ID in either letter case', async () => {
+      const token = await signIn();
+      await keyed(token, 'N-DAY91', body);
+
+      const response = await mock.call('logAction', {
+        params: { id: idOf('N-DAY91').toUpperCase() },
+        body,
+        token,
+        key: 'submission-0001',
+      });
+
+      expect(response.status).toBe(201);
+      expect(stored()).toHaveLength(1);
+    });
+
     it('answers it also when the vehicle no longer ages', async () => {
       const token = await signIn();
       const first = await keyed(token, 'N-DAY91', body);
@@ -89,7 +104,7 @@ describe('logging actions (simulated by the mock)', () => {
       expect(stored()).toHaveLength(1);
     });
 
-    it('answers NOT_FOUND for a used key on a vehicle that the store does not hold', async () => {
+    it('AC-23: (simulated) answers NOT_FOUND for a used key on a vehicle that the store does not hold', async () => {
       const token = await signIn();
       await keyed(token, 'N-DAY91', body);
 

@@ -1,5 +1,4 @@
-// One key for each submission, kept while the same content is retried, so that a retry
-// after a lost answer creates no second event.
+// The idempotency key of a submission. `useLogAction` decides how long one is kept.
 
 export interface Submission {
   content: string;

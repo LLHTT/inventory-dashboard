@@ -617,8 +617,8 @@ import { http } from 'msw/http';`,
     changes: [
       replace(
         `${WEB}/features/vehicle/useLogAction.ts`,
-        'if (client.isMutating({ mutationKey }) === 0) mutation.mutate(body);',
-        'mutation.mutate(body);',
+        'if (client.isMutating({ mutationKey }) > 0) return;',
+        '',
       ),
       replace(`${WEB}/features/vehicle/ActionForm.tsx`, 'disabled={saving}>', '>'),
     ],

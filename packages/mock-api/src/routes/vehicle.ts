@@ -28,7 +28,9 @@ type StoreData = ReturnType<typeof storeData>;
 
 /** Any vehicle of the store, whatever its status; another store's is not found. */
 function findVehicle(context: MockContext, data: StoreData, id: string | undefined) {
-  const vehicle = agedVehicles(context, data).find((entry) => entry.id === id);
+  // An ID is the same in either letter case, as it is to the database.
+  const wanted = id?.toLowerCase();
+  const vehicle = agedVehicles(context, data).find((entry) => entry.id === wanted);
   if (!vehicle) throw new MockError('NOT_FOUND');
   return vehicle;
 }
@@ -101,7 +103,7 @@ export const logAction: Resolver = async (context, input) => {
           .find((entry) => entry.userId === session.userId && entry.idempotencyKey === key);
   if (earlier) {
     const same =
-      earlier.vehicleId === input.params.id &&
+      earlier.vehicleId === input.params.id?.toLowerCase() &&
       earlier.actionCode === content.actionCode &&
       earlier.note === content.note;
     if (!same) {

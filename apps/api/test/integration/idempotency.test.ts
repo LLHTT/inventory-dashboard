@@ -98,7 +98,7 @@ describe('the idempotency key', () => {
     expect(await storedEvents(db)).toHaveLength(1);
   });
 
-  it('answers NOT_FOUND, and logs it, for a used key on another store’s vehicle', async () => {
+  it('AC-23: answers NOT_FOUND, and logs it, for a used key on another store’s vehicle', async () => {
     await loadFixture(db, {
       north: [{ stock: 'OLD', since: 100 }],
       harbor: [{ stock: 'H', since: 100 }],
