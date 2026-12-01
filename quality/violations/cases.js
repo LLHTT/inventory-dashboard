@@ -666,6 +666,19 @@ import { http } from 'msw/http';`,
     ],
   },
   {
+    check: 'C-46',
+    name: 'a failing database test',
+    command: 'pnpm test:api',
+    changes: [
+      add(
+        'apps/api/test/integration/__violation__.test.ts',
+        "import { expect, it } from 'vitest';",
+        "it('fails', () => expect(1).toBe(2));",
+      ),
+    ],
+    expect: ['apps/api/test/integration/__violation__.test.ts', '1 failed'],
+  },
+  {
     check: 'C-47',
     name: 'a deep import into a backend module',
     command: 'pnpm arch',
