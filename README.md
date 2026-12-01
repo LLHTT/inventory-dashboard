@@ -44,9 +44,9 @@ The password is not a secret and protects nothing.
 
 ## What to expect
 
-- **Logged actions stay in your browser.** A refresh, including the automatic one, shows only changes made in the same browser. Another browser or computer does not see them. They are also tied to the address, including the port: if the app opens on another port, you are signed out there and the earlier actions are not shown.
+- **Logged actions stay in your browser.** A refresh, including the automatic one, shows only changes made in the same browser. Another browser or computer does not see them. Each address, including the port, keeps its own sign-in and actions, so those made on one port do not appear on another.
 - **The business date is fixed.** Logged actions are dated from 27 November 2026, 1:00 PM EST, which Harbor Auto shows as 10:00 AM PST. Each later action is dated just after the latest one, not at your clock's time. Days in stock do not advance.
-- **Sessions follow real time.** A session ends after 8 hours without a request. A visible, signed-in screen refreshes itself every minute, so leaving it open does not sign you out. Each sign-in name allows 5 attempts in 15 minutes.
+- **Sessions follow real time.** A session ends after 8 hours without a request. While a signed-in screen is visible and the computer is awake, it refreshes itself every minute and so stays signed in. Each sign-in name allows 5 attempts in 15 minutes.
 - **To start again**, run `inventoryMock.reset()` in the browser's developer tools console. It removes the mock data this browser holds for the current address, signs you out and reloads. [More demo controls](packages/mock-api/README.md#demo-controls) force delays and errors.
 
 ## Checks
