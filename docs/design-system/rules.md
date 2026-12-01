@@ -4,7 +4,7 @@ All rules are mandatory. Checks MUST NOT be disabled to pass (constitution XIV).
 
 **Check** names the automated check that enforces each rule, with its violation ID in [`quality/violations/cases.js`](../../quality/violations/cases.js). **Review** is the part no check covers.
 
-Paths are under `apps/web/src/`. Components live in `shared/design-system/ui`: Button, Badge, Card, Input, Select, Table, KpiTile, StateView, PageLayout.
+Paths are under `apps/web/src/`. Components live in `shared/design-system/ui`: Button, Badge, Card, Input, Select, Table, KpiTile, StateView, PageLayout, TextLink.
 
 | ID | Rule | Check | Review |
 |---|---|---|---|

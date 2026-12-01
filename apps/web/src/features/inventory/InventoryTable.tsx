@@ -1,6 +1,13 @@
-import type { Config, InventoryPage, Vehicle } from '@inventory/contracts';
-import { Badge, Button, Table, type TableColumn } from '../../shared/design-system/ui';
+import type { Config, InventoryPage } from '@inventory/contracts';
+import {
+  Badge,
+  Button,
+  Table,
+  TextLink,
+  type TableColumn,
+} from '../../shared/design-system/ui';
 import { formatters } from '../../shared/format';
+import { STATUS_LABEL, vinValue } from '../../shared/vehicle';
 import type { InventorySearch } from './useInventorySearch';
 
 const COLUMNS: TableColumn[] = [
@@ -15,24 +22,8 @@ const COLUMNS: TableColumn[] = [
   { key: 'action', header: 'Current action', type: 'text' },
 ];
 
-const STATUS = { in_stock: 'In stock', in_transit: 'In transit', sold: 'Sold' } as const;
-const VIN_MARK = {
-  valid: null,
-  missing: 'Missing VIN',
-  invalid: 'Invalid VIN',
-  duplicate: 'Duplicate VIN',
-} as const;
-
-function vinCell({ vin, vinFlag }: Vehicle) {
-  const mark = VIN_MARK[vinFlag];
-  if (mark === null) return vin;
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {vin !== null && <span>{vin}</span>}
-      <Badge tone="warning">{mark}</Badge>
-    </div>
-  );
-}
+/** Where a vehicle's screen is. The app decides it; this feature only links there. */
+export type VehicleLink = (id: string) => { to: string; state?: unknown };
 
 function emptyMessage(search: InventorySearch, total: number) {
   if (total > 0) return 'This page has no vehicles.';
@@ -46,11 +37,13 @@ export function InventoryTable({
   config,
   search,
   onPage,
+  vehicleLink,
 }: {
   inventory: InventoryPage;
   config: Config;
   search: InventorySearch;
   onPage: (page: number) => void;
+  vehicleLink: VehicleLink;
 }) {
   const format = formatters(config);
   const { items, page, pageSize, total } = inventory;
@@ -66,11 +59,15 @@ export function InventoryTable({
         rows={items.map((vehicle) => ({
           id: vehicle.id,
           cells: {
-            stockNumber: vehicle.stockNumber,
-            vin: vinCell(vehicle),
+            stockNumber: (
+              <TextLink {...vehicleLink(vehicle.id)}>
+                {vehicle.stockNumber ?? 'No stock number'}
+              </TextLink>
+            ),
+            vin: vinValue(vehicle),
             make: vehicle.make,
             model: vehicle.model,
-            status: vehicle.status && STATUS[vehicle.status],
+            status: vehicle.status && STATUS_LABEL[vehicle.status],
             days: format.number(vehicle.daysInStock),
             price: format.money(vehicle.listPrice),
             // Empty, not missing: a vehicle that is not aging has no mark.

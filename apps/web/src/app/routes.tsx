@@ -4,6 +4,7 @@ import { Gallery } from './gallery/Gallery';
 import { LoginRoute } from './LoginRoute';
 import { NotFoundPage } from './NotFoundPage';
 import { RequireAuth } from './RequireAuth';
+import { VehiclePage } from './VehiclePage';
 
 /**
  * Every screen. A screen that shows store data goes under RequireAuth; a test opens each
@@ -16,6 +17,7 @@ export const routeTable: RouteObject[] = [
     element: <RequireAuth />,
     children: [
       { path: '/', element: <DashboardPage /> },
+      { path: '/vehicles/:id', element: <VehiclePage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

@@ -8,6 +8,7 @@ import {
   Select,
   StateView,
   Table,
+  TextLink,
   type InputProps,
   type SelectProps,
   type TableColumn,
@@ -155,6 +156,11 @@ export function ComponentExamples() {
           <StateView state="empty" message="No examples match." />
           <StateView state="error" message="The example is not available." />
           <ExampleRetry />
+        </div>
+      </Example>
+      <Example name="TextLink">
+        <div className={row}>
+          <TextLink to="/design-system">Example link</TextLink>
         </div>
       </Example>
       <Example name="Table">

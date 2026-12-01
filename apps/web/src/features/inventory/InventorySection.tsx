@@ -3,14 +3,22 @@ import { useRef, useState } from 'react';
 import { StateView } from '../../shared/design-system/ui';
 import { both, region, type Region } from '../../shared/query';
 import { FilterBar } from './FilterBar';
-import { InventoryTable } from './InventoryTable';
+import { InventoryTable, type VehicleLink } from './InventoryTable';
 import { KpiBar } from './KpiBar';
 import type { InventoryView } from './useInventory';
 
 const FIX = 'Correct the days filter to see';
 
 /** Filters, figures and table of one view: they change together (BR-32). */
-export function InventorySection({ view, config }: { view: InventoryView; config: Region<Config> }) {
+export function InventorySection({
+  view,
+  config,
+  vehicleLink,
+}: {
+  view: InventoryView;
+  config: Region<Config>;
+  vehicleLink: VehicleLink;
+}) {
   const { search, query } = view;
   const data = both(region(query), config);
   const results = useRef<HTMLDivElement>(null);
@@ -66,6 +74,7 @@ export function InventorySection({ view, config }: { view: InventoryView; config
             config={data.data[1]}
             search={search}
             onPage={showPage}
+            vehicleLink={vehicleLink}
           />
         )}
       </div>
