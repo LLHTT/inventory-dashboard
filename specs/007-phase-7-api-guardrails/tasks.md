@@ -53,7 +53,7 @@
 - [X] T022 Add case C-46, let `scripts/violations.js` and `scripts/lib/commands.js` accept `pnpm test:api` with its own first run, and require cases up to C-55 (FR-017)
 - [X] T023 In `.github/workflows/ci.yml` add the `api` job, start the database in the violation jobs, and make `ci` require `api` (FR-013, FR-018)
 - [X] T024 [P] Add the Compose, database, migration and backend test configuration to `.github/CODEOWNERS` (FR-019)
-- [ ] T025 [P] Update `README.md`, `CLAUDE.md`, `docs/system-design.md` (§1.1, §7 commands and settings) and `docs/backend-plan.md` where inaccurate (FR-020)
+- [X] T025 [P] Update `README.md`, `CLAUDE.md`, `docs/system-design.md` (§1.1, §7 commands and settings) and `docs/backend-plan.md` where inaccurate (FR-020)
 - [ ] T026 Run [quickstart.md](quickstart.md) steps 1–9; run `pnpm check`, `pnpm test:e2e`, `pnpm test:visual`, `pnpm test:api`, `pnpm check:violations` (SC-003 to SC-006, FR-021). After the push, record the final CI job times, each under 8 minutes (SC-001, SC-002, FR-005)
 
 ## Dependencies

@@ -2,7 +2,7 @@
 
 A store manager sees aging vehicle inventory and logs actions on it (MVP).
 
-This delivery is the **frontend only**. A mock API stands in for the backend; the backend is designed but not built.
+The frontend is delivered and runs on a mock API. The backend is being built ([backend plan](docs/backend-plan.md)): so far it holds one health route, and **the app does not use it yet**.
 
 ## Mocked data
 
@@ -49,6 +49,17 @@ The password is not a secret and protects nothing.
 - **Sessions follow real time.** A session ends after 8 hours without a request. While a signed-in screen is visible and the computer is awake, it refreshes itself every minute and so stays signed in. Each sign-in name allows 5 attempts in 15 minutes.
 - **To start again**, run `inventoryMock.reset()` in the browser's developer tools console. It removes the mock data this browser holds for the current address, signs you out and reloads. [More demo controls](packages/mock-api/README.md#demo-controls) force delays and errors.
 
+## Backend (in progress)
+
+Needs Docker with the Compose plugin (`docker compose`). After `pnpm install`:
+
+```sh
+docker compose up -d --wait db
+pnpm test:api
+```
+
+To start the API, copy `.env.example` to `.env`, run `pnpm --filter api start` and open <http://127.0.0.1:3000/api/health>. If port 5432 is taken, set `DB_PORT` in `.env` and use the same port in `DATABASE_URL`.
+
 ## Checks
 
 Before `pnpm test:e2e` or `pnpm check:violations`, download the test browser once: `pnpm exec playwright install chromium` (on Linux, add `--with-deps`).
@@ -58,7 +69,8 @@ Before `pnpm test:e2e` or `pnpm check:violations`, download the test browser onc
 | `pnpm check` | Types, lint, architecture rules, unit to integration tests, acceptance coverage | No |
 | `pnpm test:e2e` | Browser, accessibility and keyboard tests on the production build; uses port 4173 | No |
 | `pnpm test:visual` | Screens against the approved images; uses port 4174 | Yes |
-| `pnpm check:violations` | Proof that each check rejects a violation; takes about 10 minutes, uses ports 4173 and 4174, and edits files while it runs, then restores them | Yes |
+| `pnpm test:api` | Backend tests against the database, which must be running | Yes |
+| `pnpm check:violations` | Proof that each check rejects a violation; takes about 5 minutes, needs the database running, uses ports 4173 and 4174, and edits files while it runs, then restores them | Yes |
 
 Docker can be Docker Desktop or Colima (`colima start`).
 
@@ -72,7 +84,7 @@ AC-10, AC-11, AC-12 and AC-33 are **deferred with the backend and not tested**.
 
 | Topic | Document |
 |---|---|
-| Backend scope, phases, test layers (planned) | [Backend plan](docs/backend-plan.md) |
+| Backend scope, phases, test layers | [Backend plan](docs/backend-plan.md) |
 | Frontend scope, phases, test layers | [Frontend plan](docs/frontend-plan.md) |
 | Architecture, API, folder structure (whole system) | [System design](docs/system-design.md) |
 | Decisions | [Architecture decision records](docs/adr/) |
