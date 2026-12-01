@@ -16,6 +16,9 @@ export async function migrateDatabase(
   connectTimeoutMs = CONNECT_TIMEOUT_MS,
 ): Promise<void> {
   const pool = new pg.Pool({ connectionString: url, connectionTimeoutMillis: connectTimeoutMs });
+  // A dropped idle connection fails the next query, which reports it. Unheard, the
+  // event would stop the process and print the driver's whole client.
+  pool.on('error', () => {});
   try {
     await migrate(drizzle(pool), { migrationsFolder });
   } finally {

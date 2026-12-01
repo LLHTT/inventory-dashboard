@@ -27,11 +27,29 @@ describe('acceptance coverage', () => {
     expect(testedIds(source).sort()).toEqual(['AC-01', 'AC-02', 'AC-03']);
   });
 
-  it('does not count a test that is commented out', () => {
-    const source = ["// it('AC-01: off', fn)", "  //   test('AC-02: off', fn)"].join('\n');
-
+  it.each([
+    "// it('AC-01: off', fn)",
+    "/*\nit('AC-01: off', fn);\n*/",
+    "foo(); /* test('AC-01: off', fn) */",
+    "it.each(rows)('plain %s', fn);\n// it.each(rows)('AC-01: off', fn);",
+    "it.each(rows)('plain %s', fn);\n// foo()('AC-01: off', fn);",
+  ])('does not count a commented-out test: %j', (source) => {
     expect(testedIds(source)).toEqual([]);
-    expect(testedIds("  it('AC-01: indented', fn)")).toEqual(['AC-01']);
+  });
+
+  it.each([
+    "describe('x', () => it('AC-01: inside', fn));",
+    "setUp(); test('AC-01: after another call', fn);",
+    "const url = 'http://localhost'; it('AC-01: after slashes in a string', fn);",
+    "const glob = 'a/*'; it('AC-01: after a comment mark in a string', fn); // */",
+  ])('counts a live test anywhere in a line: %j', (source) => {
+    expect(testedIds(source)).toEqual(['AC-01']);
+  });
+
+  it('reads a test beside JSX', () => {
+    const source = "it('AC-01: renders', () => render(<p>// not a comment</p>));";
+
+    expect(testedIds(source, 'a.test.tsx')).toEqual(['AC-01']);
   });
 
   it('accepts criteria that are tested, pending or deferred', () => {

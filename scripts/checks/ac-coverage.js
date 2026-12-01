@@ -2,6 +2,7 @@
 // The backend is tracked apart: only a test under apps/api counts for it.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import ts from 'typescript';
 import { isMain, report, root, sourceFiles } from '../lib/files.js';
 
 export const DEFERRED = ['AC-10', 'AC-11', 'AC-12', 'AC-33'];
@@ -81,14 +82,13 @@ const BACKEND_RUN = /^apps\/api\/(?:src|test)\/.+\.test\.ts$/;
 const NAMED_AS_TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const TEST_FILE = /^(?:apps|packages)\/.+\.(?:test|spec)\.tsx?$/;
 // A test name that starts with an ID: it('AC-01: …') or it.each(rows)('AC-01: …').
-// The call starts its line, so that a commented-out test does not count.
 // The first group is the quote, the second the whole name, the third the ID.
 const NAME = String.raw`(['"\x60])((AC-\d{2})\b(?:(?!\1)[\s\S])*)`;
 const TITLES = [
-  new RegExp(String.raw`^[ \t]*(?:it|test)(?:\.\w+)*\s*\(\s*` + NAME, 'gm'),
+  new RegExp(String.raw`\b(?:it|test)(?:\.\w+)*\s*\(\s*` + NAME, 'g'),
   new RegExp(
-    String.raw`^[ \t]*(?:it|test)(?:\.\w+)*\.(?:each|for)\s*\([\s\S]*?\)\s*\(\s*` + NAME,
-    'gm',
+    String.raw`\b(?:it|test)(?:\.\w+)*\.(?:each|for)\s*\([\s\S]*?\)\s*\(\s*` + NAME,
+    'g',
   ),
 ];
 
@@ -96,13 +96,28 @@ export function knownIds(acceptanceTests) {
   return [...acceptanceTests.matchAll(/^\*\*(AC-\d{2})\*\*/gm)].map((match) => match[1]);
 }
 
-function testNames(source) {
+/** The compiler drops every comment and keeps every string, which a pattern cannot. */
+function withoutComments(source, file) {
+  return ts.transpileModule(source, {
+    fileName: file,
+    compilerOptions: {
+      removeComments: true,
+      target: ts.ScriptTarget.ESNext,
+      module: ts.ModuleKind.ESNext,
+      jsx: ts.JsxEmit.Preserve,
+    },
+  }).outputText;
+}
+
+function testNames(source, file) {
+  const code = withoutComments(source, file);
   return TITLES.flatMap((pattern) =>
-    [...source.matchAll(pattern)].map(([, , name, id]) => ({ name, id })),
+    [...code.matchAll(pattern)].map(([, , name, id]) => ({ name, id })),
   );
 }
 
-export const testedIds = (source) => testNames(source).map((test) => test.id);
+export const testedIds = (source, file = 'a.test.ts') =>
+  testNames(source, file).map((test) => test.id);
 
 /**
  * C-36: a criterion verified against the mock is labelled as simulated.
@@ -110,11 +125,11 @@ export const testedIds = (source) => testNames(source).map((test) => test.id);
  */
 export function findUnlabelled(file, source) {
   if (BACKEND_FILE.test(file)) {
-    return testNames(source)
+    return testNames(source, file)
       .filter(({ name }) => name.includes('(simulated)'))
       .map(({ id }) => `C-55: ${id} in ${file}: a backend test must not say (simulated)`);
   }
-  return testNames(source)
+  return testNames(source, file)
     .filter(({ id, name }) => SIMULATED.includes(id) && !name.includes('(simulated)'))
     .map(({ id }) => `C-36: ${id} in ${file}: the test name must say (simulated)`);
 }
@@ -182,11 +197,11 @@ if (isMain(import.meta.url)) {
   const pending = JSON.parse(read('quality/ac-pending.json'));
   const all = sourceFiles();
   const files = all.filter((file) => TEST_FILE.test(file));
-  const tested = files.flatMap((file) => testedIds(read(file)));
+  const tested = files.flatMap((file) => testedIds(read(file), file));
   const backendPending = JSON.parse(read('quality/ac-pending-api.json'));
   const backendTested = files
     .filter((file) => BACKEND_RUN.test(file))
-    .flatMap((file) => testedIds(read(file)));
+    .flatMap((file) => testedIds(read(file), file));
 
   const errors = known.length
     ? [
