@@ -58,7 +58,7 @@ docker compose up -d --wait db
 pnpm test:api
 ```
 
-To start the API, copy `.env.example` to `.env`, run `pnpm --filter api start` and open <http://127.0.0.1:3000/api/health>. If port 5432 is taken, set `DB_PORT` in `.env` and use the same port in `DATABASE_URL`.
+To start the API, copy `.env.example` to `.env` (it holds the development settings, among them the session secret), run `pnpm --filter api start` and open <http://127.0.0.1:3000/api/health>. If port 5432 is taken, set `DB_PORT` in `.env` and use the same port in `DATABASE_URL`.
 
 To load the synthetic data into the database:
 

@@ -1,6 +1,6 @@
 # Backend Delivery Plan
 
-Status: **approved**, 2026-12-01 (owner decisions in §1 and §2). Phases 7 and 8 built.
+Status: **approved**, 2026-12-01 (owner decisions in §1 and §2). Phases 7 to 9 built.
 
 The delivery builds the backend of [`system-design.md`](system-design.md) and connects the delivered web app to it. This plan holds the order of work and what the design leaves open. Where the design or an ADR already covers something, this plan links to it.
 
@@ -43,7 +43,7 @@ The layout, module rules and API are in `system-design.md` §4 and §7. Addition
 |---|---|
 | Domain entry points | `@inventory/domain` exposes `shared`, `inventory` and `actions` separately, so a check can hold each module to the shared folder and its own |
 | Running TypeScript | The API and CLI run through `tsx`; workspace packages ship source |
-| Dependencies | Fastify and the plugins of ADR-0002, `fastify-type-provider-zod`, Drizzle ORM and Kit, `pg`, `tsx`. Versions are pinned and approved at each phase gate |
+| Dependencies | Fastify and the plugins of ADR-0002, Drizzle ORM and Kit, `pg`, `tsx`. Versions are pinned and approved at each phase gate |
 | Configuration | The API reads and validates `config/app.config.json` at start and fails fast |
 | Secrets | None committed. `.env.example` lists the variables of `system-design.md` §7 with development values |
 | Dates and money | `date` columns are read as `YYYY-MM-DD` text, never as JavaScript dates, which shift with the process time zone. `numeric` values are converted to numbers in the repository |

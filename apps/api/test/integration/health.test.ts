@@ -1,11 +1,11 @@
 import { healthStatusSchema } from '@inventory/contracts';
 import { afterAll, describe, expect, it } from 'vitest';
-import { buildServer } from '../../src/app/server';
+import { fakeServer } from '../support/server';
 import { createDatabase } from '../../src/shared/db/client';
 import { testDatabaseUrl } from './testDatabase';
 
 const database = createDatabase(testDatabaseUrl(), () => {});
-const app = buildServer({ ping: database.ping, logger: false });
+const app = await fakeServer({ ping: database.ping });
 
 afterAll(async () => {
   await app.close();

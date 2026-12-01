@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { buildServer } from '../../src/app/server';
+import { fakeServer } from '../support/server';
 import { openTestDatabase, type TestDatabase } from './support/database';
 import { insert } from './support/records';
 import { seedHarness } from './support/seed';
@@ -88,7 +88,7 @@ describe('the development reset', () => {
   });
 
   it('AC-12: no application interface can trigger it', async () => {
-    const app = buildServer({ ping: () => Promise.resolve(), logger: false });
+    const app = await fakeServer();
     await app.ready();
 
     expect(app.printRoutes({ commonPrefix: false })).not.toMatch(/reset|seed/i);

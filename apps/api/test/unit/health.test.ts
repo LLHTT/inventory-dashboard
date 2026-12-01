@@ -1,8 +1,8 @@
 import { errorEnvelopeSchema } from '@inventory/contracts';
 import { createServer, type AddressInfo, type Server, type Socket } from 'node:net';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { buildServer } from '../../src/app/server';
 import { createDatabase } from '../../src/shared/db/client';
+import { fakeServer } from '../support/server';
 
 const listen = (server: Server) =>
   new Promise<number>((done) =>
@@ -38,7 +38,7 @@ describe('health without a database', () => {
     async (_, port) => {
       const url = `postgres://inventory:secret-value@127.0.0.1:${await port()}/inventory`;
       const database = createDatabase(url, () => {});
-      const app = buildServer({ ping: database.ping, logger: false });
+      const app = await fakeServer({ ping: database.ping });
       onTestFinished(async () => {
         await app.close();
         await database.close();

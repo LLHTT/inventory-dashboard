@@ -842,5 +842,23 @@ import { http } from 'msw/http';`,
       'C-55: apps/api/test/unit/__violation__.spec.ts: no test run includes it',
     ],
   },
+  {
+    check: 'C-56',
+    name: 'a route outside the registry, open without being allowed and without isolation',
+    command: 'pnpm test apps/api/test/unit/routeTable.test.ts',
+    changes: [
+      replace(
+        `${API}/app/server.ts`,
+        'registerHealth(app, ping);',
+        `registerHealth(app, ping);
+  app.get('/api/__violation__', { config: { public: true } }, () => 'open');
+  app.get('/api/__violation__/closed', () => 'closed');`,
+      ),
+    ],
+    expect: [
+      'C-56: GET /api/__violation__ is not in the route registry',
+      'C-56: GET /api/__violation__ is open without a session',
+      'C-56: no isolation case for the route GET /api/__violation__/closed',
+    ],
+  },
 ];
-

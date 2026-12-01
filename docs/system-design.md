@@ -28,17 +28,18 @@ The frontend delivery built the web app and mocked the rest ([plan](frontend-pla
 | Contracts (`packages/contracts`) | Built | Shared with the mock |
 | Business rules (`packages/domain`) | Built | Run only inside the mock until the API uses them |
 | Tests and CI for the built parts | Built | |
-| HTTP API (§4) | Mocked, except health | MSW handlers |
-| Sessions, CSRF, rate limit, store isolation (§5) | Mocked | Simulated; no security guarantee. The mock holds the session itself; no cookie is set ([ADR-0009](adr/0009-mock-api.md)) |
+| HTTP API (§4) | Health, sign-in and config built; the rest mocked | The web app uses MSW handlers until Phase 12 |
+| Sessions, CSRF, rate limit, store isolation (§5), in the web app | Mocked | Simulated; no security guarantee. The mock holds the session itself; no cookie is set ([ADR-0009](adr/0009-mock-api.md)) |
 | Action log and activity events | Mocked | Browser storage; no integrity guarantee |
 | Seed data | Mocked | Synthetic rows inside the mock |
 | API skeleton, `GET /api/health`, local database, migration tooling, architecture checks | Built | Phase 7; the web app does not call the API yet |
 | Tables, migrations, append-only triggers | Built | Phase 8 |
 | Password hashing, row import, `seed` module | Built | Phase 8 |
-| Routes and the other module parts | Designed only | §4; phases 9–11 |
+| Sign-in, sessions, CSRF, sign-in limit, store scoping, errors, request IDs, security events, `GET /api/config` | Built | Phase 9; the web app still runs on the mock |
+| Inventory, vehicle and action routes | Designed only | §4; phases 10–11 |
 | Seed loader and development reset CLI | Built | Phase 8; AC-10–12 and AC-33 verified against the database |
 | Docker Compose run | Database only | Application containers in Phase 12 |
-| Server observability (§9) | Designed only | Phases 9–11 |
+| Server observability (§9) | Built, except `authz.cross_store_denied` | Phase 11 |
 
 ## 2. Architecture
 
@@ -59,7 +60,7 @@ Details and rejected alternatives: [ADR-0001](adr/0001-stack.md).
 | Concern | Choice |
 |---|---|
 | Frontend | React 19 + Vite + TS, React Router, TanStack Query, Tailwind v4 + `cva` ([ADR-0008](adr/0008-ui-stack.md)) |
-| Backend | Node 22 + Fastify + TS, Zod validation (`fastify-type-provider-zod`) |
+| Backend | Node 22 + Fastify + TS; one helper validates each route against the Zod contracts |
 | Contracts | `packages/contracts`: Zod schemas and inferred types shared by web and api |
 | Database / data access | PostgreSQL 16 + Drizzle ORM (SQL-like, typed, migrations) |
 | Auth (decides OQ-20) | Seeded demo accounts with passwords hashed by `scrypt` (`node:crypto`), server-side session in Postgres via `@fastify/session`, `@fastify/cookie`, `@fastify/csrf-protection`, `@fastify/rate-limit`. [ADR-0002](adr/0002-auth-session.md), [ADR-0012](adr/0012-demo-sign-in.md) |
@@ -484,7 +485,7 @@ docker/db-init.sql        creates inventory_test beside inventory
 **Configuration (constitution VI)**
 - **Policy** lives in `config/app.config.json` and is Zod-validated at startup (fail fast). It holds `aging_threshold_days`, `actions[] {code,label,definition,active}`, `source_status_mapping`, `source_date_formats`, `currency`, `display_format`.
 - **Environment variables (web):** `VITE_API_MODE` (`mock` until Phase 12, then only in the `mock` mode of the frontend tests).
-- **Environment variables (api):** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `LOG_LEVEL`, `PORT`; from Phase 9 also `SESSION_SECRET` and `COOKIE_SECURE`. `.env.example` holds development values. Optional: `DB_PORT` (Compose) and `TEST_DATABASE_URL` (backend tests; the name must end in `_test`).
+- **Environment variables (api):** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `LOG_LEVEL`, `PORT`; `SESSION_SECRET` (32 characters or more) and `COOKIE_SECURE` (`true` or `false`); optional `TRUSTED_PROXY` (the proxy whose forwarded address and protocol are believed). `.env.example` holds development values. Optional: `DB_PORT` (Compose) and `TEST_DATABASE_URL` (backend tests; the name must end in `_test`).
 - Logic and UI contain no threshold or action literals. The UI reads them from `GET /config`.
 
 **Developer commands**

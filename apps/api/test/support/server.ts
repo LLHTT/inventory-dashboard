@@ -1,0 +1,34 @@
+// A server with nothing behind it, for what needs no database.
+import { MemoryStore } from '@fastify/session';
+import type { FastifyServerOptions } from 'fastify';
+import { buildServer, type ServerDependencies } from '../../src/app/server';
+import { loadPolicy } from '../../src/shared/config/policy';
+
+export function fakeDependencies(
+  overrides: Partial<ServerDependencies> = {},
+): ServerDependencies {
+  return {
+    ping: () => Promise.resolve(),
+    logger: false,
+    policy: loadPolicy(),
+    session: {
+      store: new MemoryStore(),
+      secret: 'a-test-secret-of-32-characters-or-more',
+      secure: false,
+    },
+    auth: {
+      accounts: {
+        findForSignIn: () => Promise.resolve(null),
+        inStore: () => ({ find: () => Promise.resolve(null) }),
+      },
+      hasher: { hash: () => Promise.resolve('hash'), verify: () => Promise.resolve(false) },
+      activity: { record: () => Promise.resolve() },
+      deleteExpiredSessions: () => Promise.resolve(),
+    },
+    ...overrides,
+  };
+}
+
+export const fakeServer = (
+  overrides?: Partial<ServerDependencies> & { logger?: FastifyServerOptions['logger'] },
+) => buildServer(fakeDependencies(overrides));
