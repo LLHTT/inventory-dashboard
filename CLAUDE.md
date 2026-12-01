@@ -2,7 +2,7 @@
 
 A store manager sees aging vehicle inventory and logs actions on it (MVP).
 
-The frontend is delivered. This delivery builds the backend (phases 7–12); until Phase 12 the app runs on a mock API.
+The frontend and backend are delivered (phases 1–12). The app runs on the API; the mock serves frontend tests only (ADR-0013).
 
 @.specify/memory/constitution.md
 
@@ -19,7 +19,8 @@ The frontend is delivered. This delivery builds the backend (phases 7–12); unt
 | Actions and metrics | `docs/domain/actions.md`, `metrics.md` |
 | Acceptance criteria | `docs/domain/acceptance-tests.md` |
 | Unresolved questions | `docs/domain/open-questions.md` |
-| Demo accounts and controls of the mock | `packages/mock-api/README.md` |
+| Running the system, demo accounts | `README.md` |
+| The mock of the frontend tests | `packages/mock-api/README.md` |
 
 ## UI
 
@@ -40,7 +41,8 @@ Node 22.22.2 or later in the 22 line is required (`nvm use` reads `.nvmrc`). Aft
 | Command | Purpose |
 |---|---|
 | `pnpm install` | Install dependencies |
-| `pnpm dev` | Start the app with the mock API |
+| `docker compose up` | Run the whole system at port 8080 |
+| `pnpm dev` | Start the web app on the local API |
 | `pnpm build` | Build the production app |
 | `pnpm test` | Run unit, contract, component and integration tests |
 | `pnpm check` | Typecheck, lint, architecture checks, tests, AC coverage |
@@ -49,6 +51,7 @@ Node 22.22.2 or later in the 22 line is required (`nvm use` reads `.nvmrc`). Aft
 | `pnpm test:visual:update` | Rewrite the approved images, only for an intended change (needs Docker) |
 | `docker compose up -d --wait db` | Start the local database |
 | `pnpm test:api` | Run the backend tests against the database (needs Docker) |
+| `pnpm test:smoke` | Run J1 and J2 against the containers (needs Docker) |
 | `pnpm --filter api start` | Start the API; first copy `.env.example` to `.env` |
 | `pnpm --filter api db:generate` | Generate a migration from the schema |
 | `pnpm --filter api db:migrate` | Apply the migrations |
@@ -56,7 +59,7 @@ Node 22.22.2 or later in the 22 line is required (`nvm use` reads `.nvmrc`). Aft
 | `APP_ENV=development pnpm --filter api db:reset` | Empty the database (development only) |
 | `pnpm check:violations` | Prove that each check rejects a violation (needs Docker and the database) |
 
-Single steps of `pnpm check`: `typecheck`, `lint`, `arch`, `test`, `check:ac`.
+Single steps of `pnpm check`: `typecheck`, `lint`, `arch`, `test`, `check:ac`, `check:build`.
 
 - When a test covers a criterion, remove its ID from `quality/ac-pending.json`.
 - When a test under `apps/api` covers a criterion, remove its ID from `quality/ac-pending-api.json`.

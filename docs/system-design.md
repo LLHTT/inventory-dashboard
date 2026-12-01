@@ -20,27 +20,21 @@ Assumed volume: several thousand vehicles per store (OQ-25).
 
 ### 1.1 Delivery scope
 
-The frontend delivery built the web app and mocked the rest ([plan](frontend-plan.md), [ADR-0009](adr/0009-mock-api.md)). The current delivery builds the backend in phases 7–12 ([plan](backend-plan.md)). The table gives the state today.
+The frontend delivery built the web app on a mock ([plan](frontend-plan.md), [ADR-0009](adr/0009-mock-api.md)). The backend delivery built the rest in phases 7–12 and connected them ([plan](backend-plan.md)); the mock serves frontend tests only ([ADR-0013](adr/0013-mock-for-frontend-tests.md)). The table gives the state.
 
 | Part | State | Note |
 |---|---|---|
 | React app and design system | Built | §6 |
-| Contracts (`packages/contracts`) | Built | Shared with the mock |
-| Business rules (`packages/domain`) | Built | Used by the mock and by the API |
-| Tests and CI for the built parts | Built | |
-| HTTP API (§4) | Built | The web app uses MSW handlers until Phase 12 |
-| Sessions, CSRF, rate limit, store isolation (§5), in the web app | Mocked | Simulated; no security guarantee. The mock holds the session itself; no cookie is set ([ADR-0009](adr/0009-mock-api.md)) |
-| Action log and activity events, in the web app | Mocked | Browser storage; no integrity guarantee |
-| Seed data, in the web app | Mocked | Synthetic rows inside the mock |
-| API skeleton, `GET /api/health`, local database, migration tooling, architecture checks | Built | Phase 7; the web app does not call the API yet |
-| Tables, migrations, append-only triggers | Built | Phase 8 |
-| Password hashing, row import, `seed` module | Built | Phase 8 |
-| Sign-in, sessions, CSRF, sign-in limit, store scoping, errors, request IDs, security events, `GET /api/config` | Built | Phase 9; the web app still runs on the mock |
-| Inventory, facets and data-quality routes, current action on the list, `dashboard_view` | Built | Phase 10 |
-| Vehicle detail, history, action logging, idempotency, cross-store audit | Built | Phase 11 |
-| Seed loader and development reset CLI | Built | Phase 8; AC-10–12 and AC-33 verified against the database |
-| Docker Compose run | Database only | Application containers in Phase 12 |
-| Server observability (§9) | Built | Phases 9–11 |
+| Contracts (`packages/contracts`) | Built | Shared by the web app, API and mock |
+| Business rules (`packages/domain`) | Built | One definition, used by the API and the mock |
+| HTTP API (§4) | Built | The web app runs on it |
+| Sessions, CSRF, sign-in limit, store isolation (§5) | Built | Identity is mocked: demo accounts (§5.1) |
+| Tables, migrations, append-only triggers, seed loader, development reset | Built | |
+| Observability (§9) | Built | |
+| Docker Compose run (`db`, `api`, `web`) | Built | This machine only |
+| Mock API | Built | Frontend tests only; not in a production build |
+| Real authentication, hosting, TLS | Out of scope | |
+| [LATER] items (§8) | Designed only | |
 
 ## 2. Architecture
 
@@ -391,7 +385,7 @@ flowchart TB
   end
   URL[URL search params<br/>filters, page]
   C[[packages/contracts<br/>Zod schemas and types]]
-  API[API: Fastify<br/>MSW mock in frontend tests,<br/>and until Phase 12]
+  API[API: Fastify<br/>MSW mock in frontend tests]
 
   APPL -->|composes through index.ts| FEAT
   FEAT --> DS
@@ -483,24 +477,23 @@ packages/mock-api/        (MSW handlers, in-memory store, synthetic seed)
                           package names: @inventory/{contracts, domain, mock-api}
 config/app.config.json    (policy)
 seed/                     (manifest.json, stores.json, inventory/<store>.csv, action-events.json)
-docker-compose.yml        the database (application containers: Phase 12)
+docker-compose.yml        db, api and web
+docker/                   images, nginx configuration, database setup
 docker/db-init.sql        creates inventory_test beside inventory
 ```
 
 **Configuration (constitution VI)**
 - **Policy** lives in `config/app.config.json` and is Zod-validated at startup (fail fast). It holds `aging_threshold_days`, `actions[] {code,label,definition,active}`, `source_status_mapping`, `source_date_formats`, `currency`, `display_format`.
-- **Environment variables (web):** `VITE_API_MODE` (`mock` until Phase 12, then only in the `mock` mode of the frontend tests).
-- **Environment variables (api):** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `LOG_LEVEL`, `PORT`; `SESSION_SECRET` (32 characters or more) and `COOKIE_SECURE` (`true` or `false`); optional `TRUSTED_PROXY` (the proxy whose forwarded address and protocol are believed). `.env.example` holds development values. Optional: `DB_PORT` (Compose) and `TEST_DATABASE_URL` (backend tests; the name must end in `_test`).
+- **Environment variables (web):** `VITE_API_MODE`, set only by the `mock` mode of the frontend tests; `API_PORT` for the development proxy.
+- **Environment variables (api):** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `LOG_LEVEL`, `PORT`; `SESSION_SECRET` (32 characters or more) and `COOKIE_SECURE` (`true` or `false`); optional `HOST` (the address to listen on; this machine when unset) and `TRUSTED_PROXY` (the proxy whose forwarded address and protocol are believed). `.env.example` holds development values. Optional: `DB_PORT` (Compose) and `TEST_DATABASE_URL` (backend tests; the name must end in `_test`).
 - Logic and UI contain no threshold or action literals. The UI reads them from `GET /config`.
 
 **Developer commands**
 
-Today:
-
 | Command | What it does |
 |---|---|
 | `pnpm install` | Installs dependencies |
-| `pnpm dev` | Starts the app with the mock API |
+| `pnpm dev` | Starts the web app, passing `/api` to the local API |
 | `pnpm build` | Builds the production app |
 | `pnpm test` | Runs unit, contract, component and integration tests |
 | `pnpm check` | Typecheck, lint, architecture checks, tests, AC coverage |
@@ -514,12 +507,9 @@ Today:
 | `pnpm --filter api db:generate`, `db:migrate` | Generates and applies migrations |
 | `pnpm --filter api seed` | Seed loader (BR-19) |
 | `APP_ENV=development pnpm --filter api db:reset` | Development reset (BR-22) |
-
-With the complete backend:
-
-| Command | What it does |
-|---|---|
-| `docker compose up` | Runs migrations, seeds if the DB is empty (a refusal is logged and is not fatal), then starts the API |
+| `docker compose up` | Builds and starts the system; the API container migrates, seeds an empty database, then serves |
+| `pnpm test:smoke` | J1 and J2 against containers of their own |
+| `pnpm check:build` | A production build holds no mock |
 
 **Testing strategy (constitution VII): selective TDD**
 - Business rules and isolation are written **test-first**: the AC becomes a failing test, then the code makes it pass. UI and framework/setup code are tested **after** they are built.
@@ -569,7 +559,7 @@ Not test-first: Fastify/Drizzle wiring, Docker, styling. These have no rules to 
 | `auth.unauthenticated` | A protected route was called without a valid session | AC-22 |
 | `authz.cross_store_denied` | A scoped lookup found nothing, but the ID exists in another store. A narrow audit probe checks this after the 404 has been decided; the probe never returns data to the caller. Fields: `targetStoreId`, `resource`, `resourceId` | AC-23 |
 
-- **Health:** `GET /health` runs `SELECT 1` and returns `200 {status:"ok"}`, or `503` with the error envelope (`INTERNAL`) if the DB is down or has not answered in 2 seconds. Compose will use it as the API healthcheck (Phase 12).
+- **Health:** `GET /health` runs `SELECT 1` and returns `200 {status:"ok"}`, or `503` with the error envelope (`INTERNAL`) if the DB is down or has not answered in 2 seconds. Compose uses it as the API healthcheck.
 - **Errors:** one Fastify `setErrorHandler` maps errors to the envelope in §4 and logs 5xx at `error` level with the stack (server-side only).
 - **Product instrumentation vs technical logs:** `activity_event` (MR-01) is domain data, written through the `ActivityLog` port into Postgres. Logs are operational, go to stdout, and are never read by product logic.
 
