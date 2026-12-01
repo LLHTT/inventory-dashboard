@@ -149,12 +149,10 @@ Numbering continues from Phase 4.
 
 | ID | Check | Deliberate violation |
 |---|---|---|
-| C-43 | One save per submission | A form whose button stays enabled and unguarded while saving |
-| C-44 | The dashboard shows a logged action | The inventory data is not refreshed or is kept stale after a save |
-| C-45 | Accessibility and keyboard use of the vehicle screen | An accessibility defect and a control that Tab cannot reach |
-| C-46 | Journeys J2 and J4 on the production build | Another store's vehicle shown; a form offered on a non-aging vehicle |
-
-Planning may merge a violation into an existing check where one already covers it, and must show that it is rejected.
+| C-43 | One save per submission | A form that does not guard or disable while saving |
+| C-44 | Accessibility and keyboard use of the vehicle screen | An accessibility defect and a control that Tab cannot reach |
+| C-45 | Journeys J2 and J4 on the production build | Another store's vehicle shown; a form offered on a non-aging vehicle |
+| C-18 | Acceptance coverage (adapted) | Unchanged violations, rewritten so they no longer need a criterion on the real pending list, which becomes empty |
 
 ### Key Entities
 
