@@ -118,6 +118,8 @@ AC-36 is verified in the API for unchanged order and KPIs; the refresh without a
 - Table ownership that no tool can check is covered by review.
 - CI gains a PostgreSQL job for `pnpm test:api`, and the `ci` job requires it.
 - A violation case that needs the database gives the violation jobs PostgreSQL too.
+- `CODEOWNERS` gains the Compose, database and migration configuration.
+- The pull request template, agent review and the owner's merge decision stay.
 
 ### Violation check time
 
@@ -131,8 +133,6 @@ Before the backend, the slower of the two violation jobs took 7.7 of its 10 minu
 | Static first | A backend violation uses a check that needs no database where one can prove the rule |
 
 No violation case is skipped or run only for some pull requests. The runner and its cases are protected paths, so the owner reviews these changes.
-- `CODEOWNERS` gains the Compose, database and migration configuration.
-- The pull request template, agent review and the owner's merge decision stay.
 
 ## 8. Phases
 
