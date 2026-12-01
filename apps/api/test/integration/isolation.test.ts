@@ -30,6 +30,18 @@ const everything = () =>
     ),
   );
 
+/** What only the rows of one store hold. */
+async function recordsOf(storeId: string): Promise<string[]> {
+  const { rows } = await db.pool.query<{ id: string; text: string }>(
+    `select id::text, raw_row #>> '{}' as text from vehicle where store_id = $1
+     union all
+     select id::text, raw_row #>> '{}' from import_exception where store_id = $1`,
+    [storeId],
+  );
+  expect(rows.length).toBeGreaterThan(0);
+  return rows.flatMap((row) => [row.id, row.text]);
+}
+
 const send = (
   { method, url }: IsolationCase,
   session: { cookie?: string; token?: string } = {},
@@ -71,10 +83,13 @@ describe.each(isolationCases)('$route', (request) => {
     const foreign = await api.signIn(other(manager));
     const own = await api.signIn(manager);
 
+    const records = await recordsOf(foreign.store.id);
+
     const response = await send(request, own);
 
     expect(response.statusCode).toBe(request.status);
     for (const marker of [
+      ...records,
       foreign.store.id,
       foreign.store.name,
       foreign.user.id,
@@ -83,6 +98,20 @@ describe.each(isolationCases)('$route', (request) => {
     ]) {
       expect(response.body).not.toContain(marker);
     }
+  });
+});
+
+describe('a store named by the caller', () => {
+  it.each(['storeId', 'store_id', 'store'])('is refused as %s on the list', async (name) => {
+    const foreign = await api.signIn(B);
+    const own = await api.signIn(A);
+
+    const response = await api.app.inject({
+      url: `/api/inventory?${name}=${foreign.store.id}`,
+      cookies: { sid: own.cookie },
+    });
+
+    expect(refusal(response)).toEqual([422, 'VALIDATION']);
   });
 });
 

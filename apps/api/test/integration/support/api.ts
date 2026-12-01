@@ -1,5 +1,6 @@
 // The whole API on the test database, with the seed loaded.
-import { loginResponseSchema, meSchema } from '@inventory/contracts';
+import { loginResponseSchema, meSchema, type PolicyConfig } from '@inventory/contracts';
+import type { Clock } from '../../../src/shared/clock';
 import { composeDependencies } from '../../../src/app/composition';
 import { logOptions } from '../../../src/app/plugins/logging';
 import { buildServer, type ServerDependencies } from '../../../src/app/server';
@@ -13,9 +14,15 @@ export const B = 'manager.b';
 export type Manager = typeof A | typeof B;
 export const other = (manager: Manager): Manager => (manager === A ? B : A);
 
+export interface ApiOptions {
+  clock?: Clock;
+  policy?: PolicyConfig;
+}
+
 export async function startApi(
   database: TestDatabase,
   change: (dependencies: ServerDependencies) => ServerDependencies = (same) => same,
+  options: ApiOptions = {},
 ) {
   const connection = openConnection(database.url);
   const lines: string[] = [];
@@ -23,6 +30,7 @@ export async function startApi(
     change({
       ...composeDependencies({
         db: connection.db,
+        ...options,
         settings: {
           SESSION_SECRET: SECRET,
           COOKIE_SECURE: false,

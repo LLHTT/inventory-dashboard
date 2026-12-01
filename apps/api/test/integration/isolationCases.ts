@@ -14,4 +14,7 @@ export const isolationCases: IsolationCase[] = [
   { route: 'logout', method: 'POST', url: '/api/auth/logout', status: 204 },
   { route: 'me', method: 'GET', url: '/api/auth/me', status: 200 },
   { route: 'config', method: 'GET', url: '/api/config', status: 200 },
+  { route: 'inventory', method: 'GET', url: '/api/inventory', status: 200 },
+  { route: 'facets', method: 'GET', url: '/api/inventory/facets', status: 200 },
+  { route: 'dataQuality', method: 'GET', url: '/api/data-quality', status: 200 },
 ];

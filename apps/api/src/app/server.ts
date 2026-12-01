@@ -1,6 +1,7 @@
 import type { PolicyConfig } from '@inventory/contracts';
 import fastify, { type FastifyServerOptions, type RouteOptions } from 'fastify';
 import { registerAuthRoutes, type AuthRouteDependencies } from '../modules/auth';
+import { registerInventoryRoutes, type InventoryRouteDependencies } from '../modules/inventory';
 import { registerConfig } from './config';
 import { registerHealth } from './health';
 import { requireSessions } from './plugins/authentication';
@@ -14,6 +15,7 @@ export interface ServerDependencies {
   policy: PolicyConfig;
   session: SessionSettings;
   auth: Omit<AuthRouteDependencies, 'sessionCookie' | 'secureCookie'>;
+  inventory: Omit<InventoryRouteDependencies, 'policy'>;
   /** The address of the proxy whose forwarded client address and protocol are believed. */
   trustedProxy?: string;
   /** Told of every route as it is added, for the route-table check. */
@@ -26,6 +28,7 @@ export async function buildServer({
   policy,
   session,
   auth,
+  inventory,
   onRoute,
   trustedProxy,
 }: ServerDependencies) {
@@ -55,5 +58,6 @@ export async function buildServer({
     secureCookie: session.secure,
   });
   registerConfig(app, policy);
+  registerInventoryRoutes(app, { ...inventory, policy });
   return app;
 }
