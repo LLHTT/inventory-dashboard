@@ -60,6 +60,13 @@ pnpm test:api
 
 To start the API, copy `.env.example` to `.env`, run `pnpm --filter api start` and open <http://127.0.0.1:3000/api/health>. If port 5432 is taken, set `DB_PORT` in `.env` and use the same port in `DATABASE_URL`.
 
+To load the synthetic data into the database:
+
+1. `pnpm --filter api db:migrate`
+2. `pnpm --filter api seed` (refuses unless the database is empty)
+
+To reload, first empty it: `APP_ENV=development pnpm --filter api db:reset`. The reset refuses any other `APP_ENV`. A value in `.env` counts. The web app does not read this database yet.
+
 ## Checks
 
 Before `pnpm test:e2e` or `pnpm check:violations`, download the test browser once: `pnpm exec playwright install chromium` (on Linux, add `--with-deps`).
@@ -78,7 +85,7 @@ Docker can be Docker Desktop or Colima (`colima start`).
 
 Every acceptance criterion verified against the mock in place of the backend is **simulated**: it shows how the interface behaves, not that a server enforces the rule.
 
-AC-10, AC-11, AC-12 and AC-33 are **deferred with the backend and not tested**.
+AC-10, AC-11, AC-12 and AC-33 are verified against the backend only (`pnpm test:api`). For AC-10, the stored sync time is verified; no API or screen reads it yet.
 
 ## Documents
 

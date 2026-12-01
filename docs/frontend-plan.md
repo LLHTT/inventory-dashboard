@@ -218,7 +218,7 @@ A script checks that every non-deferred AC ID starts a test name, unless it is o
 | UI behaviour | 01, 02, 04, 06, 08, 13, 16, 18–21, 26, 27, 29, 31, 35, 36 | Integration or E2E |
 | Domain rules | 03, 05, 07, 15 | Unit |
 | Simulated by the mock | 09, 14, 17, 22–25, 28, 30, 32, 34 | Contract tests, labelled as simulated |
-| Deferred with the backend | 10, 11, 12, 33 | Not tested |
+| Deferred with the backend | 10, 11, 12, 33 | Not tested in that delivery; verified against the backend from Phase 8 |
 
 ## 7. Checks and review
 

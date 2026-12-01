@@ -1,6 +1,6 @@
 # Backend Delivery Plan
 
-Status: **approved**, 2026-12-01 (owner decisions in §1 and §2). Phase 7 built.
+Status: **approved**, 2026-12-01 (owner decisions in §1 and §2). Phases 7 and 8 built.
 
 The delivery builds the backend of [`system-design.md`](system-design.md) and connects the delivered web app to it. This plan holds the order of work and what the design leaves open. Where the design or an ADR already covers something, this plan links to it.
 
@@ -99,7 +99,7 @@ A criterion is verified for the backend only by a test under `apps/api`. Phase 7
 
 - `quality/ac-pending-api.json` lists the criteria below; each phase removes its own, and the list MUST be empty after Phase 11.
 - Tests under `apps/api` do not say "(simulated)". Mock tests keep the label.
-- AC-10, 11, 12 and 33 stay on the check's deferred list until Phase 8 removes them.
+- AC-10, 11, 12 and 33 have no frontend test: only a backend test counts for them. For the other criteria, a backend test counts only toward the backend list.
 
 | Phase | Criteria to verify against the backend | Count |
 |---|---|---|

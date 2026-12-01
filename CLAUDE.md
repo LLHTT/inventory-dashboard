@@ -31,7 +31,7 @@ The frontend is delivered. This delivery builds the backend (phases 7–12); unt
 - Business rules and store isolation are test-first. UI and framework setup are tested after.
 - Every test that covers a criterion starts with its ID: `it('AC-19: …')`.
 - Add every new protected route to the isolation tests.
-- Label criteria verified against the mock as simulated. AC-10, 11, 12 and 33 are untested until Phase 8.
+- Label criteria verified against the mock as simulated. AC-10, 11, 12 and 33 count only from tests under `apps/api`.
 
 ## Commands
 
@@ -52,6 +52,8 @@ Node 22.22.2 or later in the 22 line is required (`nvm use` reads `.nvmrc`). Aft
 | `pnpm --filter api start` | Start the API; first copy `.env.example` to `.env` |
 | `pnpm --filter api db:generate` | Generate a migration from the schema |
 | `pnpm --filter api db:migrate` | Apply the migrations |
+| `pnpm --filter api seed` | Load the synthetic data into an empty database |
+| `APP_ENV=development pnpm --filter api db:reset` | Empty the database (development only) |
 | `pnpm check:violations` | Prove that each check rejects a violation (needs Docker and the database) |
 
 Single steps of `pnpm check`: `typecheck`, `lint`, `arch`, `test`, `check:ac`.
