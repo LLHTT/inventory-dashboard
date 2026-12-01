@@ -90,3 +90,7 @@ description: "Tasks for Phase 4: sign-in and dashboard"
 ## Implementation Strategy
 
 US1 alone is a guarded app with an empty dashboard. Each later story adds one visible part and keeps `pnpm check` passing. Commit after each phase.
+
+## Phase 9: Convergence
+
+- [X] T029 Test that the dashboard does not scroll sideways at 768px, in `apps/web/e2e/layout.spec.ts`, per spec edge case "A narrow screen" (partial)
