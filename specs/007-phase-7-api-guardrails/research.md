@@ -49,6 +49,6 @@
 
 ## R6. Skeleton
 
-- No module folders, domain dependency, type provider, plugins or policy file reading yet (spec A-01, A-02, A-06).
+- No module folders, type provider, plugins or policy file reading yet (spec A-01, A-02, A-06).
 - The server listens on `127.0.0.1`; Phase 12 changes this for the container.
 - `drizzle-kit` brings older `esbuild` versions. It is a development tool and serves nothing.

@@ -26,7 +26,7 @@ Structure and stack: [system design](../../docs/system-design.md) §2, §4, §7.
 | `drizzle-kit` | 0.31.11 | development | Generates migrations |
 | `@types/pg` | 8.23.1 | development | Types |
 
-Also the workspace package `@inventory/contracts`. `@inventory/domain` is added by the first phase that imports it.
+Also the workspace packages `@inventory/contracts` and `@inventory/domain`. No code imports the domain yet; the dependency lets rule C-54 and its case resolve the entry points.
 
 **Container image**: `postgres:16.16-alpine`, pinned by digest.
 
