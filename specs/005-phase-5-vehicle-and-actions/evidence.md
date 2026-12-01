@@ -19,6 +19,16 @@ Recorded 2026-12-01 on an Apple Silicon Mac, Node 22.23.3, Colima. Every result 
 
 The first run (46582348891) was cancelled at the 10-minute job limit during `pnpm check:violations`, which alone needed about 10 minutes (6 min 43 s in Phase 4): four cases were added and the test suite that nine cases run grew. The limit was kept. The same cases now run in two parallel jobs, and `ci` passes only if `checks` and both parts passed. `selectShard` refuses a value that would run no case.
 
+Run [46585393933](https://github.com/LLHTT/inventory-dashboard/actions/runs/46585393933), commit `21fbc26`, passed in 6 min 5 s. These results come from CI only (Ubuntu runner):
+
+| Job | Result |
+|---|---|
+| `checks` | `pnpm check` passed with 32 criteria covered, 0 pending, 4 deferred; 30 browser tests and 4 visual tests passed |
+| `violations (1)`, `violations (2)` | 22 of 22 and 21 of 21 rejected, 43 in all |
+| `ci` | Passed |
+
+That a failed job makes `ci` fail has not been seen in a run; it follows from the workflow's condition.
+
 ## Done when (plan §8)
 
 | Condition | Result |
