@@ -8,10 +8,10 @@
 
 **Independent test**: `pnpm check:violations` rejects all cases; three CI parts each under 8 minutes. These tasks come first, as two commits.
 
-- [ ] T001 [US1] Write failing tests in `scripts/tests/commands.test.js` for which violation commands the runner accepts (FR-002; research R2): a step of `pnpm check`, `pnpm test` followed only by test files, a browser test; refused: options, other paths, other scripts
-- [ ] T002 [US1] Add `scripts/lib/commands.js` and use it in `scripts/violations.js`; the first run without violations stays the full `pnpm check`
-- [ ] T003 [US1] Narrow the 11 `pnpm test` cases in `quality/violations/cases.js` to the files of research R2, keeping every `expect`; run `pnpm check` and `pnpm check:violations`; commit (FR-001)
-- [ ] T004 [US1] Split the violation job in `.github/workflows/ci.yml` into three parts, timeout still 10; commit (FR-003, FR-004)
+- [X] T001 [US1] Write failing tests in `scripts/tests/commands.test.js` for which violation commands the runner accepts (FR-002; research R2): a step of `pnpm check`, `pnpm test` followed only by test files, a browser test; refused: options, other paths, other scripts
+- [X] T002 [US1] Add `scripts/lib/commands.js` and use it in `scripts/violations.js`; the first run without violations stays the full `pnpm check`
+- [X] T003 [US1] Narrow the 11 `pnpm test` cases in `quality/violations/cases.js` to the files of research R2, keeping every `expect`; run `pnpm check` and `pnpm check:violations`; commit (FR-001)
+- [X] T004 [US1] Split the violation job in `.github/workflows/ci.yml` into three parts, timeout still 10; commit (FR-003, FR-004)
 - [ ] T005 [US1] Push the branch, open a draft pull request, and record the job times of this run beside the baseline of research R1, for `evidence.md` (FR-005)
 
 ## Phase 2: Setup
