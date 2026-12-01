@@ -12,7 +12,7 @@
 - [X] T002 [US1] Add `scripts/lib/commands.js` and use it in `scripts/violations.js`; the first run without violations stays the full `pnpm check`
 - [X] T003 [US1] Narrow the 11 `pnpm test` cases in `quality/violations/cases.js` to the files of research R2, keeping every `expect`; run `pnpm check` and `pnpm check:violations`; commit (FR-001)
 - [X] T004 [US1] Split the violation job in `.github/workflows/ci.yml` into three parts, timeout still 10; commit (FR-003, FR-004)
-- [ ] T005 [US1] Push the branch, open a draft pull request, and record the job times of this run beside the baseline of research R1, for `evidence.md` (FR-005)
+- [X] T005 [US1] Push the branch, open a draft pull request, and record the job times of this run beside the baseline of research R1, for `evidence.md` (FR-005)
 
 ## Phase 2: Setup
 
@@ -36,9 +36,9 @@
 
 **Independent test**: cases C-47 to C-54 are rejected.
 
-- [ ] T016 [US3] Add `./shared`, `./inventory`, `./actions` to `exports` of `packages/domain/package.json` (FR-015)
-- [ ] T017 [US3] Add rules C-47 to C-54 of contracts/checks.md to `.dependency-cruiser.cjs` (FR-014)
-- [ ] T018 [US3] Add violation cases C-47 to C-54, with both the rejected import and its target files, to `quality/violations/cases.js`; extend C-01 and C-17 to the backend (FR-017)
+- [X] T016 [US3] Add `./shared`, `./inventory`, `./actions` to `exports` of `packages/domain/package.json` (FR-015)
+- [X] T017 [US3] Add rules C-47 to C-54 of contracts/checks.md to `.dependency-cruiser.cjs` (FR-014)
+- [X] T018 [US3] Add violation cases C-47 to C-54, with both the rejected import and its target files, to `quality/violations/cases.js`; extend C-01 and C-17 to the backend (FR-017)
 
 ## Phase 5: User Story 4 - Backend coverage (P2)
 
