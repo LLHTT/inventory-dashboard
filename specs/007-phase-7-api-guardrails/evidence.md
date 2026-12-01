@@ -22,7 +22,7 @@ Seconds; the budget is under 480, the timeout 600.
 | `pnpm test:api` | `ef69c5c` | 3 passed |
 | `pnpm test:api`, database stopped | `ef69c5c` | Failed: "The test database cannot be reached" |
 | `pnpm check:violations` | `ef69c5c` | 54 of 54 rejected in 295 s; the working tree was unchanged |
-| `pnpm test:e2e` XX 33 passed |
+| `pnpm test:e2e` | `59c82cc` | 33 passed |
 | `pnpm test:visual` | same | 4 passed |
 
 The browser tests were not repeated after the review fixes, which change no web, mock or contract file.
