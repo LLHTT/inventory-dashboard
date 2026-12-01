@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft
+**Status**: Approved, 2026-12-01 (assumptions A-01 to A-11 accepted)
 
 **Input**: User description: "Phase 5, vehicle and actions, from docs/frontend-plan.md §8: vehicle detail, action history, action form. Done when journeys J1, J2 and J4 pass (§6). Owner guidance: (1) the submit button is disabled while saving, so a double-click cannot log two events, and this is tested; (2) two managers acting on the same vehicle is allowed: both events are kept (AR-03) and the latest is current (AR-04), with no conflict warning; (3) no idempotency key in this phase: record it in docs/system-design.md as backend work (Idempotency-Key header, unique per user, same key and content returns the original event, same key with different content is rejected); (4) keep the mock sign-in: record in docs/system-design.md that the owner wants sign-in to stay mocked when the backend is built, and mark as unresolved whether the server still enforces sessions and store isolation, which constitution V requires and only an approved amendment can change."
 
