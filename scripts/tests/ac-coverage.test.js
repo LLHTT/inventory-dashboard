@@ -3,6 +3,7 @@ import {
   BACKEND,
   checkBackendCoverage,
   checkCoverage,
+  findNeverRun,
   findUnlabelled,
   knownIds,
   testedIds,
@@ -24,6 +25,13 @@ describe('acceptance coverage', () => {
       "describe('AC-05', fn)",
     ].join('\n');
     expect(testedIds(source).sort()).toEqual(['AC-01', 'AC-02', 'AC-03']);
+  });
+
+  it('does not count a test that is commented out', () => {
+    const source = ["// it('AC-01: off', fn)", "  //   test('AC-02: off', fn)"].join('\n');
+
+    expect(testedIds(source)).toEqual([]);
+    expect(testedIds("  it('AC-01: indented', fn)")).toEqual(['AC-01']);
   });
 
   it('accepts criteria that are tested, pending or deferred', () => {
@@ -112,6 +120,32 @@ describe('backend coverage', () => {
 
     expect(findUnlabelled('apps/api/test/unit/a.test.ts', source)).toEqual([
       'C-55: AC-03 in apps/api/test/unit/a.test.ts: a backend test must not say (simulated)',
+    ]);
+  });
+});
+
+describe('backend test files', () => {
+  it('accepts the files that a backend test run includes', () => {
+    const files = [
+      'apps/api/test/unit/a.test.ts',
+      'apps/api/test/integration/deep/b.test.ts',
+      'apps/api/src/modules/actions/c.test.ts',
+      'apps/api/test/integration/globalSetup.ts',
+      'apps/web/e2e/d.spec.ts',
+    ];
+
+    expect(findNeverRun(files)).toEqual([]);
+  });
+
+  it.each([
+    'apps/api/test/integration/seed.spec.ts',
+    'apps/api/test/unit/reload.test.tsx',
+    'apps/api/test/unit/reload.test.js',
+    'apps/api/seed.test.ts',
+    'apps/api/scripts/seed.test.ts',
+  ])('rejects %s, which no run includes', (file) => {
+    expect(findNeverRun([file])).toEqual([
+      `C-55: ${file}: no test run includes it; name it *.test.ts under apps/api/src or test`,
     ]);
   });
 });

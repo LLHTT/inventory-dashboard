@@ -69,7 +69,7 @@ Ask: "Approve to implement, push and open the pull request?" Then end the turn. 
 
 ### 7. Verify and review
 
-1. Run `pnpm check`, `pnpm test:e2e` and `pnpm test:visual`, and `pnpm test:api` once it exists. Also run `pnpm check:violations` if the branch changes a check, a script or a configuration file (including `quality/`, `package.json` and CI); otherwise CI runs it. `test:visual`, `test:api` and `check:violations` need Docker (`colima start`). A command that cannot run is reported as not run.
+1. Run `pnpm check`, `pnpm test:e2e` and `pnpm test:visual`, and `pnpm test:api` once it exists. Also run `pnpm check:violations` if the branch changes a check, a script or a configuration file (including `quality/`, `package.json` and CI); otherwise CI runs it. `test:visual`, `test:api` and `check:violations` need Docker (`colima start`), and the last two the database (`docker compose up -d --wait db`). A command that cannot run is reported as not run.
 2. Check each "Done when" condition of the phase in §8, and that its IDs are gone from `quality/ac-pending.json` or, for the backend, `quality/ac-pending-api.json`.
 3. Invoke `code-review` with `high` on the branch diff against `main`.
 4. Fix correctness, security and rule violations. Record any finding you leave, with the reason.

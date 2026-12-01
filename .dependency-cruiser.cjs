@@ -109,7 +109,7 @@ module.exports = {
     ),
     forbid(
       'C-50-database-layer',
-      { path: `${MODULES}[^/]+/(application|http)/`, pathNot: SEED },
+      { path: MODULES, pathNot: [`${MODULES}[^/]+/infrastructure/`, SEED] },
       { path: DB },
     ),
     // One schema file for each owner, named after the module.

@@ -76,15 +76,19 @@ export const BACKEND = [
   'AC-36',
 ];
 const BACKEND_FILE = /^apps\/api\//;
+// What vitest.config.ts and vitest.api.config.ts run.
+const BACKEND_RUN = /^apps\/api\/(?:src|test)\/.+\.test\.ts$/;
+const NAMED_AS_TEST = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const TEST_FILE = /^(?:apps|packages)\/.+\.(?:test|spec)\.tsx?$/;
 // A test name that starts with an ID: it('AC-01: …') or it.each(rows)('AC-01: …').
+// The call starts its line, so that a commented-out test does not count.
 // The first group is the quote, the second the whole name, the third the ID.
 const NAME = String.raw`(['"\x60])((AC-\d{2})\b(?:(?!\1)[\s\S])*)`;
 const TITLES = [
-  new RegExp(String.raw`\b(?:it|test)(?:\.\w+)*\s*\(\s*` + NAME, 'g'),
+  new RegExp(String.raw`^[ \t]*(?:it|test)(?:\.\w+)*\s*\(\s*` + NAME, 'gm'),
   new RegExp(
-    String.raw`\b(?:it|test)(?:\.\w+)*\.(?:each|for)\s*\([\s\S]*?\)\s*\(\s*` + NAME,
-    'g',
+    String.raw`^[ \t]*(?:it|test)(?:\.\w+)*\.(?:each|for)\s*\([\s\S]*?\)\s*\(\s*` + NAME,
+    'gm',
   ),
 ];
 
@@ -138,6 +142,17 @@ export function checkCoverage({ known, pending, tested }) {
   return errors;
 }
 
+/** C-55: a backend test file that no run includes would claim criteria it never proves. */
+export function findNeverRun(files) {
+  return files
+    .filter((file) => BACKEND_FILE.test(file) && NAMED_AS_TEST.test(file))
+    .filter((file) => !BACKEND_RUN.test(file))
+    .map(
+      (file) =>
+        `C-55: ${file}: no test run includes it; name it *.test.ts under apps/api/src or test`,
+    );
+}
+
 /** C-55: each tracked criterion has a backend test or is pending for the backend. */
 export function checkBackendCoverage({ known, tracked, pending, tested }) {
   const errors = [];
@@ -165,11 +180,12 @@ if (isMain(import.meta.url)) {
   const read = (file) => readFileSync(resolve(root, file), 'utf8');
   const known = knownIds(read('docs/domain/acceptance-tests.md'));
   const pending = JSON.parse(read('quality/ac-pending.json'));
-  const files = sourceFiles().filter((file) => TEST_FILE.test(file));
+  const all = sourceFiles();
+  const files = all.filter((file) => TEST_FILE.test(file));
   const tested = files.flatMap((file) => testedIds(read(file)));
   const backendPending = JSON.parse(read('quality/ac-pending-api.json'));
   const backendTested = files
-    .filter((file) => BACKEND_FILE.test(file))
+    .filter((file) => BACKEND_RUN.test(file))
     .flatMap((file) => testedIds(read(file)));
 
   const errors = known.length
@@ -182,6 +198,7 @@ if (isMain(import.meta.url)) {
           tested: backendTested,
         }),
         ...files.flatMap((file) => findUnlabelled(file, read(file))),
+        ...findNeverRun(all),
       ]
     : ['No criteria found in docs/domain/acceptance-tests.md'];
   const inScope = known.filter((id) => !DEFERRED.includes(id));
