@@ -29,7 +29,7 @@ pnpm install
 pnpm dev
 ```
 
-Open the address that `pnpm dev` prints, normally <http://localhost:5173> (another port if that one is taken), and sign in with a demo account.
+Open the address that `pnpm dev` prints, normally <http://localhost:5173>, and sign in with a demo account. If another program uses that port, the app takes the next one. A second copy started from the same folder is refused and shows the address of the first.
 
 The mock needs a service worker. It does not start on a network address over plain HTTP, or in a browser window that blocks service workers.
 
