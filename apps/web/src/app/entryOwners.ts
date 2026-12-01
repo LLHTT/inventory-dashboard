@@ -28,3 +28,13 @@ export function claimEntry(entry: string, user: string): void {
     // Storage is full or refused; nothing else depends on this record.
   }
 }
+
+/**
+ * An address loaded directly has no entry key, and all such entries would pass for one.
+ * Called before the router starts, which keeps the key it finds.
+ */
+export function nameLoadedEntry(): void {
+  if (window.history.state === null) {
+    window.history.replaceState({ key: crypto.randomUUID() }, '');
+  }
+}

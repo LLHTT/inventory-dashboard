@@ -16,7 +16,7 @@ export function RequireAuth() {
   const session = region(me);
   const { manager, showing } = useSession();
   const user = session.state === 'ready' ? session.data.user.id : undefined;
-  // The entry key alone is shared by every address that was loaded directly.
+  // The address too: an entry made by editing only the fragment has no key of its own.
   const entry = `${key} ${pathname}${search}`;
   const owner = ownerOf(entry);
   // The filters in the address, or kept with it for the way back, were chosen by the

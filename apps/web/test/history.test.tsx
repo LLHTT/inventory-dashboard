@@ -1,5 +1,6 @@
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { App } from '../src/app/App';
 import { address, open, openSignedIn, signIn, tableRows, type } from './helpers';
 import { details, follow } from './vehicleHelpers';
 
@@ -11,6 +12,15 @@ async function takeOver(manager: 'manager.a' | 'manager.b') {
   const tab = new BroadcastChannel('inventory-session');
   tab.postMessage('changed');
   return tab;
+}
+
+/** Goes back one entry and waits until the browser is there. */
+async function goBack() {
+  const arrived = new Promise((resolve) =>
+    window.addEventListener('popstate', resolve, { once: true }),
+  );
+  window.history.back();
+  await arrived;
 }
 
 /** Manager A leaves a filtered dashboard behind a vehicle in the history. */
@@ -31,11 +41,12 @@ describe('history entries of another manager (against the mock)', () => {
     const tab = await takeOver('manager.b');
     await screen.findByText('Harbor Auto');
 
-    window.history.back();
-    await heading('Harbor Auto');
-    await waitFor(() => expect(address()).toBe('/'));
-    window.history.back();
-    await waitFor(() => expect(address()).toBe('/'));
+    // The filtered dashboard, then the first address manager A opened.
+    for (const entry of ['later', 'first']) {
+      await goBack();
+      await heading('Harbor Auto');
+      await waitFor(() => expect(address(), entry).toBe('/'));
+    }
     tab.close();
   });
 
@@ -44,19 +55,32 @@ describe('history entries of another manager (against the mock)', () => {
     const tab = await takeOver('manager.b');
     await screen.findByText('Harbor Auto');
     view.unmount();
-    // A reload: the same history, and nothing left in memory.
-    open(address());
+    // A reload: the same history entry, and nothing left in memory.
+    render(<App />);
     await screen.findByText('Harbor Auto');
 
-    window.history.back();
+    await goBack();
     await heading('Harbor Auto');
     await waitFor(() => expect(address()).toBe('/'));
     tab.close();
   });
 
+  it('keeps the filters of an address the next manager loads themselves', async () => {
+    const first = await openSignedIn('/?make=Honda');
+    await tableRows();
+    first.unmount();
+    await signIn('manager.b');
+    // The same address, loaded afresh, as from a bookmark.
+    open('/?make=Honda');
+
+    await heading('Harbor Auto');
+    await screen.findByLabelText('Make');
+    expect(address()).toBe('/?make=Honda');
+  });
+
   it('keeps a manager their own filters on going back', async () => {
     await filteredThenVehicle();
-    window.history.back();
+    await goBack();
 
     await heading('Northside Motors');
     expect(address()).toBe('/?make=Honda&minDays=91');

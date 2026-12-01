@@ -27,14 +27,20 @@ export class KeepFocus extends Component<KeepFocusProps> {
     const hidden = this.props.hiding && !before.hiding;
     // Focus that something inside already placed is left where it is.
     const lost = !region.contains(document.activeElement);
-    if (hidden || lost) region.focus();
+    if (!hidden && !lost) return;
+    // Focusable only while it holds the focus: a click must not focus a whole region.
+    region.tabIndex = -1;
+    // A refresh the user did not ask for must not move the page.
+    region.focus({ preventScroll: true });
   }
 
   override render() {
     return (
       <div
         ref={this.region}
-        tabIndex={-1}
+        onBlur={({ target, currentTarget }) => {
+          if (target === currentTarget) currentTarget.removeAttribute('tabindex');
+        }}
         className={this.props.stacked ? 'flex min-w-0 flex-col gap-4' : 'min-w-0'}
       >
         {this.props.children}
