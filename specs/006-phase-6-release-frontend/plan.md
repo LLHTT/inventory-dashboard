@@ -12,7 +12,7 @@ Add a root `README.md` that takes a clean clone to the running demo with `pnpm i
 
 Unchanged from [Phase 4](../004-phase-4-sign-in-dashboard/plan.md). No new dependency.
 
-**Scale/Scope**: 1 new document, 1 document updated; outline in [contracts/readme.md](contracts/readme.md)
+**Scale/Scope**: 1 new document, 2 documents updated; outline in [contracts/readme.md](contracts/readme.md)
 
 ## Constitution Check
 
@@ -34,7 +34,7 @@ Re-checked after design: unchanged.
 
 ```text
 specs/006-phase-6-release-frontend/
-├── spec.md, plan.md, research.md, quickstart.md
+├── spec.md, plan.md, research.md, quickstart.md, evidence.md
 ├── contracts/readme.md    # sections and required statements
 └── tasks.md
 ```
@@ -45,6 +45,7 @@ No `data-model.md`: the phase has no data.
 
 ```text
 README.md                  new
+packages/mock-api/README.md  reset and stored data are per address (added after review)
 docs/frontend-plan.md      §8: Phase 6 delivers the README; no static deployment
 ```
 
