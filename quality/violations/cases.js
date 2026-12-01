@@ -817,15 +817,12 @@ import { http } from 'msw/http';`,
     changes: [
       {
         file: 'quality/ac-pending-api.json',
-        // One removed without a test; an unknown, an untracked and a repeated ID added.
+        // A tested, an unknown, an untracked and a repeated ID, whatever the list holds.
         edit: (source) =>
-          JSON.stringify([
-            ...JSON.parse(source).filter((id) => id !== 'AC-34'),
-            'AC-99',
-            'AC-03',
-            'AC-26',
-          ]),
+          JSON.stringify([...JSON.parse(source), 'AC-01', 'AC-99', 'AC-03', 'AC-26', 'AC-26']),
       },
+      // The only tests of one criterion lose its ID, so nothing covers it.
+      replace('apps/api/test/integration/loadSeed.test.ts', /AC-33:/g, 'XX-33:'),
       add(
         `apps/api/test/unit/__violation__.test.ts`,
         "it('AC-01: (simulated) claimed while pending', () => {});",
@@ -833,7 +830,7 @@ import { http } from 'msw/http';`,
       add('apps/api/test/unit/__violation__.spec.ts', 'export {};'),
     ],
     expect: [
-      'AC-34: no backend test and not pending for the backend',
+      'AC-33: no backend test and not pending for the backend',
       'AC-99: unknown ID on the backend pending list',
       'AC-03: not tracked for the backend',
       'AC-26: repeated ID on the backend pending list',
