@@ -1,14 +1,17 @@
-import type { ErrorCode, PolicyConfig } from '@inventory/contracts';
+import { vehicleDetailSchema, type ErrorCode, type PolicyConfig } from '@inventory/contracts';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { delay } from 'msw/utils/delay';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
 import policy from '../../../config/app.config.json';
-import { apiPost } from '../src/shared/api';
-import { address, open, press, recordRequests, signIn, type } from './helpers';
+import { apiGet, apiPost } from '../src/shared/api';
+import { address, open, press, recordRequests, signIn, tableRows, type } from './helpers';
 import { mock, server } from './setup';
 import {
   choose,
   details,
+  follow,
+  history,
   idOf,
   offered,
   openVehicle,
@@ -212,5 +215,93 @@ describe('reading again (against the mock)', () => {
     await waitFor(() => expect(reads(requests)).toHaveLength(1));
     expectDraft();
     expect(screen.queryByText('Loading vehicle…')).not.toBeInTheDocument();
+  });
+});
+
+describe('what a failure must not take away (against the mock)', () => {
+  it('keeps the entry and the result through a failed session check', async () => {
+    await openVehicle('N-DAY91');
+    mock.fail('INTERNAL', 'logAction');
+    draft();
+    press('Save action');
+    await screen.findByRole('alert');
+    mock.fail('INTERNAL', 'me');
+    fireEvent(window, new Event('focus'));
+
+    expect(await screen.findByText('Your session could not be checked.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    mock.clear();
+    press('Try again');
+    await details();
+    expectDraft();
+    expect(screen.getByRole('alert')).toHaveTextContent(UNKNOWN);
+  });
+
+  it('tells how a save ended after leaving and returning', async () => {
+    await openVehicle('N-DAY91');
+    mock.delay(600, 'logAction');
+    mock.fail('INTERNAL', 'logAction');
+    draft();
+    press('Save action');
+    follow('Back to dashboard');
+    await tableRows();
+    follow('N-DAY91');
+    await details();
+
+    expect(saveButton()).toBeDisabled();
+    expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent(UNKNOWN);
+    expect(saveButton()).toBeEnabled();
+  });
+
+  it('does not show a read from before the save as current after returning', async () => {
+    const { id } = await openVehicle('N-DAY91');
+    const before = await apiGet(`/vehicles/${id}`, vehicleDetailSchema);
+    mock.delay(300, 'logAction');
+    draft();
+    press('Save action');
+    follow('Back to dashboard');
+    await tableRows();
+    // The next read is answered from before the save, and arrives after it.
+    server.use(
+      http.get(
+        '*/api/vehicles/:id',
+        async () => {
+          await delay(900);
+          return HttpResponse.json(before);
+        },
+        { once: true },
+      ),
+    );
+    follow('N-DAY91');
+
+    await screen.findByText('Action saved.', {}, { timeout: 3000 });
+    expect(await history()).toHaveLength(1);
+  });
+
+  it.each([
+    ['a failed read', () => mock.fail('INTERNAL', 'vehicle')],
+    [
+      'a vehicle that stopped being aging',
+      () => mock.setConfig({ ...config, aging_threshold_days: 1000 }),
+    ],
+  ])('keeps the focus on the screen when %s removes the form', async (_, change) => {
+    await openVehicle('N-DAY91');
+    screen.getByLabelText('Note (optional)').focus();
+    change();
+    fireEvent(window, new Event('focus'));
+
+    await waitFor(() => expect(screen.queryByLabelText('Action')).not.toBeInTheDocument());
+    expect(screen.getByRole('group', { name: 'Save status' })).toHaveFocus();
+  });
+
+  it('does not leave "saved" beside a refused new submission', async () => {
+    await openVehicle('N-DAY91');
+    draft();
+    press('Save action');
+    await screen.findByText('Action saved.');
+    press('Save action');
+
+    expect(await screen.findByText('Choose an action.')).toBeInTheDocument();
+    expect(screen.queryByText('Action saved.')).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,10 @@
 import { logActionResponseSchema, type LogActionRequest } from '@inventory/contracts';
-import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useIsMutating,
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { ApiError, apiPost } from '../../shared/api';
 import { useRefreshConfig } from '../../shared/config';
 import { vehicleKeys } from './queryKeys';
@@ -18,8 +23,18 @@ export function useLogAction(id: string, { onActionLogged, onSaved }: Effects) {
   const mutationKey = vehicleKeys.logAction(id);
   // Held by the query cache, so it is still true after leaving the screen and returning.
   const saving = useIsMutating({ mutationKey }) > 0;
-  const reread = () =>
-    client.invalidateQueries({ queryKey: vehicleKeys.detail(id), exact: true });
+  // Also from the cache, so that a screen opened during a save learns how it ended.
+  const last = useMutationState({
+    filters: { mutationKey, exact: true },
+    select: ({ state }) => ({ status: state.status, error: state.error }),
+  }).at(-1);
+
+  async function reread() {
+    const filters = { queryKey: vehicleKeys.detail(id), exact: true };
+    // A read still on its way may predate the save, also the first one of a new screen.
+    await client.cancelQueries(filters);
+    await client.invalidateQueries(filters);
+  }
 
   const mutation = useMutation({
     mutationKey,
@@ -40,10 +55,15 @@ export function useLogAction(id: string, { onActionLogged, onSaved }: Effects) {
 
   return {
     saving,
-    saved: mutation.isSuccess,
-    error: mutation.error,
+    saved: last?.status === 'success',
+    error: last?.status === 'error' ? last.error : null,
     /** Clears the result of the last save. */
-    forget: mutation.reset,
+    forget() {
+      const cache = client.getMutationCache();
+      for (const earlier of cache.findAll({ mutationKey, exact: true })) {
+        if (earlier.state.status !== 'pending') cache.remove(earlier);
+      }
+    },
     save(body: LogActionRequest) {
       // Asked of the cache, which knows at once; the disabled button is drawn later.
       if (client.isMutating({ mutationKey }) === 0) mutation.mutate(body);

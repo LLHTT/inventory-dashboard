@@ -5,6 +5,7 @@ import { both, region, type Region } from '../../shared/query';
 import { ActionForm, chosenAction, EMPTY_DRAFT, type Draft } from './ActionForm';
 import { ActionHistory } from './ActionHistory';
 import { failureMessage } from './failure';
+import { KeepFocus } from './KeepFocus';
 import { useLogAction } from './useLogAction';
 import type { VehicleView } from './useVehicle';
 import { VehicleDetails } from './VehicleDetails';
@@ -46,6 +47,7 @@ export function VehicleSection({
 
   function submit() {
     if (!settings) return;
+    log.forget();
     setAttempted(true);
     const chosen = chosenAction(draft, settings);
     if (!chosen || draft.note.length > NOTE_LIMIT) return;
@@ -69,14 +71,16 @@ export function VehicleSection({
       {detail && settings && (
         <Card title="Log an action">
           {detail.canLogAction ? (
-            <ActionForm
-              draft={draft}
-              config={settings}
-              attempted={attempted}
-              saving={log.saving}
-              onChange={change}
-              onSubmit={submit}
-            />
+            <KeepFocus fallback={status}>
+              <ActionForm
+                draft={draft}
+                config={settings}
+                attempted={attempted}
+                saving={log.saving}
+                onChange={change}
+                onSubmit={submit}
+              />
+            </KeepFocus>
           ) : (
             <p className="text-sm">
               {detail.vehicle.status === 'sold'
@@ -92,7 +96,7 @@ export function VehicleSection({
         role="group"
         aria-label="Save status"
         // Takes no room, but stays announced, while there is nothing to say.
-        className={log.saving || log.saved || log.error ? undefined : 'sr-only'}
+        className={log.saving || log.saved || log.error ? undefined : 'sr-only focus:not-sr-only'}
       >
         <p role="status" className="text-sm">
           {log.saving ? 'Saving…' : log.saved ? 'Action saved.' : ''}

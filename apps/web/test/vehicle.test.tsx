@@ -184,6 +184,24 @@ describe('moving between the list and a vehicle (against the mock)', () => {
     await tableRows();
   });
 
+  it("does not return the next manager to the earlier one's filters", async () => {
+    await openSignedIn('/?make=Honda&minDays=91');
+    await tableRows();
+    follow('N-DAY91');
+    await details();
+    // Another tab signs in as manager B and tells this one.
+    await signIn('manager.b');
+    const channel = new BroadcastChannel('inventory-session');
+    channel.postMessage('changed');
+
+    await heading('Vehicle not found');
+    channel.close();
+    await screen.findByText('Harbor Auto');
+    follow('Back to dashboard');
+    await tableRows();
+    expect(address()).toBe('/');
+  });
+
   it('shows an unknown vehicle the same way', async () => {
     await openSignedIn('/vehicles/70000000-0000-4000-8000-000000000099');
 

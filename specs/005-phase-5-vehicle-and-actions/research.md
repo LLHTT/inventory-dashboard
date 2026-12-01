@@ -9,7 +9,7 @@
 ## R-02 After a save
 
 - **Decision**: Options-level `onSuccess` calls `onActionLogged`, then returns the invalidation of this vehicle's query, so the form stays disabled until history is current. The form is cleared then.
-- **Rationale**: Options callbacks run even if the screen was left. Invalidation cancels an older read in flight. No response is written into the cache by hand.
+- **Rationale**: Options callbacks run even if the screen was left. A read in flight is cancelled before the invalidation, because invalidation alone keeps the first read of a newly opened screen. The save's state is read from the mutation cache, so a screen opened during a save shows how it ended. No response is written into the cache by hand.
 - **Note**: Inventory queries are dropped when the dashboard leaves the screen (`gcTime: 0`), so the dashboard reads again on return anyway. The callback stays (constitution XII) and is tested directly, because no screen test could tell it is missing.
 
 ## R-03 Failed saves
