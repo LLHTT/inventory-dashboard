@@ -1,6 +1,6 @@
 # ADR-0004: Aging computation — store date in the domain, one aging projection in SQL
 
-**Status:** Accepted, 2026-11-28. The SQL projection is deferred with the backend (ADR-0009).
+**Status:** Superseded by ADR-0011, 2026-12-01.
 
 **Context**
 - **What must use the same definition:** BR-05 requires one function for days in stock, using `store.timezone`. The list (BR-28–31), the KPIs over the filtered set (BR-32–38), the AR-02 check, the action snapshot (MR-03) and the baseline (MR-02) must all agree.

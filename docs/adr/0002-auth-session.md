@@ -1,6 +1,6 @@
 # ADR-0002: Authentication — password login, server-side session cookie (decides OQ-20)
 
-**Status:** Accepted, 2026-11-28
+**Status:** Accepted, 2026-11-28. Password hashing superseded by ADR-0012.
 
 **Context**
 - BR-39 requires login and logout. Unauthenticated requests return no data and write nothing.

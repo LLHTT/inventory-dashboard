@@ -72,7 +72,8 @@ AC-10, AC-11, AC-12 and AC-33 are **deferred with the backend and not tested**.
 
 | Topic | Document |
 |---|---|
-| Delivery scope, phases, test layers | [Frontend plan](docs/frontend-plan.md) |
+| Backend scope, phases, test layers (planned) | [Backend plan](docs/backend-plan.md) |
+| Frontend scope, phases, test layers | [Frontend plan](docs/frontend-plan.md) |
 | Architecture, API, folder structure (whole system) | [System design](docs/system-design.md) |
 | Decisions | [Architecture decision records](docs/adr/) |
 | Domain | [Business rules](docs/domain/business-rules.md), [glossary](docs/domain/glossary.md), [data model](docs/domain/data-model.md), [actions](docs/domain/actions.md), [metrics](docs/domain/metrics.md), [acceptance tests](docs/domain/acceptance-tests.md), [open questions](docs/domain/open-questions.md) |

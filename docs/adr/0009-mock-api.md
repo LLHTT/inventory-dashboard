@@ -1,6 +1,6 @@
 # ADR-0009: Mock API with MSW; business rules in `packages/domain`
 
-**Status:** Accepted, 2026-11-30. Changes the domain placement in ADR-0007; defers ADR-0004.
+**Status:** Accepted, 2026-11-30. Changes the domain placement in ADR-0007; defers ADR-0004. Use of the mock after the backend: ADR-0013.
 
 **Context**
 - This delivery implements the frontend only (constitution, Delivery Scope).
