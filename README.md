@@ -44,21 +44,21 @@ The password is not a secret and protects nothing.
 
 ## What to expect
 
-- **Logged actions stay in your browser.** A refresh, including the automatic one, shows only changes made in the same browser. Another browser or computer does not see them.
+- **Logged actions stay in your browser.** A refresh, including the automatic one, shows only changes made in the same browser. Another browser or computer does not see them. They are also tied to the address, including the port: if the app opens on another port, you are signed out there and the earlier actions are not shown.
 - **The business date is fixed.** Logged actions are dated from 27 November 2026, 1:00 PM EST, which Harbor Auto shows as 10:00 AM PST. Each later action is dated just after the latest one, not at your clock's time. Days in stock do not advance.
-- **Sessions follow real time.** You are signed out after 8 idle hours, and each sign-in name allows 5 attempts in 15 minutes.
-- **To start again**, run `inventoryMock.reset()` in the browser's developer tools console. It removes all mock data from that browser, signs you out and reloads. [More demo controls](packages/mock-api/README.md#demo-controls) force delays and errors.
+- **Sessions follow real time.** A session ends after 8 hours without a request. A visible, signed-in screen refreshes itself every minute, so leaving it open does not sign you out. Each sign-in name allows 5 attempts in 15 minutes.
+- **To start again**, run `inventoryMock.reset()` in the browser's developer tools console. It removes the mock data this browser holds for the current address, signs you out and reloads. [More demo controls](packages/mock-api/README.md#demo-controls) force delays and errors.
 
 ## Checks
 
-Before the browser tests, download the test browser once: `pnpm exec playwright install chromium` (on Linux, add `--with-deps`).
+Before `pnpm test:e2e` or `pnpm check:violations`, download the test browser once: `pnpm exec playwright install chromium` (on Linux, add `--with-deps`).
 
 | Command | Runs | Needs Docker |
 |---|---|---|
 | `pnpm check` | Types, lint, architecture rules, unit to integration tests, acceptance coverage | No |
 | `pnpm test:e2e` | Browser, accessibility and keyboard tests on the production build; uses port 4173 | No |
-| `pnpm test:visual` | Screens against the approved images | Yes |
-| `pnpm check:violations` | Proof that each check rejects a violation; takes about 10 minutes and edits files while it runs, then restores them | Yes |
+| `pnpm test:visual` | Screens against the approved images; uses port 4174 | Yes |
+| `pnpm check:violations` | Proof that each check rejects a violation; takes about 10 minutes, uses ports 4173 and 4174, and edits files while it runs, then restores them | Yes |
 
 Docker can be Docker Desktop or Colima (`colima start`).
 
@@ -75,7 +75,7 @@ AC-10, AC-11, AC-12 and AC-33 are **deferred with the backend and not tested**.
 | Delivery scope, phases, test layers | [Frontend plan](docs/frontend-plan.md) |
 | Architecture, API, folder structure (whole system) | [System design](docs/system-design.md) |
 | Decisions | [Architecture decision records](docs/adr/) |
-| Business rules and acceptance criteria | [Business rules](docs/domain/business-rules.md), [acceptance tests](docs/domain/acceptance-tests.md), [open questions](docs/domain/open-questions.md) |
+| Domain | [Business rules](docs/domain/business-rules.md), [glossary](docs/domain/glossary.md), [data model](docs/domain/data-model.md), [actions](docs/domain/actions.md), [metrics](docs/domain/metrics.md), [acceptance tests](docs/domain/acceptance-tests.md), [open questions](docs/domain/open-questions.md) |
 | Design system | [Design system](docs/design-system/README.md) |
 | Mock accounts, controls and data | [Mock API](packages/mock-api/README.md) |
 | Project principles | [Constitution](.specify/memory/constitution.md) |
