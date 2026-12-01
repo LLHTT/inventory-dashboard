@@ -73,3 +73,7 @@ Setup → Foundational → US1 → US2 → US3 → Polish. US2 needs the screen 
 ## Strategy
 
 US1 alone is a usable read-only screen. US2 delivers the phase's purpose. All three ship in one pull request.
+
+## Phase 7: Convergence
+
+- [X] T027 Return from a vehicle to a later page in `apps/web/test/vehicle.test.tsx`, not only the first, per US1/AC6 (partial)

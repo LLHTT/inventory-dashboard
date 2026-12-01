@@ -151,15 +151,15 @@ describe('vehicle details (against the mock)', () => {
 
 describe('moving between the list and a vehicle (against the mock)', () => {
   it('opens a row and returns to the same filters and page', async () => {
-    await openSignedIn('/?minDays=1&page=1');
-    await tableRows();
-    follow('N-DAY91');
+    await openSignedIn('/?minDays=1&page=2');
+    const [first] = await tableRows();
+    follow(first!['Stock number']!);
     await details();
 
     expect(address()).toMatch(/^\/vehicles\//);
     follow('Back to dashboard');
-    await tableRows();
-    expect(address()).toBe('/?minDays=1&page=1');
+    expect((await tableRows())[0]).toEqual(first);
+    expect(address()).toBe('/?minDays=1&page=2');
   });
 
   it('returns to the unfiltered dashboard after a direct visit', async () => {
