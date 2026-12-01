@@ -41,6 +41,8 @@ The fixes of pass 2 were verified by the checks, not by a third review.
 
 Pressing "Try again", or an automatic refresh of a failed region, removes the focused button and the focus returns to the page. Every control stays reachable by keyboard. A fix belongs in how `StateView` regions manage focus, which is a design-system change.
 
+Addressed after Phase 5 by `KeepFocus`, on branch `fix-phase-5-open-findings`.
+
 ## Deviations
 
 - `packages/contracts` changed: locales, currency codes and time zones must be readable by the formatter.

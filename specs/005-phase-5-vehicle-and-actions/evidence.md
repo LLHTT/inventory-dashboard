@@ -70,6 +70,8 @@ The fixes of pass 2 were verified by the checks, not by a third review.
 | If an open vehicle is read again as not found while a control has the focus, the focus returns to the page | Cannot happen with the mock short of a data reset |
 | `controls.test.ts` "delays one route or all of them" failed once: an undelayed call took 60 ms against a 55 ms limit | Older test, unchanged here. Loosening it is a change to a check and needs the owner |
 
+After the merge, branch `fix-phase-5-open-findings` addressed the first, second and fourth findings above. The third is still open. One narrower case of the first remains: after a session expires, a reload of the sign-in screen followed by another manager signing in still returns to the earlier address with its filters. Also open: if "Try again" on the sign-in screen finds a valid session, the focus returns to the page on the screen that follows.
+
 ## Deviations
 
 - The vehicle details are a two-column table, not a list of terms, so that no new way to show a missing value was needed.

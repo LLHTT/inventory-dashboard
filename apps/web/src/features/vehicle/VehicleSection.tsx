@@ -1,11 +1,12 @@
 import { NOTE_LIMIT, type Config } from '@inventory/contracts';
 import { useState } from 'react';
 import { Card, StateView } from '../../shared/design-system/ui';
+import { KeepFocus } from '../../shared/focus';
 import { both, region, type Region } from '../../shared/query';
 import { ActionForm, chosenAction, EMPTY_DRAFT, type Draft } from './ActionForm';
 import { ActionHistory } from './ActionHistory';
 import { failureMessage } from './failure';
-import { KeepFocus } from './KeepFocus';
+import { FocusFallback } from './FocusFallback';
 import { useLogAction } from './useLogAction';
 import type { VehicleView } from './useVehicle';
 import { VehicleDetails } from './VehicleDetails';
@@ -60,7 +61,7 @@ export function VehicleSection({
   }
 
   return (
-    <>
+    <KeepFocus stacked>
       {data.state === 'loading' ? (
         <StateView state="loading" message="Loading vehicle…" />
       ) : data.state === 'error' ? (
@@ -71,7 +72,7 @@ export function VehicleSection({
       {detail && settings && (
         <Card title="Log an action">
           {detail.canLogAction ? (
-            <KeepFocus fallback={status}>
+            <FocusFallback fallback={status}>
               <ActionForm
                 draft={draft}
                 config={settings}
@@ -80,7 +81,7 @@ export function VehicleSection({
                 onChange={change}
                 onSubmit={submit}
               />
-            </KeepFocus>
+            </FocusFallback>
           ) : (
             <p className="text-sm">
               {detail.vehicle.status === 'sold'
@@ -108,6 +109,6 @@ export function VehicleSection({
       {detail && settings && (
         <ActionHistory detail={detail} config={settings} timeZone={timeZone} />
       )}
-    </>
+    </KeepFocus>
   );
 }

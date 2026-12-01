@@ -155,3 +155,36 @@ test.describe('in the gallery', () => {
     await expect(button).toHaveCSS('transition-duration', '0s');
   });
 });
+
+// A real browser drops the focus of a removed or hidden element in its own way.
+test('"Try again" keeps the keyboard focus on the screen', async ({ page }) => {
+  await openDashboard(page);
+  await page.evaluate(() => window.inventoryMock?.fail('INTERNAL', 'dataQuality'));
+  await page.reload();
+  const button = page.getByRole('button', { name: 'Try again' });
+  await expect(button).toBeVisible();
+
+  await page.evaluate(() => window.inventoryMock?.clear());
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('region', { name: 'Rows not imported' })).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
+});
+
+test('a failed session check takes the focus and does not drop it', async ({ page }) => {
+  await openDashboard(page);
+  await page.getByLabel('Minimum days').focus();
+  await page.evaluate(() => {
+    window.inventoryMock?.fail('INTERNAL', 'me');
+    window.dispatchEvent(new Event('focus'));
+  });
+  const button = page.getByRole('button', { name: 'Try again' });
+  await expect(button).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(button).toBeFocused();
+
+  await page.evaluate(() => window.inventoryMock?.clear());
+  await page.keyboard.press('Enter');
+  await dashboardReady(page);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
+});

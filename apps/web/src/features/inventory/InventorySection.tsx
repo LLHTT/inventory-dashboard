@@ -1,6 +1,7 @@
 import type { Config } from '@inventory/contracts';
 import { useRef, useState } from 'react';
 import { StateView } from '../../shared/design-system/ui';
+import { KeepFocus } from '../../shared/focus';
 import { both, region, type Region } from '../../shared/query';
 import { FilterBar } from './FilterBar';
 import { InventoryTable, type VehicleLink } from './InventoryTable';
@@ -42,15 +43,17 @@ export function InventorySection({
   return (
     <>
       <FilterBar search={search} onUnreadable={report} />
-      {invalid ? (
-        <StateView state="empty" message={`${FIX} the figures.`} />
-      ) : data.state === 'loading' ? (
-        <StateView state="loading" message="Loading figures…" />
-      ) : data.state === 'error' ? (
-        <StateView state="error" message="The figures could not be loaded." onRetry={data.retry} />
-      ) : (
-        <KpiBar kpis={data.data[0].kpis} config={data.data[1]} />
-      )}
+      <KeepFocus>
+        {invalid ? (
+          <StateView state="empty" message={`${FIX} the figures.`} />
+        ) : data.state === 'loading' ? (
+          <StateView state="loading" message="Loading figures…" />
+        ) : data.state === 'error' ? (
+          <StateView state="error" message="The figures could not be loaded." onRetry={data.retry} />
+        ) : (
+          <KpiBar kpis={data.data[0].kpis} config={data.data[1]} />
+        )}
+      </KeepFocus>
       <div
         ref={results}
         role="group"
@@ -58,25 +61,27 @@ export function InventorySection({
         tabIndex={-1}
         className="min-w-0"
       >
-        {invalid ? (
-          <StateView state="empty" message={`${FIX} the vehicles.`} />
-        ) : data.state === 'loading' ? (
-          <StateView state="loading" message="Loading inventory…" />
-        ) : data.state === 'error' ? (
-          <StateView
-            state="error"
-            message="The inventory could not be loaded."
-            onRetry={data.retry}
-          />
-        ) : (
-          <InventoryTable
-            inventory={data.data[0]}
-            config={data.data[1]}
-            search={search}
-            onPage={showPage}
-            vehicleLink={vehicleLink}
-          />
-        )}
+        <KeepFocus>
+          {invalid ? (
+            <StateView state="empty" message={`${FIX} the vehicles.`} />
+          ) : data.state === 'loading' ? (
+            <StateView state="loading" message="Loading inventory…" />
+          ) : data.state === 'error' ? (
+            <StateView
+              state="error"
+              message="The inventory could not be loaded."
+              onRetry={data.retry}
+            />
+          ) : (
+            <InventoryTable
+              inventory={data.data[0]}
+              config={data.data[1]}
+              search={search}
+              onPage={showPage}
+              vehicleLink={vehicleLink}
+            />
+          )}
+        </KeepFocus>
       </div>
     </>
   );

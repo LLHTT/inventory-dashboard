@@ -14,6 +14,8 @@ afterEach(() => {
   vi.useRealTimers();
   focusManager.setFocused(undefined);
   forgetSession();
+  // History ownership is kept per tab; each test is a new one.
+  sessionStorage.clear();
   window.history.replaceState(null, '', '/');
   server.events.removeAllListeners();
   server.resetHandlers();

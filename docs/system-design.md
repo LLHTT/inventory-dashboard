@@ -409,6 +409,7 @@ apps/web/src/
   shared/config/  useConfig, its query key and a refresh
   shared/format/  money and date formatting (formats from /config)
   shared/vehicle/ names of vehicle status, type and VIN problems
+  shared/focus/   KeepFocus: the focus stays in a region whose content is replaced
   features/auth/       index.ts, queryKeys.ts, LoginForm, SignOutButton, useMe, useLogin, useLogout
   features/inventory/  index.ts, queryKeys.ts, InventorySection, SyncStatus, KpiBar, FilterBar, InventoryTable, useInventorySearch (URL ↔ filters)
   features/data-quality/ index.ts, queryKeys.ts, DqPanel, useDataQuality
@@ -434,6 +435,7 @@ apps/web/src/
 **Auth handling**
 - `RequireAuth` wraps the protected routes and uses `useMe`. If a later session check fails, the open screen is hidden with React `Activity`: it keeps what was typed and requests nothing until the check succeeds.
 - The API client reports an `UNAUTHENTICATED` answer to `app/`, which replaces the query cache and goes to `/login?next=…`. `next` is followed only if it is an address of this app, and its filters are dropped when another manager signs in.
+- Each history entry is recorded with the manager who saw it (`sessionStorage`, user IDs only), so another manager returning to it gets it without its filters.
 - Sign-in, sign-out and expiry tell the other tabs of the browser (`BroadcastChannel`), which replace their caches too.
 - No token is ever readable by JS: the session lives in an httpOnly cookie. The CSRF token is held in memory only.
 

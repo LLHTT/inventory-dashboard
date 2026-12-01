@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 /** If its content is removed while holding the focus, the focus moves to `fallback`. */
-export function KeepFocus({
+export function FocusFallback({
   fallback,
   children,
 }: {
