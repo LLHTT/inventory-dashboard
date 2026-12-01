@@ -33,7 +33,7 @@ description: "Tasks for Phase 5: vehicle and actions"
 - [ ] T009 [US1] Create `src/features/vehicle/VehicleSection.tsx`: loading, error and ready states over vehicle and configuration (data-model.md "Vehicle view"; FR-015, FR-016)
 - [ ] T010 [US1] Create `src/app/VehiclePage.tsx` (header, back link, not-found view) and `src/app/useSignOutRedirect.ts`, use the hook in `src/app/DashboardPage.tsx`, add `/vehicles/:id` under RequireAuth in `src/app/routes.tsx` (research R-05, R-06; data-model.md "Return address"; FR-001, FR-003)
 - [ ] T011 [US1] Link the stock number cell in `src/features/inventory/InventoryTable.tsx` with a target passed from `src/app/DashboardPage.tsx` through `InventorySection.tsx` (research R-06; contracts/ui.md "Dashboard change"; FR-002, FR-017)
-- [ ] T012 [US1] Write `test/vehicle.test.tsx`: spec US1 scenarios 1–7 and edge cases for missing values, missing stock number, sold, unrecognised status, empty history and malformed ID; AC-02, AC-08 (history), AC-27 and AC-29 (label) and AC-23 against the other store; remove AC-02, 27 and 29 from `quality/ac-pending.json`; update affected cases in `test/inventory.test.tsx` and `test/access.test.tsx`
+- [ ] T012 [US1] Write `test/vehicle.test.tsx`: spec US1 scenarios 1–7 and edge cases for missing values, missing stock number, sold, unrecognised status, empty history, malformed ID and an address below a vehicle; AC-02, AC-08 (history), AC-27 and AC-29 (label) and AC-23 against the other store; remove AC-02, 27 and 29 from `quality/ac-pending.json`; update affected cases in `test/inventory.test.tsx` and `test/access.test.tsx`
 - [ ] T013 [US1] Extend `test/screens.test.tsx` so `/vehicles/:id` is asserted among the guarded screens and manager B gets not found for a store A vehicle (spec US1 scenario 8; FR-025)
 
 ## Phase 4: User Story 2 - Log an action (P2)
@@ -58,7 +58,7 @@ description: "Tasks for Phase 5: vehicle and actions"
 
 ## Phase 6: Polish and checks
 
-- [ ] T020 Add J1 steps 5–7 to the J1 journey and add J2 and J4 in `e2e/journeys.spec.ts`, with a real double-click during a delayed save in `e2e/actions.spec.ts`; move the J1 title used by C-42 in `quality/violations/cases.js` with it (FR-022, FR-023)
+- [ ] T020 Add J1 steps 5–7 to the J1 journey and add J2 and J4 in `e2e/journeys.spec.ts` (J2 gets the store B vehicle address without the sign-out button, so C-42 still fails exactly two journeys), with a real double-click during a delayed save in `e2e/actions.spec.ts`; move the J1 title used by C-42 in `quality/violations/cases.js` with it (FR-022, FR-023)
 - [ ] T021 [P] Add the vehicle screen (ready, sold, invalid form, failed save, not found) to `e2e/a11y.spec.ts`, `e2e/keyboard.spec.ts` and `e2e/layout.spec.ts` (FR-019; spec edge case on narrow screens)
 - [ ] T022 Add C-43, C-44 and C-45 to `quality/violations/cases.js` and extend the required IDs to C-45 in `scripts/violations.js` (spec Check Inventory; FR-027)
 - [ ] T023 Rewrite the dashboard and gallery images in `e2e/__screenshots__/` with `pnpm test:visual:update` and review each difference (FR-026)

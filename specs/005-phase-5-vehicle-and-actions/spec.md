@@ -105,7 +105,7 @@ Waiting, failure and changes elsewhere are shown plainly, and a manager never lo
 
 **History**
 
-- **FR-007**: History MUST list every event received, newest first, with action label, note, user name, and date and time in the store's time zone with the zone named. Previous-stay events MUST be labelled "Previous stay" in words. History MUST offer no edit or delete.
+- **FR-007**: Except for a sold vehicle (A-03), history MUST list every event received, newest first, with action label, note, user name, and date and time in the store's time zone with the zone named. Previous-stay events MUST be labelled "Previous stay" in words. History MUST offer no edit or delete.
 
 **Action form**
 
@@ -119,7 +119,7 @@ Waiting, failure and changes elsewhere are shown plainly, and a manager never lo
 
 **States and freshness**
 
-- **FR-015**: The vehicle data, history and form MUST each have loading and error states, history an empty state, and errors a retry, as the design-system patterns define.
+- **FR-015**: The vehicle data, history and form come from one view, which MUST have a loading state and an error state with retry; history MUST have an empty state, as the design-system patterns define.
 - **FR-016**: The screen MUST read the vehicle again on window focus and every 60 seconds while visible, never label it live, never keep old values after a failed read, and keep what the manager typed.
 
 **Structure**
