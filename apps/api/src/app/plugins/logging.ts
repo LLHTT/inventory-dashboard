@@ -33,10 +33,18 @@ function serializeError(error: unknown) {
     type: first?.name ?? 'Error',
     message: `${context}${reason}`,
     code: typeof first?.code === 'string' ? first.code : undefined,
-    // The first line of a stack is the message, which is given above.
-    stack: first?.stack?.split('\n').slice(1).join('\n') ?? '',
+    stack: frames(first),
+    // Where it was caught and wrapped, when that is another place.
+    wrappedAt: first === outer ? undefined : frames(outer),
   };
 }
+
+/** The call sites only: the other lines of a stack repeat the message and its values. */
+const frames = (error: Error | undefined) =>
+  (error?.stack ?? '')
+    .split('\n')
+    .filter((line) => line.startsWith('    at '))
+    .join('\n');
 
 export function logOptions(
   level: string,

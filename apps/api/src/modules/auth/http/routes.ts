@@ -1,4 +1,5 @@
 import { loginRequestSchema, type LoginRequest, type Me } from '@inventory/contracts';
+import { normalizeIP } from '@fastify/rate-limit';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createHash } from 'node:crypto';
 import { ApiError } from '../../../shared/http/apiError';
@@ -9,16 +10,21 @@ import type { Account } from '../application/ports';
 const ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60_000;
 const LOGGED_NAME = 100;
+const LIMIT_KEYS = 100_000;
 
 /** A short key for each address and name, however long the name is. */
 const limitKey = (ip: string, loginIdentifier: string) =>
-  createHash('sha256').update(JSON.stringify([ip, loginIdentifier])).digest('base64url');
+  createHash('sha256')
+    // One IPv6 network holds more addresses than any limit could count apart.
+    .update(JSON.stringify([normalizeIP(ip), loginIdentifier]))
+    .digest('base64url');
 
 /**
- * A new session with its own ID, so that one planted before sign-in is worthless. The old
- * one is removed rather than replaced: two sign-ins of one browser then both succeed. The
- * first write holds the user and the token secret, so that requests that run at once, each
- * saving the session as it found it, cannot lose them.
+ * Gives the request a new session with its own ID, so that one planted before sign-in is
+ * worthless. The old one is left alone here: it goes only once the sign-in has succeeded,
+ * and two sign-ins of one browser then both succeed. The first write holds the user and the
+ * token secret, so that requests that run at once, each saving the session as it found it,
+ * cannot lose them.
  */
 async function startSession(
   app: FastifyInstance,
@@ -26,13 +32,32 @@ async function startSession(
   reply: FastifyReply,
   account: Account,
 ) {
-  if (request.session.isPersisted()) await request.session.destroy();
   // An empty cookie value gives the request a session that no store holds yet.
   await new Promise<void>((resolve) => app.decryptSession('', request, () => resolve()));
   request.session.userId = account.user.id;
   request.session.storeId = account.store.id;
   reply.generateCsrf();
   await request.session.save();
+}
+
+/** The session of one sign-in: the new one starts, then the old one is removed. */
+function newSession(app: FastifyInstance, request: FastifyRequest, reply: FastifyReply) {
+  const old = request.session.isPersisted() ? request.session.sessionStoreId : null;
+  const removalFailed = (error: unknown) =>
+    request.log.warn({ err: error }, 'A session was not removed.');
+  return {
+    start: (account: Account) => startSession(app, request, reply, account),
+    end: () => request.session.destroy().catch(removalFailed),
+    async removeOld() {
+      if (old === null) return;
+      await new Promise<void>((resolve) =>
+        request.sessionStore.destroy(old, (error) => {
+          if (error) removalFailed(error);
+          resolve();
+        }),
+      );
+    },
+  };
 }
 
 export interface AuthRouteDependencies extends LoginDependencies {
@@ -61,11 +86,6 @@ export function registerAuthRoutes(app: FastifyInstance, dependencies: AuthRoute
   const login = createLogin(dependencies);
   const { sessionCookie, secureCookie, deleteExpiredSessions } = dependencies;
 
-  const newSession = (request: FastifyRequest, reply: FastifyReply) => ({
-    start: (account: Account) => startSession(app, request, reply, account),
-    end: () => request.session.destroy(),
-  });
-
   registerRoute(
     app,
     'login',
@@ -76,14 +96,16 @@ export function registerAuthRoutes(app: FastifyInstance, dependencies: AuthRoute
         request.log.error('COOKIE_SECURE is true, but the request did not arrive over HTTPS.');
         throw new ApiError('INTERNAL');
       }
-      await deleteExpiredSessions().catch((error: unknown) =>
-        request.log.warn({ err: error }, 'Expired sessions were not removed.'),
-      );
-      const account = await login(loginIdentifier, password, newSession(request, reply));
+      const session = newSession(app, request, reply);
+      const account = await login(loginIdentifier, password, session);
       if (!account) {
         loginFailed(request, 'bad_credentials');
         throw new ApiError('INVALID_CREDENTIALS');
       }
+      await session.removeOld();
+      await deleteExpiredSessions().catch((error: unknown) =>
+        request.log.warn({ err: error }, 'Expired sessions were not removed.'),
+      );
       return account;
     },
     {
@@ -91,6 +113,8 @@ export function registerAuthRoutes(app: FastifyInstance, dependencies: AuthRoute
         rateLimit: {
           max: ATTEMPTS,
           timeWindow: WINDOW_MS,
+          // The keys kept: they are short, and a flood of names must not push one out.
+          cache: LIMIT_KEYS,
           // Needs the parsed body, which holds the sign-in name.
           hook: 'preHandler',
           keyGenerator: (request: FastifyRequest) =>

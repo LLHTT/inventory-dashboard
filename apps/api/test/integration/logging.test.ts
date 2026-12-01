@@ -108,6 +108,14 @@ describe('logs', () => {
 
       expect(response.statusCode).toBe(500);
       expect(errorEnvelopeSchema.parse(response.json()).error.code).toBe('INTERNAL');
+      // A refusal keeps its own answer, although the session cannot be saved after it.
+      const refused = await api.app.inject({
+        method: 'POST',
+        url: '/api/auth/logout',
+        cookies: { sid: session.cookie },
+      });
+      expect(refused.statusCode).toBe(403);
+      expect(errorEnvelopeSchema.parse(refused.json()).error.code).toBe('CSRF');
       expect(response.body).not.toMatch(/query|update|disk/i);
       expect(api.logs()).toContain('the disk is full');
       for (const secret of secrets) expect(api.logs()).not.toContain(secret);

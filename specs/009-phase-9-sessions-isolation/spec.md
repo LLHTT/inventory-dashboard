@@ -74,7 +74,8 @@ A manager signs in with a demo account, the server remembers the session, and th
 - **A-02**: The sign-in limit uses the plugin's fixed window of 15 minutes from the first attempt, kept in memory: a restart clears it.
 - **A-03**: The API trusts no proxy unless `TRUSTED_PROXY` names it; Phase 12 sets it. With `COOKIE_SECURE=true`, a sign-in that did not arrive over HTTPS fails and says why in the log.
 - **A-04**: `COOKIE_SECURE=true` sends the cookie only over HTTPS; local runs use `false`.
-- **A-05**: Expired sessions are deleted when someone signs in.
+- **A-05**: Expired sessions are deleted after a successful sign-in. A sign-in that fails leaves the browser's earlier session as it was.
+- **A-08**: The sign-in limit counts the addresses of one IPv6 /64 network together, and keeps up to 100,000 counters.
 - **A-06**: `authz.cross_store_denied` comes with the vehicle routes (Phase 11).
 - **A-07**: New dependencies, all named by ADR-0002: `@fastify/cookie`, `@fastify/session`, `@fastify/csrf-protection`, `@fastify/rate-limit`.
 

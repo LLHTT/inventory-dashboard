@@ -91,6 +91,24 @@ describe('signing in', () => {
     expect(await rows('select * from session')).toEqual([]);
   });
 
+  it('leaves the session a browser had when a new sign-in fails', async () => {
+    const first = await api.signIn(A);
+    await api.close();
+    api = await startApi(db, (dependencies) => ({
+      ...dependencies,
+      auth: {
+        ...dependencies.auth,
+        activity: { record: () => Promise.reject(new Error('The disk is full.')) },
+      },
+    }));
+
+    const failed = await api.login(B, PASSWORD, first.cookie);
+
+    expect(failed.statusCode).toBe(500);
+    expect((await me(first.cookie)).statusCode).toBe(200);
+    expect(await rows('select * from session')).toHaveLength(1);
+  });
+
   it('replaces the session and its ID when a signed-in browser signs in', async () => {
     const first = await api.signIn(A);
 

@@ -12,6 +12,7 @@ export interface LoginDependencies {
 export interface NewSession {
   /** Stored before it resolves. */
   start(account: Account): Promise<void>;
+  /** Never fails: a failure is only logged. */
   end(): Promise<void>;
 }
 

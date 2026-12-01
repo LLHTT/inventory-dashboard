@@ -5,6 +5,8 @@ const databaseSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 });
 
+const address = z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]);
+
 const apiSchema = databaseSchema.extend({
   APP_ENV: z.enum(['development', 'test', 'production']),
   PORT: z
@@ -19,7 +21,18 @@ const apiSchema = databaseSchema.extend({
   TRUSTED_PROXY: z
     .string()
     .optional()
-    .transform((value) => value || undefined),
+    .transform((value) =>
+      (value ?? '')
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean),
+    )
+    // One problem for the whole setting, so that its name is what is reported.
+    .refine(
+      (entries) => entries.every((entry) => address.safeParse(entry).success),
+      'must be addresses or ranges, separated by commas',
+    )
+    .transform((entries) => entries.join(',') || undefined),
 });
 
 type Environment = Record<string, string | undefined>;

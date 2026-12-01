@@ -41,6 +41,6 @@ export async function registerSessions(app: FastifyInstance, settings: SessionSe
     // The header only: the body is not read when the token is checked.
     getToken: (request) => request.headers['x-csrf-token'] as string | undefined,
   });
-  // Only the routes that ask for it. The keys are short, so many fit.
-  await app.register(rateLimit, { global: false, cache: 100_000 });
+  // Only the routes that ask for it.
+  await app.register(rateLimit, { global: false });
 }
