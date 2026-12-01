@@ -432,7 +432,7 @@ apps/web/src/
 - The dashboard refetches on window focus and every 60 seconds while visible, shows "last synced at" and never labels data as live (BR-17). A failed refresh shows the error instead of the old data.
 
 **Auth handling**
-- `RequireAuth` wraps the protected routes and uses `useMe`.
+- `RequireAuth` wraps the protected routes and uses `useMe`. If a later session check fails, the open screen is hidden with React `Activity`: it keeps what was typed and requests nothing until the check succeeds.
 - The API client reports an `UNAUTHENTICATED` answer to `app/`, which replaces the query cache and goes to `/login?next=…`. `next` is followed only if it is an address of this app, and its filters are dropped when another manager signs in.
 - Sign-in, sign-out and expiry tell the other tabs of the browser (`BroadcastChannel`), which replace their caches too.
 - No token is ever readable by JS: the session lives in an httpOnly cookie. The CSRF token is held in memory only.

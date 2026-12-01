@@ -1,5 +1,5 @@
 import { NOTE_LIMIT, type Config } from '@inventory/contracts';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Card, StateView } from '../../shared/design-system/ui';
 import { both, region, type Region } from '../../shared/query';
 import { ActionForm, chosenAction, EMPTY_DRAFT, type Draft } from './ActionForm';
@@ -29,7 +29,7 @@ export function VehicleSection({
   const data = both(region(view.query), config);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [attempted, setAttempted] = useState(false);
-  const status = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState<HTMLDivElement | null>(null);
   const log = useLogAction(view.id, {
     onActionLogged,
     onSaved: () => {
@@ -52,7 +52,7 @@ export function VehicleSection({
     const chosen = chosenAction(draft, settings);
     if (!chosen || draft.note.length > NOTE_LIMIT) return;
     // The button is about to be disabled, which would drop the keyboard focus.
-    status.current?.focus();
+    status?.focus();
     log.save({
       actionCode: chosen.code,
       ...(draft.note.trim() ? { note: draft.note } : {}),
@@ -91,7 +91,7 @@ export function VehicleSection({
         </Card>
       )}
       <div
-        ref={status}
+        ref={setStatus}
         tabIndex={-1}
         role="group"
         aria-label="Save status"

@@ -4,10 +4,15 @@ import {
   useMutation,
   useMutationState,
   useQueryClient,
+  type Mutation,
 } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { ApiError, apiPost } from '../../shared/api';
 import { useRefreshConfig } from '../../shared/config';
 import { vehicleKeys } from './queryKeys';
+
+/** Saves whose result a screen has shown. A later visit does not repeat them. */
+const shown = new WeakSet<Mutation>();
 
 interface Effects {
   /** Tells the app that another feature's data is out of date. */
@@ -23,21 +28,43 @@ export function useLogAction(id: string, { onActionLogged, onSaved }: Effects) {
   const mutationKey = vehicleKeys.logAction(id);
   // Held by the query cache, so it is still true after leaving the screen and returning.
   const saving = useIsMutating({ mutationKey }) > 0;
-  // Also from the cache, so that a screen opened during a save learns how it ended.
+  const filters = { mutationKey, exact: true };
+  const [earlier] = useState(
+    () =>
+      new Set(
+        client
+          .getMutationCache()
+          .findAll(filters)
+          .filter((save) => shown.has(save)),
+      ),
+  );
+  // From the cache, so that a screen opened during or after a save learns how it ended.
   const last = useMutationState({
-    filters: { mutationKey, exact: true },
-    select: ({ state }) => ({ status: state.status, error: state.error }),
-  }).at(-1);
+    filters,
+    select: (save) => ({
+      save: save as Mutation,
+      status: save.state.status,
+      error: save.state.error,
+    }),
+  })
+    .filter(({ save }) => !earlier.has(save))
+    .at(-1);
+
+  useEffect(() => {
+    if (last && last.status !== 'pending') shown.add(last.save);
+  });
 
   async function reread() {
-    const filters = { queryKey: vehicleKeys.detail(id), exact: true };
+    const detail = { queryKey: vehicleKeys.detail(id), exact: true };
     // A read still on its way may predate the save, also the first one of a new screen.
-    await client.cancelQueries(filters);
-    await client.invalidateQueries(filters);
+    await client.cancelQueries(detail);
+    await client.invalidateQueries(detail);
   }
 
   const mutation = useMutation({
     mutationKey,
+    // Kept until it is replaced or the session ends, never dropped while on screen.
+    gcTime: Infinity,
     mutationFn: (body: LogActionRequest) =>
       apiPost(`/vehicles/${id}/actions`, logActionResponseSchema, { body }),
     onSuccess: async () => {
@@ -49,7 +76,8 @@ export function useLogAction(id: string, { onActionLogged, onSaved }: Effects) {
       if (error instanceof ApiError && error.code === 'INVALID_ACTION_CODE') {
         void refreshConfig();
       }
-      void reread();
+      // The form stays disabled until the history to check is current.
+      return reread();
     },
   });
 
@@ -60,8 +88,8 @@ export function useLogAction(id: string, { onActionLogged, onSaved }: Effects) {
     /** Clears the result of the last save. */
     forget() {
       const cache = client.getMutationCache();
-      for (const earlier of cache.findAll({ mutationKey, exact: true })) {
-        if (earlier.state.status !== 'pending') cache.remove(earlier);
+      for (const save of cache.findAll(filters)) {
+        if (save.state.status !== 'pending') cache.remove(save);
       }
     },
     save(body: LogActionRequest) {

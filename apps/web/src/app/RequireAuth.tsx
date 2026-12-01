@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Activity, useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useMe } from '../features/auth';
 import { ApiError } from '../shared/api';
@@ -44,13 +44,16 @@ export function RequireAuth() {
           )}
         </PageLayout>
       )}
-      {/* A screen already open is hidden, not removed, so that typed text survives. */}
+      {/*
+        A screen already open is hidden, not removed, so that typed text survives. While
+        hidden, its effects are off, so it requests and refreshes nothing.
+      */}
       {me.data && (
-        <div hidden={!ready}>
+        <Activity mode={ready ? 'visible' : 'hidden'}>
           <SignedInContext.Provider value={me.data}>
             <Outlet />
           </SignedInContext.Provider>
-        </div>
+        </Activity>
       )}
     </>
   );

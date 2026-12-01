@@ -1,11 +1,12 @@
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 /** If its content is removed while holding the focus, the focus moves to `fallback`. */
 export function KeepFocus({
   fallback,
   children,
 }: {
-  fallback: RefObject<HTMLElement | null>;
+  /** `null` until it is on the page; held in state so that its arrival is seen. */
+  fallback: HTMLElement | null;
   children: ReactNode;
 }) {
   const content = useRef<HTMLDivElement>(null);
@@ -13,9 +14,8 @@ export function KeepFocus({
   // A layout effect is undone while the content is still on the page.
   useLayoutEffect(() => {
     const element = content.current;
-    const target = fallback.current;
     return () => {
-      if (element?.contains(document.activeElement)) target?.focus();
+      if (element?.contains(document.activeElement)) fallback?.focus();
     };
   }, [fallback]);
 

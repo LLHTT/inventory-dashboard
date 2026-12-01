@@ -253,6 +253,67 @@ describe('what a failure must not take away (against the mock)', () => {
     expect(saveButton()).toBeEnabled();
   });
 
+  it('does not repeat a result that was already shown', async () => {
+    await openVehicle('N-DAY91');
+    draft();
+    press('Save action');
+    await screen.findByText('Action saved.');
+    follow('Back to dashboard');
+    await tableRows();
+    follow('N-DAY91');
+    await details();
+
+    expect(screen.queryByText('Action saved.')).not.toBeInTheDocument();
+  });
+
+  it('shows once how a save ended while the screen was left', async () => {
+    await openVehicle('N-DAY91');
+    mock.delay(100, 'logAction');
+    mock.fail('INTERNAL', 'logAction');
+    draft();
+    press('Save action');
+    follow('Back to dashboard');
+    await tableRows();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    mock.clear();
+    follow('N-DAY91');
+    await details();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(UNKNOWN);
+    follow('Back to dashboard');
+    await tableRows();
+    follow('N-DAY91');
+    await details();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('stays disabled after a failure until the history has been read again', async () => {
+    await openVehicle('N-DAY91');
+    mock.fail('INTERNAL', 'logAction');
+    mock.delay(400, 'vehicle');
+    const requests = recordRequests();
+    draft();
+    press('Save action');
+    await waitFor(() => expect(reads(requests)).toHaveLength(1));
+
+    expect(saveButton()).toBeDisabled();
+    expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent(UNKNOWN);
+    expect(saveButton()).toBeEnabled();
+  });
+
+  it('asks for no store data while the session cannot be checked', async () => {
+    await openVehicle('N-DAY91');
+    mock.fail('INTERNAL', 'me');
+    fireEvent(window, new Event('focus'));
+    await screen.findByText('Your session could not be checked.');
+    const requests = recordRequests();
+    fireEvent(window, new Event('focus'));
+    await waitFor(() => expect(requests).toContain('GET /auth/me'));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(requests.filter((request) => !request.includes('/auth/'))).toEqual([]);
+  });
+
   it('does not show a read from before the save as current after returning', async () => {
     const { id } = await openVehicle('N-DAY91');
     const before = await apiGet(`/vehicles/${id}`, vehicleDetailSchema);
