@@ -22,6 +22,8 @@ export interface CallOptions {
   rawBody?: string;
   contentType?: string;
   token?: string;
+  /** The idempotency key of a submission. */
+  key?: string;
 }
 
 /** A mock of its own for each test file, started fresh before every test. */
@@ -55,6 +57,7 @@ export function useMock(options: { seed?: Seed; storage?: () => KeyValueStore } 
     const headers: Record<string, string> = {};
     if (body !== undefined) headers['content-type'] = init.contentType ?? 'application/json';
     if (init.token !== undefined) headers['x-csrf-token'] = init.token;
+    if (init.key !== undefined) headers['idempotency-key'] = init.key;
     const response = await fetch(url, { method, headers, body });
     const text = await response.text();
     return { status: response.status, text, body: text ? (JSON.parse(text) as unknown) : null };

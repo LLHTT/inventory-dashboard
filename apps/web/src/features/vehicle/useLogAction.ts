@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { ApiError, apiPost } from '../../shared/api';
 import { useRefreshConfig } from '../../shared/config';
 import { vehicleKeys } from './queryKeys';
+import { forgetSubmission, submissionKey } from './submissionKey';
 
 /** Saves whose result a screen has shown. A later visit does not repeat them. */
 const shown = new WeakSet<Mutation>();
@@ -66,13 +67,21 @@ export function useLogAction(id: string, { onActionLogged, onSaved }: Effects) {
     // Kept until it is replaced or the session ends, never dropped while on screen.
     gcTime: Infinity,
     mutationFn: (body: LogActionRequest) =>
-      apiPost(`/vehicles/${id}/actions`, logActionResponseSchema, { body }),
+      apiPost(`/vehicles/${id}/actions`, logActionResponseSchema, {
+        body,
+        idempotencyKey: submissionKey(client, id, body),
+      }),
     onSuccess: async () => {
+      forgetSubmission(client, id);
       onActionLogged();
       await reread();
       onSaved();
     },
     onError: (error) => {
+      // The key names other content on the server: the next try needs its own.
+      if (error instanceof ApiError && error.code === 'IDEMPOTENCY_CONFLICT') {
+        forgetSubmission(client, id);
+      }
       if (error instanceof ApiError && error.code === 'INVALID_ACTION_CODE') {
         void refreshConfig();
       }

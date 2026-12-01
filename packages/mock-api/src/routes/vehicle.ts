@@ -1,4 +1,6 @@
 import {
+  IDEMPOTENCY_HEADER,
+  idempotencyKeySchema,
   logActionRequestSchema,
   type ActionEvent as ActionEventView,
   type LogActionResponse,
@@ -17,7 +19,7 @@ import { nextEventTime } from '../clock';
 import type { MockContext, Resolver } from '../context';
 import type { storeData } from '../data';
 import { MockError } from '../errors';
-import { readBody } from '../request';
+import { parseInput, readBody } from '../request';
 import type { ActionEvent } from '../seed/load';
 import { signedIn } from './session';
 import { agedVehicles, currentOf, toView } from './vehicleView';
@@ -64,9 +66,47 @@ export const vehicle: Resolver = (context, input) => {
   });
 };
 
+function readKey(request: Request): string | null {
+  const header = request.headers.get(IDEMPOTENCY_HEADER);
+  return header === null ? null : parseInput(idempotencyKeySchema, header);
+}
+
+/** The answer that reports a saved event, as the vehicle stands now. */
+function saved(
+  context: MockContext,
+  data: StoreData,
+  found: ReturnType<typeof findVehicle>,
+  event: ActionEvent,
+) {
+  return HttpResponse.json<LogActionResponse>(
+    {
+      event: eventView(context, data, event, found.inStockSince),
+      currentAction: currentOf(context, data, found, data.actionEvents()),
+    },
+    { status: 201 },
+  );
+}
+
 export const logAction: Resolver = async (context, input) => {
   const { session, data } = signedIn(context, input);
   const { actionCode, note } = await readBody(input.request, logActionRequestSchema);
+  const content = { actionCode, note: note?.trim() ? note : null };
+  const key = readKey(input.request);
+  // A retry succeeds although the vehicle stopped aging or the code was retired since.
+  const earlier =
+    key === null
+      ? undefined
+      : data
+          .actionEvents()
+          .find((entry) => entry.userId === session.userId && entry.idempotencyKey === key);
+  if (earlier) {
+    const same =
+      earlier.vehicleId === input.params.id &&
+      earlier.actionCode === content.actionCode &&
+      earlier.note === content.note;
+    if (!same) throw new MockError('IDEMPOTENCY_CONFLICT');
+    return saved(context, data, findVehicle(context, data, earlier.vehicleId), earlier);
+  }
   if (!isLoggableCode(actionCode, context.policy())) {
     throw new MockError('INVALID_ACTION_CODE');
   }
@@ -82,8 +122,7 @@ export const logAction: Resolver = async (context, input) => {
     storeId: session.storeId,
     vehicleId: found.id,
     userId: session.userId,
-    actionCode,
-    note: note?.trim() ? note : null,
+    ...content,
     createdAt: nextEventTime(
       context.clock.now(),
       data.actionEvents().map((entry) => entry.createdAt),
@@ -91,14 +130,9 @@ export const logAction: Resolver = async (context, input) => {
     inStockSinceAtEvent: inStockSince,
     daysInStockAtEvent: daysInStock,
     thresholdAtEvent: context.policy().aging_threshold_days,
+    ...(key === null ? {} : { idempotencyKey: key }),
   };
   appendAction(context.records, event);
 
-  return HttpResponse.json<LogActionResponse>(
-    {
-      event: eventView(context, data, event, inStockSince),
-      currentAction: currentOf(context, data, found, data.actionEvents()),
-    },
-    { status: 201 },
-  );
+  return saved(context, data, found, event);
 };

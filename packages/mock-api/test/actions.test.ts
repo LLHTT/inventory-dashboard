@@ -43,6 +43,62 @@ describe('logging actions (simulated by the mock)', () => {
   const log = (token: string, stock: string, body: unknown) =>
     mock.call('logAction', { params: { id: idOf(stock) }, body, token });
 
+  describe('the idempotency key', () => {
+    const body = { actionCode: 'UNDER_REVIEW', note: 'Check' };
+    const keyed = (token: string, stock: string, content: unknown, key = 'submission-0001') =>
+      mock.call('logAction', { params: { id: idOf(stock) }, body: content, token, key });
+
+    it('answers a repeated submission with the first event', async () => {
+      const token = await signIn();
+      const first = await keyed(token, 'N-DAY91', body);
+
+      const again = await keyed(token, 'N-DAY91', body);
+
+      expect([first.status, again.status]).toEqual([201, 201]);
+      expect(again.body).toEqual(first.body);
+      expect(stored()).toHaveLength(1);
+    });
+
+    it('answers it also when the vehicle no longer ages', async () => {
+      const token = await signIn();
+      const first = await keyed(token, 'N-DAY91', body);
+      mock.setPolicy({ ...loadPolicy(), aging_threshold_days: 1000 });
+
+      const again = await keyed(token, 'N-DAY91', body);
+
+      expect(again.status).toBe(201);
+      expect(logActionResponseSchema.parse(again.body).event.id).toBe(
+        logActionResponseSchema.parse(first.body).event.id,
+      );
+    });
+
+    it.each([
+      ['another note', 'N-DAY91', { ...body, note: 'Other' }],
+      ['another action', 'N-DAY91', { ...body, actionCode: 'NO_ACTION' }],
+      ['another vehicle', 'N-NOVIN', body],
+    ])('refuses the key with %s, and creates nothing', async (_, stock, content) => {
+      const token = await signIn();
+      await keyed(token, 'N-DAY91', body);
+
+      const response = await keyed(token, stock, content);
+
+      expect([response.status, errorCode(response.body)]).toEqual([
+        409,
+        'IDEMPOTENCY_CONFLICT',
+      ]);
+      expect(stored()).toHaveLength(1);
+    });
+
+    it('refuses a malformed key', async () => {
+      const token = await signIn();
+
+      const response = await keyed(token, 'N-DAY91', body, 'short');
+
+      expect([response.status, errorCode(response.body)]).toEqual([422, 'VALIDATION']);
+      expect(stored()).toEqual([]);
+    });
+  });
+
   it('records the user, store, time and write-time snapshot itself (MR-03)', async () => {
     const { user, store, token } = await mock.signIn(A);
     const response = await log(token, 'N-DAY91', { actionCode: 'UNDER_REVIEW', note: 'Check' });

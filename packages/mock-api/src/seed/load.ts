@@ -13,6 +13,8 @@ export interface ActionEvent {
   inStockSinceAtEvent: string;
   daysInStockAtEvent: number;
   thresholdAtEvent: number;
+  /** Names the submission that created the event, if it named itself. */
+  idempotencyKey?: string;
 }
 
 export interface ImportException extends RejectedRow {
