@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
@@ -9,7 +9,13 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
-          include: ['packages/*/{src,test}/**/*.test.ts', 'scripts/tests/**/*.test.js'],
+          include: [
+            'packages/*/{src,test}/**/*.test.ts',
+            'apps/api/{src,test}/**/*.test.ts',
+            'scripts/tests/**/*.test.js',
+          ],
+          // These need the database: vitest.api.config.ts.
+          exclude: [...configDefaults.exclude, 'apps/api/test/integration/**'],
         },
       },
       {

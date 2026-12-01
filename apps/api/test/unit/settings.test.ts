@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { loadDatabaseSettings, loadSettings } from '../../src/shared/config/settings';
+
+const valid = {
+  DATABASE_URL: 'postgres://inventory:secret-value@127.0.0.1:5432/inventory',
+  APP_ENV: 'development',
+  PORT: '3000',
+  LOG_LEVEL: 'info',
+};
+
+describe('settings', () => {
+  it('reads the settings of the API', () => {
+    expect(loadSettings(valid)).toEqual({ ...valid, PORT: 3000 });
+  });
+
+  it.each(Object.keys(valid))('names a missing %s, with no default', (name) => {
+    expect(() => loadSettings({ ...valid, [name]: undefined })).toThrow(`${name}:`);
+  });
+
+  it.each([
+    ['DATABASE_URL', ''],
+    ['DATABASE_URL', 'mysql://inventory:secret-value@127.0.0.1/inventory'],
+    ['APP_ENV', 'staging'],
+    ['PORT', ''],
+    ['PORT', '0'],
+    ['PORT', '70000'],
+    ['PORT', '3000x'],
+    ['LOG_LEVEL', 'loud'],
+  ])('names an invalid %s "%s"', (name, value) => {
+    expect(() => loadSettings({ ...valid, [name]: value })).toThrow(`${name}:`);
+  });
+
+  it('names every problem and never prints a value', () => {
+    const load = () =>
+      loadSettings({ ...valid, DATABASE_URL: 'secret-value', PORT: 'secret-value' });
+
+    expect(load).toThrow(/DATABASE_URL:[\s\S]*PORT:/);
+    expect(load).not.toThrow('secret-value');
+  });
+
+  it('needs only the database address for the command line', () => {
+    const { DATABASE_URL } = valid;
+
+    expect(loadDatabaseSettings({ DATABASE_URL })).toEqual({ DATABASE_URL });
+  });
+});

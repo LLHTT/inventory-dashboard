@@ -16,21 +16,21 @@
 
 ## Phase 2: Setup
 
-- [ ] T006 Create `apps/api/package.json` (pinned versions and the two workspace packages of [plan](plan.md)) and `apps/api/tsconfig.json`; run `pnpm install`; add `allowBuilds` to `pnpm-workspace.yaml` only if the install asks
-- [ ] T007 Add `apps/api` unit tests to the `node` project of `vitest.config.ts`, and add `vitest.api.config.ts` (integration folder only, serial, `allowOnly: false`), script `test:api` in `package.json`, and both configurations to `tsconfig.json`
+- [X] T006 Create `apps/api/package.json` (pinned versions and the two workspace packages of [plan](plan.md)) and `apps/api/tsconfig.json`; run `pnpm install`; add `allowBuilds` to `pnpm-workspace.yaml` only if the install asks
+- [X] T007 Add `apps/api` unit tests to the `node` project of `vitest.config.ts`, and add `vitest.api.config.ts` (integration folder only, serial, `allowOnly: false`), script `test:api` in `package.json`, and both configurations to `tsconfig.json`
 
 ## Phase 3: User Story 2 - Backend slice (P1)
 
 **Independent test**: [quickstart.md](quickstart.md) steps 1–8.
 
-- [ ] T008 [US2] Add `docker-compose.yml` (`db` only, image by digest, `127.0.0.1:${DB_PORT:-5432}`, TCP health check), `docker/db-init.sql`, `.env.example`, and `.env` to `.gitignore` (FR-009, FR-010)
-- [ ] T009 [P] [US2] Add `apps/api/src/shared/config/settings.ts`: validate the settings of contracts/checks.md, name each bad one, no default (FR-009)
-- [ ] T010 [P] [US2] Add `apps/api/src/shared/db/client.ts`: pool with 2 s limits and an error listener, `ping`, `close` (FR-007)
-- [ ] T011 [US2] Add `apps/api/src/app/health.ts`, `server.ts` and `main.ts`: `GET /api/health` per contracts/checks.md, graceful stop, listen on `127.0.0.1` (FR-006 to FR-008)
-- [ ] T012 [P] [US2] Add `apps/api/drizzle.config.ts`, `src/shared/db/schema/index.ts` (empty), `src/shared/db/migrations/`, `src/shared/db/migrate.ts`, `src/cli/migrate.ts` and the `db:generate`, `db:migrate`, `start` scripts (FR-011)
-- [ ] T013 [P] [US2] Test in `apps/api/test/unit/settings.test.ts`: each missing or invalid setting is named
-- [ ] T014 [P] [US2] Test in `apps/api/test/unit/health.test.ts`: 503 envelope for a closed port and for a server that never answers, within 5 s, with no connection detail (SC-004)
-- [ ] T015 [US2] Add `apps/api/test/integration/globalSetup.ts` (fails without the database; refuses a name not ending in `_test`), `health.test.ts` (200 after a query) and `migrate.test.ts` (runs twice) (FR-012)
+- [X] T008 [US2] Add `docker-compose.yml` (`db` only, image by digest, `127.0.0.1:${DB_PORT:-5432}`, TCP health check), `docker/db-init.sql`, `.env.example`, and `.env` to `.gitignore` (FR-009, FR-010)
+- [X] T009 [P] [US2] Add `apps/api/src/shared/config/settings.ts`: validate the settings of contracts/checks.md, name each bad one, no default (FR-009)
+- [X] T010 [P] [US2] Add `apps/api/src/shared/db/client.ts`: pool with 2 s limits and an error listener, `ping`, `close` (FR-007)
+- [X] T011 [US2] Add `apps/api/src/app/health.ts`, `server.ts` and `main.ts`: `GET /api/health` per contracts/checks.md, graceful stop, listen on `127.0.0.1` (FR-006 to FR-008)
+- [X] T012 [P] [US2] Add `apps/api/drizzle.config.ts`, `src/shared/db/schema/index.ts` (empty), `src/shared/db/migrations/`, `src/shared/db/migrate.ts`, `src/cli/migrate.ts` and the `db:generate`, `db:migrate`, `start` scripts (FR-011)
+- [X] T013 [P] [US2] Test in `apps/api/test/unit/settings.test.ts`: each missing or invalid setting is named
+- [X] T014 [P] [US2] Test in `apps/api/test/unit/health.test.ts`: 503 envelope for a closed port and for a server that never answers, within 5 s, with no connection detail (SC-004)
+- [X] T015 [US2] Add `apps/api/test/integration/globalSetup.ts` (fails without the database; refuses a name not ending in `_test`), `health.test.ts` (200 after a query) and `migrate.test.ts` (runs twice) (FR-012)
 
 ## Phase 4: User Story 3 - Architecture rules (P2)
 
