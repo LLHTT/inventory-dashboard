@@ -188,7 +188,7 @@ Business rules and store isolation are test-first. UI and framework setup are te
 | Integration (most UI tests) | Vitest + app router + MSW | Screen flows |
 | E2E | Playwright on the production build | Journeys J1–J4 |
 | Accessibility | `@axe-core/playwright` | Every screen and the gallery |
-| Visual | Playwright screenshots, with the browser in its Docker image (`pnpm test:visual`) | Gallery and placeholder screen; the dashboard from Phase 4 |
+| Visual | Playwright screenshots, with the browser in its Docker image (`pnpm test:visual`) | Gallery and dashboard |
 
 ### E2E journeys
 

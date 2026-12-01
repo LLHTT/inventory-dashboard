@@ -7,6 +7,8 @@ How components combine. Business rules are only referenced here; they are define
 - Each screen is one `PageLayout`. Store name, "last synced at" (BR-17), the synthetic data badge (BR-20) and sign-out go in `meta`.
 - Position components with wrapper elements and layout classes: `flex` or `grid` with `gap` (DS-07, DS-09). Narrow screens stack in one column; wider layouts start at `md`.
 - A form is no wider than `max-w-form`.
+- The dashboard stacks filters, KPI tiles, the inventory table and the data-quality panel at full width.
+- `Card` breaks long words. Around a `Table` inside a card, use a `wrap-normal` wrapper, so the table scrolls instead.
 
 ## Table
 
@@ -15,7 +17,8 @@ How components combine. Business rules are only referenced here; they are define
 - Keep the order the API returns (BR-29). There are no sort controls.
 - A missing value stays missing: pass `null`.
 - The current action column shows the action's label as text, and `null` when there is none (AR-11).
-- Pagination is a row of `Button`s below the table.
+- Pagination is a row of `Button`s below the table: previous, the page, page count and total, and next. Past the last page, offer the first page.
+- A cell that is empty on purpose, such as the aging column of a vehicle that is not aging, passes `''`. A VIN problem is a `warning` badge beside the VIN ("Missing VIN", "Invalid VIN", "Duplicate VIN").
 
 ## KPI tile
 
@@ -27,7 +30,8 @@ How components combine. Business rules are only referenced here; they are define
 
 - `Select` for make and model, with an "All …" placeholder; two `number` `Input`s for the days range (BR-31).
 - One secondary `Button` resets them. An invalid entry shows on its control through `error`.
-- Filters change the table and the KPIs together (BR-32).
+- Filters change the table and the KPIs together (BR-32). They apply without a submit button; a typed number applies after a short pause, on Enter or when the control is left.
+- While an entry is invalid, the table and tiles ask for it to be corrected. They show no other results.
 
 ## Data states
 
@@ -40,7 +44,7 @@ Every data region (DS-11) shows exactly one of:
 | No records | `StateView` `empty`; `Table` does this itself |
 | Records | The content |
 
-Never show stale or invented data in place of a state.
+Never show stale or invented data in place of a state. A failed refresh replaces the data with the error; a successful one replaces it without showing loading.
 
 ## Aging highlight
 

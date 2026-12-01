@@ -15,7 +15,7 @@ The password is not a secret and protects nothing.
 
 ## Try it in the browser
 
-Run `pnpm dev`, open the app, and use the developer tools console:
+Run `pnpm dev`, open the app and sign in with a demo account. To call the routes directly, such as logging an action before its screen exists, use the developer tools console:
 
 ```js
 await fetch('/api/auth/login', {

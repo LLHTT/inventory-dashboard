@@ -343,12 +343,15 @@ Full detail is in [ADR-0003](adr/0003-data-access-isolation.md).
 | `/` | Dashboard: header (store, last synced at, "Synthetic data" badge, logout), KPI bar, filters, aging-first table with aging highlight (BR-30) and current action (AR-11), DQ panel | `/inventory`, `/inventory/facets`, `/data-quality`, `/config` |
 | `/vehicles/:id` | Vehicle detail: attributes, derived aging, current action, action form (only when `canLogAction`), history with "previous stay" label | `/vehicles/:id`, `POST …/actions` |
 | `/design-system` | Gallery of tokens and component variants | None |
+| any other | "Page not found", for a signed-in manager | None |
+
+Until the vehicle screen is built (Phase 5), `/vehicles/:id` is an unknown address.
 
 **Component diagram**
 ```mermaid
 flowchart TB
   subgraph WEB[apps/web]
-    APPL[app<br/>router, providers, RequireAuth,<br/>DashboardPage, startMocks]
+    APPL[app<br/>routes, session, RequireAuth,<br/>DashboardPage, startMocks]
     subgraph FEAT[features: no imports between them]
       FA[auth]
       FI[inventory]
@@ -379,13 +382,14 @@ flowchart TB
 **Folder structure (feature-based)**
 ```
 apps/web/src/
-  app/            router.tsx, providers.tsx (QueryClient), RequireAuth.tsx, DashboardPage (composes features), startMocks.ts
-  shared/api/     client.ts (fetch wrapper: credentials, csrf header, response validation, error → ApiError, 401 → redirect)
+  app/            routes.tsx, session.tsx (query cache per session), RequireAuth.tsx, LoginRoute, DashboardPage (composes features), startMocks.ts
+  shared/api/     client.ts (fetch wrapper: credentials, csrf header, response validation, error → ApiError, reports a missing session)
+  shared/query/   the refresh rule and the loading, error or data state of a query
   shared/design-system/  tokens.css, ui/ (Button, Badge, Card, Input, Select, Table, KpiTile, StateView, PageLayout)
   shared/config/  useConfig and its query key
   shared/format/  money and date formatting (formats from /config)
-  features/auth/       index.ts, queryKeys.ts, LoginPage, useMe, useLogin, useLogout
-  features/inventory/  index.ts, queryKeys.ts, KpiBar, FilterBar, InventoryTable, useInventorySearch (URL ↔ filters)
+  features/auth/       index.ts, queryKeys.ts, LoginForm, SignOutButton, useMe, useLogin, useLogout
+  features/inventory/  index.ts, queryKeys.ts, InventorySection, SyncStatus, KpiBar, FilterBar, InventoryTable, useInventorySearch (URL ↔ filters)
   features/data-quality/ index.ts, queryKeys.ts, DqPanel, useDataQuality
   features/vehicle/    index.ts, queryKeys.ts, VehiclePage, ActionForm, ActionHistory, useVehicle, useLogAction
 ```
@@ -403,11 +407,12 @@ apps/web/src/
 - Local UI state (form inputs, open panels) uses `useState`.
 - There is no global store library; nothing needs one.
 - After `useLogAction` succeeds, it invalidates `['vehicle', id]` and calls `onActionLogged`. `app/` then invalidates the inventory queries through the `inventory` feature's public entry.
-- The dashboard refetches on window focus and every 60 seconds, shows "last synced at" and never labels data as live (BR-17).
+- The dashboard refetches on window focus and every 60 seconds while visible, shows "last synced at" and never labels data as live (BR-17). A failed refresh shows the error instead of the old data.
 
 **Auth handling**
 - `RequireAuth` wraps the protected routes and uses `useMe`.
-- The API client turns any 401 into `queryClient.clear()` plus a redirect to `/login?next=…`.
+- The API client reports an `UNAUTHENTICATED` answer to `app/`, which replaces the query cache and goes to `/login?next=…`. `next` is followed only if it is an address of this app.
+- Sign-in, sign-out and expiry tell the other tabs of the browser (`BroadcastChannel`), which replace their caches too.
 - No token is ever readable by JS: the session lives in an httpOnly cookie. The CSRF token is held in memory only.
 
 **States**
@@ -421,13 +426,14 @@ apps/web/src/
 
 **Dashboard layout (low fidelity)**
 ```
-┌ Header: Store A · Last synced 2026-11-27 14:02 · [Synthetic data] ·  user ▾ Logout ┐
+┌ Header: Store A · Last synced 2026-11-27 14:02 · [Synthetic data] ·              Sign out ┐
+├ Filters: [Make ▾] [Model ▾] [Min days] [Max days] [Reset]                         ┤
 ├ KPI bar: Aging count │ Aging value (n lack price) │ Avg days │ % lot aging (DQ: n) ┤
-├ Filters: [Make ▾] [Model ▾] [Min days] [Max days] [Reset]                          ┤
-├ Inventory table (aging rows first, highlighted badge)                    ┌ DQ panel ┐
-│  Stock# │ VIN(flag) │ Make │ Model │ Status │ Days │ Price │ Aging │ Action │ code │ row│
-│  …                                                     ‹ 1 2 3 › │ …          │
-└───────────────────────────────────────────────────────────────────────┴───────────┘
+├ Inventory table (aging rows first, highlighted badge)                              ┤
+│  Stock# │ VIN(flag) │ Make │ Model │ Status │ Days │ Price │ Aging │ Action        │
+│  Previous · Page x of y · Next                                                     │
+├ Data quality: vehicles with codes │ rows not imported                              ┤
+└────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ## 7. Maintainability
