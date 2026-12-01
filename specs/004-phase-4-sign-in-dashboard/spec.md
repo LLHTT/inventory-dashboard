@@ -31,7 +31,8 @@ A manager signs in with a seeded account, reaches the screen they asked for, and
 5. **Given** a signed-in manager, **When** they sign out, **Then** the sign-in screen is shown, and going back or opening the dashboard shows no data (AC-22, simulated; J1 step 8).
 6. **Given** a session that has ended, **When** the next request is made, **Then** all held data is discarded and the sign-in screen is shown, returning to the same address afterwards.
 7. **Given** manager A has signed out, **When** manager B signs in on the same browser, **Then** nothing of store A is shown at any moment.
-8. **Given** a return address that points outside the app, **When** sign-in succeeds, **Then** the dashboard is shown instead.
+8. **Given** two open tabs, **When** one signs out or signs in as another manager, **Then** the other discards its data and shows only what the current session may see.
+9. **Given** a return address that points outside the app, **When** sign-in succeeds, **Then** the dashboard is shown instead.
 
 ---
 
@@ -131,7 +132,7 @@ Each part of the dashboard says when it is loading, empty or failed, offers a re
 - **FR-003**: Sign-in MUST take a sign-in name and password, require both, and show distinct messages for refused credentials, too many attempts and other failures.
 - **FR-004**: After sign-in the app MUST show the address first asked for, only when it is an address of this app, else the dashboard. A signed-in manager opening `/login` MUST be sent to the dashboard.
 - **FR-005**: Any "unauthenticated" answer MUST discard all held store data and show sign-in with the current address to return to.
-- **FR-006**: Sign-out MUST end the session, discard all held data and show sign-in.
+- **FR-006**: Sign-out MUST end the session, discard all held data and show sign-in. A sign-in or sign-out in another tab of the same browser MUST also discard all held data, so that one manager's header is never shown with another store's data.
 - **FR-007**: The anti-forgery token MUST be held in memory only: never in the address, browser storage or a cookie the app writes.
 
 **Dashboard**
