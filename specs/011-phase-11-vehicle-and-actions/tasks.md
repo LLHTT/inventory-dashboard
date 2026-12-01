@@ -25,4 +25,4 @@
 ## Phase 4: Documents and checks
 
 - [X] T010 Empty `quality/ac-pending-api.json`; update `docs/domain/data-model.md`, `docs/system-design.md`, `docs/backend-plan.md`, `README.md`, mock README
-- [ ] T011 Run every check command
+- [X] T011 Run every check command
