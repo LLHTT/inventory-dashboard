@@ -21,4 +21,4 @@
 ## Phase 3: Documents and checks
 
 - [X] T009 Remove the 13 IDs from `quality/ac-pending-api.json`; update `docs/system-design.md`, `docs/backend-plan.md`, `README.md`
-- [ ] T010 Run every check command
+- [X] T010 Run every check command
