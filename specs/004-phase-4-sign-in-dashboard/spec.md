@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft
+**Status**: Approved, 2026-12-01 (assumptions A-01 to A-14 accepted)
 
 **Input**: User description: "Phase 4 (sign-in and dashboard) from docs/frontend-plan.md §8, with plan §3, §4, §6 and §7. Build the first real screens against the existing mock, following docs/system-design.md §6, docs/design-system/ and constitution XII. Add routing with /login, / (dashboard) and the existing /design-system; the dashboard replaces the placeholder screen and the checks that use that screen move to the new screens. Sign-in and sign-out with protected routes, return to the requested address, and the anti-forgery token held in memory only. Dashboard with header, KPI tiles, make, model and days filters kept with the page number in the URL, inventory table, and data quality panel. Currency and display formats come from configuration. Every data region has loading, empty and error states. Refetch on window focus and every 60 seconds, never labelled live (BR-17). Features auth, inventory and data-quality, composed only by app/. Remove from quality/ac-pending.json AC-01, 04, 06, 13, 16, 18, 19, 20, 21 and 35, labelled simulated; AC-02, 08, 26, 27, 29, 31 and 36 stay pending. Add E2E journey J3 and J1 steps 1–4 and 8, accessibility and keyboard tests for each new screen, and approved visual images for the dashboard. Out of scope: vehicle detail screen, links to it, action form and history, release work, the real backend, AC-10, 11, 12 and 33, and [LATER] items."
 
