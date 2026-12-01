@@ -64,7 +64,7 @@ description: "Tasks for Phase 5: vehicle and actions"
 - [X] T023 Rewrite the dashboard and gallery images in `e2e/__screenshots__/` with `pnpm test:visual:update` and review each difference (FR-026)
 - [X] T024 [P] Record in `docs/system-design.md` the idempotency key as backend work and the mock sign-in decision with its unresolved question and constitution V (FR-020, FR-021)
 - [X] T025 Update `docs/system-design.md` §6, `docs/frontend-plan.md` §3.4, `docs/design-system/rules.md`, `patterns.md`, `README.md`, `packages/mock-api/README.md` and `CLAUDE.md` where this phase makes them wrong (FR-028)
-- [ ] T026 Run quickstart.md, `pnpm check`, `pnpm test:e2e`, `pnpm test:visual` and `pnpm check:violations`; confirm `quality/ac-pending.json` is empty
+- [X] T026 Run quickstart.md, `pnpm check`, `pnpm test:e2e`, `pnpm test:visual` and `pnpm check:violations`; confirm `quality/ac-pending.json` is empty
 
 ## Dependencies
 
