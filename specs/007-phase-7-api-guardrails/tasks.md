@@ -44,9 +44,9 @@
 
 **Independent test**: case C-55 is rejected.
 
-- [ ] T019 [US4] Write failing tests in `scripts/tests/ac-coverage.test.js` for the backend rules of [backend plan](../../docs/backend-plan.md) §6 (FR-016)
-- [ ] T020 [US4] Implement them in `scripts/checks/ac-coverage.js` and add `quality/ac-pending-api.json` with the 31 IDs
-- [ ] T021 [US4] Add case C-55 to `quality/violations/cases.js`
+- [X] T019 [US4] Write failing tests in `scripts/tests/ac-coverage.test.js` for the backend rules of [backend plan](../../docs/backend-plan.md) §6 (FR-016)
+- [X] T020 [US4] Implement them in `scripts/checks/ac-coverage.js` and add `quality/ac-pending-api.json` with the 31 IDs
+- [X] T021 [US4] Add case C-55 to `quality/violations/cases.js`
 
 ## Phase 6: CI, documents and verification
 

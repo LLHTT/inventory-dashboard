@@ -1,4 +1,5 @@
 // Every acceptance criterion is tested, pending or deferred, and mocked ones say so.
+// The backend is tracked apart: only a test under apps/api counts for it.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isMain, report, root, sourceFiles } from '../lib/files.js';
@@ -35,6 +36,46 @@ export const SIMULATED = [
   'AC-35',
   'AC-36',
 ];
+// To verify against the backend (docs/backend-plan.md §6). Each leaves
+// quality/ac-pending-api.json when a test under apps/api covers it.
+export const BACKEND = [
+  // Phase 8
+  'AC-10',
+  'AC-11',
+  'AC-12',
+  'AC-33',
+  // Phase 9
+  'AC-22',
+  // Phase 10
+  'AC-01',
+  'AC-02',
+  'AC-04',
+  'AC-06',
+  'AC-13',
+  'AC-14',
+  'AC-16',
+  'AC-17',
+  'AC-18',
+  'AC-19',
+  'AC-20',
+  'AC-32',
+  'AC-35',
+  // Phase 11
+  'AC-08',
+  'AC-09',
+  'AC-23',
+  'AC-24',
+  'AC-25',
+  'AC-26',
+  'AC-27',
+  'AC-28',
+  'AC-29',
+  'AC-30',
+  'AC-31',
+  'AC-34',
+  'AC-36',
+];
+const BACKEND_FILE = /^apps\/api\//;
 const TEST_FILE = /^(?:apps|packages)\/.+\.(?:test|spec)\.tsx?$/;
 // A test name that starts with an ID: it('AC-01: …') or it.each(rows)('AC-01: …').
 // The first group is the quote, the second the whole name, the third the ID.
@@ -59,8 +100,16 @@ function testNames(source) {
 
 export const testedIds = (source) => testNames(source).map((test) => test.id);
 
-/** C-36: a criterion verified against the mock is labelled as simulated. */
+/**
+ * C-36: a criterion verified against the mock is labelled as simulated.
+ * C-55: a test of the backend is never labelled so.
+ */
 export function findUnlabelled(file, source) {
+  if (BACKEND_FILE.test(file)) {
+    return testNames(source)
+      .filter(({ name }) => name.includes('(simulated)'))
+      .map(({ id }) => `C-55: ${id} in ${file}: a backend test must not say (simulated)`);
+  }
   return testNames(source)
     .filter(({ id, name }) => SIMULATED.includes(id) && !name.includes('(simulated)'))
     .map(({ id }) => `C-36: ${id} in ${file}: the test name must say (simulated)`);
@@ -89,16 +138,49 @@ export function checkCoverage({ known, pending, tested }) {
   return errors;
 }
 
+/** C-55: each tracked criterion has a backend test or is pending for the backend. */
+export function checkBackendCoverage({ known, tracked, pending, tested }) {
+  const errors = [];
+  const testedSet = new Set(tested);
+
+  pending.forEach((id, index) => {
+    if (!known.includes(id)) errors.push(`${id}: unknown ID on the backend pending list`);
+    else if (!tracked.includes(id)) errors.push(`${id}: not tracked for the backend`);
+    if (pending.indexOf(id) !== index) {
+      errors.push(`${id}: repeated ID on the backend pending list`);
+    }
+  });
+  for (const id of tracked) {
+    if (testedSet.has(id) && pending.includes(id)) {
+      errors.push(`${id}: tested in apps/api, so remove it from the backend pending list`);
+    }
+    if (!testedSet.has(id) && !pending.includes(id)) {
+      errors.push(`${id}: no backend test and not pending for the backend`);
+    }
+  }
+  return errors;
+}
+
 if (isMain(import.meta.url)) {
   const read = (file) => readFileSync(resolve(root, file), 'utf8');
   const known = knownIds(read('docs/domain/acceptance-tests.md'));
   const pending = JSON.parse(read('quality/ac-pending.json'));
   const files = sourceFiles().filter((file) => TEST_FILE.test(file));
   const tested = files.flatMap((file) => testedIds(read(file)));
+  const backendPending = JSON.parse(read('quality/ac-pending-api.json'));
+  const backendTested = files
+    .filter((file) => BACKEND_FILE.test(file))
+    .flatMap((file) => testedIds(read(file)));
 
   const errors = known.length
     ? [
         ...checkCoverage({ known, pending, tested }),
+        ...checkBackendCoverage({
+          known,
+          tracked: BACKEND,
+          pending: backendPending,
+          tested: backendTested,
+        }),
         ...files.flatMap((file) => findUnlabelled(file, read(file))),
       ]
     : ['No criteria found in docs/domain/acceptance-tests.md'];
@@ -106,6 +188,10 @@ if (isMain(import.meta.url)) {
   console.log(
     `Acceptance criteria: ${inScope.filter((id) => tested.includes(id)).length} covered, ` +
       `${new Set(pending).size} pending, ${DEFERRED.length} deferred`,
+  );
+  console.log(
+    `Backend criteria: ${BACKEND.filter((id) => backendTested.includes(id)).length} covered, ` +
+      `${new Set(backendPending).size} pending`,
   );
   report('Acceptance coverage', errors);
 }

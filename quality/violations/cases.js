@@ -795,4 +795,35 @@ import { http } from 'msw/http';`,
       `C-54-domain-shared-only: ${API}/app/__violation__.ts`,
     ],
   },
+  {
+    check: 'C-55',
+    name: 'backend coverage gaps, bad pending entries and a simulated backend test',
+    command: 'pnpm check:ac',
+    changes: [
+      {
+        file: 'quality/ac-pending-api.json',
+        // One removed without a test; an unknown, an untracked and a repeated ID added.
+        edit: (source) =>
+          JSON.stringify([
+            ...JSON.parse(source).filter((id) => id !== 'AC-34'),
+            'AC-99',
+            'AC-03',
+            'AC-26',
+          ]),
+      },
+      add(
+        `apps/api/test/unit/__violation__.test.ts`,
+        "it('AC-01: (simulated) claimed while pending', () => {});",
+      ),
+    ],
+    expect: [
+      'AC-34: no backend test and not pending for the backend',
+      'AC-99: unknown ID on the backend pending list',
+      'AC-03: not tracked for the backend',
+      'AC-26: repeated ID on the backend pending list',
+      'AC-01: tested in apps/api, so remove it from the backend pending list',
+      'C-55: AC-01 in apps/api/test/unit/__violation__.test.ts',
+    ],
+  },
 ];
+

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BACKEND,
+  checkBackendCoverage,
   checkCoverage,
   findUnlabelled,
   knownIds,
@@ -60,6 +62,56 @@ describe('simulated labels', () => {
   ])('rejects %s', (source) => {
     expect(findUnlabelled('a.test.ts', source)).toEqual([
       'C-36: AC-22 in a.test.ts: the test name must say (simulated)',
+    ]);
+  });
+});
+
+describe('backend coverage', () => {
+  const tracked = ['AC-01', 'AC-02'];
+  const all = ['AC-01', 'AC-02', 'AC-03'];
+
+  it('tracks the 31 criteria of the backend plan §6', () => {
+    const phases = [
+      [10, 11, 12, 33],
+      [22],
+      [1, 2, 4, 6, 13, 14, 16, 17, 18, 19, 20, 32, 35],
+      [8, 9, 23, 24, 25, 26, 27, 28, 29, 30, 31, 34, 36],
+    ];
+    const ids = phases.flat().map((n) => `AC-${String(n).padStart(2, '0')}`);
+
+    expect([...BACKEND].sort()).toEqual(ids.sort());
+    expect(BACKEND).toHaveLength(31);
+  });
+
+  it('accepts criteria that a backend test covers or that are pending', () => {
+    const input = { known: all, tracked, pending: ['AC-02'], tested: ['AC-01', 'AC-03'] };
+
+    expect(checkBackendCoverage(input)).toEqual([]);
+  });
+
+  it.each([
+    [{ pending: ['AC-01'], tested: [] }, 'AC-02: no backend test and not pending'],
+    [{ pending: ['AC-01', 'AC-02'], tested: ['AC-01'] }, 'AC-01: tested in apps/api, so'],
+    [{ pending: ['AC-01', 'AC-02', 'AC-77'], tested: [] }, 'AC-77: unknown ID on'],
+    [{ pending: ['AC-01', 'AC-02', 'AC-03'], tested: [] }, 'AC-03: not tracked for the backend'],
+    [{ pending: ['AC-01', 'AC-02', 'AC-02'], tested: [] }, 'AC-02: repeated ID on'],
+  ])('rejects %o', (input, message) => {
+    const errors = checkBackendCoverage({ known: all, tracked, ...input });
+
+    expect(errors.join('\n')).toContain(message);
+  });
+
+  it('needs no label on a backend test of a mocked criterion', () => {
+    const source = "it('AC-22: refuses it', fn)";
+
+    expect(findUnlabelled('apps/api/test/integration/a.test.ts', source)).toEqual([]);
+  });
+
+  it('rejects a backend test that calls itself simulated', () => {
+    const source = "it('AC-03: (simulated) a rule', fn)";
+
+    expect(findUnlabelled('apps/api/test/unit/a.test.ts', source)).toEqual([
+      'C-55: AC-03 in apps/api/test/unit/a.test.ts: a backend test must not say (simulated)',
     ]);
   });
 });
