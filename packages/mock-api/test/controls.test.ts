@@ -15,23 +15,33 @@ describe('demo controls', () => {
   const idOf = (stock: string) =>
     mock.context().loaded().vehicles.find((vehicle) => vehicle.stockNumber === stock)?.id ?? '';
   const status = async (id: string) => (await mock.call(id)).status;
+  /** How long one call took, and whether the mock scheduled the forced wait for it. */
   const timed = async (id: string) => {
+    const timers = vi.spyOn(globalThis, 'setTimeout');
     const start = performance.now();
     await mock.call(id);
-    return performance.now() - start;
+    const took = performance.now() - start;
+    const waited = timers.mock.calls.some(([, milliseconds]) => milliseconds === DELAY);
+    timers.mockRestore();
+    return { took, waited };
   };
+  // An unusual number, so that no other timer is taken for it.
+  const DELAY = 61;
 
   it('delays one route or all of them, until cleared', async () => {
-    mock.controls().delay(60, 'health');
+    mock.controls().delay(DELAY, 'health');
     await mock.signIn(A);
-    expect(await timed('health')).toBeGreaterThanOrEqual(55);
-    expect(await timed('config')).toBeLessThan(55);
+    const delayed = await timed('health');
+    expect(delayed.waited).toBe(true);
+    // A busy machine can only make this longer.
+    expect(delayed.took).toBeGreaterThanOrEqual(55);
+    expect((await timed('config')).waited).toBe(false);
 
-    mock.controls().delay(60);
-    expect(await timed('config')).toBeGreaterThanOrEqual(55);
+    mock.controls().delay(DELAY);
+    expect((await timed('config')).waited).toBe(true);
 
     mock.controls().clear();
-    expect(await timed('health')).toBeLessThan(55);
+    expect((await timed('health')).waited).toBe(false);
   });
 
   it.each(errorCodeSchema.options)('forces %s with its status', async (code) => {
