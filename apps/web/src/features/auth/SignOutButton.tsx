@@ -11,7 +11,8 @@ export function SignOutButton({ onSignedOut }: { onSignedOut: () => void }) {
           Sign-out failed. You are still signed in.
         </p>
       )}
-      <Button variant="secondary" disabled={logout.isPending} onClick={() => logout.mutate()}>
+      {/* Not disabled while pending: that would drop the keyboard focus. */}
+      <Button variant="secondary" onClick={() => logout.isPending || logout.mutate()}>
         Sign out
       </Button>
     </div>

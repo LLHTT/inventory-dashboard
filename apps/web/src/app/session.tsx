@@ -36,6 +36,9 @@ const newClient = () =>
 interface Session {
   /** Discards everything held for this session and tells the other tabs. */
   renew: () => void;
+  /** The manager this tab last showed, kept across sessions and in memory only. */
+  manager: string | undefined;
+  showing: (manager: string) => void;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -55,6 +58,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const client = useRef(current.client);
   const channel = useRef<BroadcastChannel>(null);
   const navigate = useNavigate();
+  const [manager, showing] = useState<string>();
 
   const discard = useCallback(() => {
     forgetSession();
@@ -97,7 +101,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <SessionContext.Provider value={{ renew }}>
+    <SessionContext.Provider value={{ renew, manager, showing }}>
       <QueryClientProvider key={current.id} client={current.client}>
         {children}
       </QueryClientProvider>

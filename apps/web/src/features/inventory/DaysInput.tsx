@@ -44,11 +44,17 @@ export function DaysInput({
     return () => clearTimeout(timer);
   }, [text, bad]);
 
+  // Told for as long as this control holds such text: not after it is replaced or removed.
+  const report = useEffectEvent(onUnreadable);
+  useEffect(() => {
+    if (!bad) return;
+    report(true);
+    return () => report(false);
+  }, [bad]);
+
   function read(event: FormEvent) {
     const { validity } = event.target as HTMLInputElement;
-    if (validity.badInput === bad) return;
     setEntry((current) => ({ ...current, bad: validity.badInput }));
-    onUnreadable(validity.badInput);
   }
 
   return (

@@ -71,8 +71,6 @@ export function FilterBar({
           variant="secondary"
           onClick={() => {
             setResets(resets + 1);
-            onUnreadable('minDays', false);
-            onUnreadable('maxDays', false);
             reset();
           }}
         >

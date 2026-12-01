@@ -411,7 +411,7 @@ apps/web/src/
 
 **Auth handling**
 - `RequireAuth` wraps the protected routes and uses `useMe`.
-- The API client reports an `UNAUTHENTICATED` answer to `app/`, which replaces the query cache and goes to `/login?next=…`. `next` is followed only if it is an address of this app.
+- The API client reports an `UNAUTHENTICATED` answer to `app/`, which replaces the query cache and goes to `/login?next=…`. `next` is followed only if it is an address of this app, and its filters are dropped when another manager signs in.
 - Sign-in, sign-out and expiry tell the other tabs of the browser (`BroadcastChannel`), which replace their caches too.
 - No token is ever readable by JS: the session lives in an httpOnly cookie. The CSRF token is held in memory only.
 

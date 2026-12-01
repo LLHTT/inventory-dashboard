@@ -12,6 +12,7 @@ import {
   tile,
   type,
 } from './helpers';
+import { mock } from './setup';
 
 const TILES = ['Aging vehicles', 'Aging value', 'Average days in stock', '% of lot aging'];
 const figures = async () => Promise.all(TILES.map(tile));
@@ -227,6 +228,45 @@ describe('filters (against the mock)', () => {
 
     expect(screen.getByText(FIX)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Inventory' })).not.toBeInTheDocument();
+  });
+
+  /** jsdom never reports unreadable text, so the control is told to. */
+  function enterUnreadable(label: string) {
+    const input = screen.getByLabelText(label);
+    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: true } });
+    fireEvent.input(input, { target: { value: '' } });
+  }
+
+  it('shows results again on going back to where an unreadable entry was typed', async () => {
+    await openSignedIn();
+    await ready();
+    enterUnreadable('Minimum days');
+    expect(await screen.findByText(FIX)).toBeInTheDocument();
+
+    choose('Make', 'Kia');
+    await screen.findByRole('region', { name: 'Inventory' });
+    await back();
+
+    expect(address()).toBe('/');
+    expect(await screen.findByRole('region', { name: 'Inventory' })).toBeInTheDocument();
+    expect(screen.queryByText(FIX)).not.toBeInTheDocument();
+  });
+
+  it('shows results again once the controls are replaced after a failure', async () => {
+    await openSignedIn();
+    await ready();
+    enterUnreadable('Minimum days');
+    expect(await screen.findByText(FIX)).toBeInTheDocument();
+
+    mock.fail('INTERNAL', 'facets');
+    window.dispatchEvent(new Event('focus'));
+    await screen.findByText('The filters could not be loaded.');
+    mock.clear();
+    press('Try again');
+
+    await ready();
+    expect(await screen.findByRole('region', { name: 'Inventory' })).toBeInTheDocument();
+    expect(screen.queryByText(FIX)).not.toBeInTheDocument();
   });
 
   it.each(['abc', '0', '-2', '1.5', '1234567890'])(

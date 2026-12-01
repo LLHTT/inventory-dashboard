@@ -50,9 +50,8 @@ export function LoginForm({ onSignedIn }: { onSignedIn: () => void }) {
       />
       {login.isPending && <StateView state="loading" message="Signing in…" />}
       {login.isError && <StateView state="error" message={failure(login.error)} />}
-      <Button type="submit" disabled={login.isPending}>
-        Sign in
-      </Button>
+      {/* Not disabled while pending: that would drop the keyboard focus. */}
+      <Button type="submit">Sign in</Button>
     </form>
   );
 }

@@ -54,5 +54,8 @@ export const rows = (page: Page, caption = 'Inventory') =>
       found.map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent ?? '')),
     );
 
+const TILES = ['Aging vehicles', 'Aging value', 'Average days in stock', '% of lot aging'];
+
+/** The text of the four KPI tiles. */
 export const tiles = (page: Page) =>
-  page.getByRole('group').filter({ has: page.locator('p') }).allInnerTexts();
+  Promise.all(TILES.map((name) => page.getByRole('group', { name }).innerText()));

@@ -38,6 +38,14 @@ test('the dashboard without results or with failures has no violations', async (
   expect(await violations(page)).toEqual([]);
 });
 
+test('the not-found screen has no WCAG 2.2 A or AA violations', async ({ page }) => {
+  await page.goto('/nothing-here');
+  await signIn(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+
+  expect(await violations(page)).toEqual([]);
+});
+
 test('the gallery has no WCAG 2.2 A or AA violations, also after a reload', async ({ page }) => {
   const title = page.getByRole('heading', { level: 1, name: 'Design system' });
   await page.goto('/design-system');

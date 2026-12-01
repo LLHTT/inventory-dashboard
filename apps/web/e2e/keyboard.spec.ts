@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dashboardReady, openDashboard } from './support';
+import { dashboardReady, openDashboard, signIn } from './support';
 
 const CONTROLS = 'button:enabled, input:enabled, select:enabled, textarea:enabled, [tabindex="0"]';
 
@@ -60,6 +60,18 @@ test('Tab reaches every enabled control of the dashboard', async ({ page }) => {
   await dashboardReady(page);
 
   await tabThrough(page);
+});
+
+test('the not-found screen is left by keyboard', async ({ page }) => {
+  await page.goto('/nothing-here');
+  await signIn(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Go to the dashboard' })).toBeVisible();
+
+  await tabThrough(page);
+  await page.keyboard.press('Enter');
+  await dashboardReady(page);
 });
 
 test.describe('in the gallery', () => {

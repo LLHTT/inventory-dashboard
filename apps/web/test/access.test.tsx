@@ -165,6 +165,44 @@ describe('sign-in and sign-out (against the mock)', () => {
     tab.close();
   });
 
+  it('drops the filters of one manager when another takes over', async () => {
+    await openSignedIn('/?make=Toyota&maxDays=200');
+    await screen.findByRole('region', { name: 'Inventory' });
+    const tab = new BroadcastChannel(CHANNEL);
+
+    await signIn('manager.b');
+    tab.postMessage('changed');
+
+    await heading('Harbor Auto');
+    expect(address()).toBe('/');
+    tab.close();
+  });
+
+  it.each([
+    ['manager.a', 'Northside Motors', '/?make=Toyota'],
+    ['manager.b', 'Harbor Auto', '/'],
+  ])('after expiry shows %s the address that is theirs to see', async (name, store, expected) => {
+    await openSignedIn('/?make=Toyota');
+    await screen.findByRole('region', { name: 'Inventory' });
+    mock.advance(9 * HOUR);
+    window.dispatchEvent(new Event('focus'));
+
+    await fillSignIn(name);
+
+    await heading(store);
+    await screen.findByRole('region', { name: 'Inventory' });
+    expect(address()).toBe(expected);
+  });
+
+  it('keeps the sign-in and sign-out buttons in place while they work', async () => {
+    mock.delay(60_000, 'login');
+    open('/login');
+    await fillSignIn('manager.a');
+
+    await screen.findByText('Signing in…');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  });
+
   it('follows a sign-out in another tab', async () => {
     await openSignedIn();
     await screen.findByRole('region', { name: 'Inventory' });
