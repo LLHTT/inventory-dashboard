@@ -1,5 +1,9 @@
 node_modules/
 dist/
+dist-check/
+dist-mock/
+.env.local
+.env.*.local
 test-results/
 playwright-report/
 *.tsbuildinfo

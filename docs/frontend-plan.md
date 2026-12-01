@@ -17,7 +17,7 @@ The delivery implements the frontend and mocks the rest of the system. `docs/sys
 
 ### Assumption: real-time overview
 
-The task asks for a real-time overview, but the MVP has one seed load and no repeated sync (BR-L05). The dashboard refetches on window focus and every 60 seconds, shows "last synced at" and never labels data as live (BR-17). With the mock, a refetch shows only changes made in the same browser. The README MUST state this.
+The task asks for a real-time overview, but the MVP has one seed load and no repeated sync (BR-L05). The dashboard refetches on window focus and every 60 seconds, shows "last synced at" and never labels data as live (BR-17). A refetch shows actions logged by anyone of the store; vehicle data changes only with a new load. In that delivery, on the mock, it showed only changes made in the same browser.
 
 ## 2. UI stack
 
@@ -166,7 +166,7 @@ apps/web             calls /api through shared/api only
 - `mock-api` exposes only two entry points: `mock-api/browser` and `mock-api/node`.
 - The only app file that imports the mock is `apps/web/src/app/startMocks.ts`, which `main.tsx` calls before rendering. It loads `mock-api/browser` with a dynamic `import()` when `VITE_API_MODE=mock`; this delivery sets it, including in the production build.
 - Web test setup imports `mock-api/node`. No other file in `web` imports the mock.
-- Connecting a real API turns the setting off outside the frontend tests, which keep the mock ([ADR-0013](adr/0013-mock-for-frontend-tests.md), [backend plan](backend-plan.md)). Feature code does not change.
+- Since Phase 12, only the `mock` mode sets it: the real API is connected, and the frontend tests keep the mock ([ADR-0013](adr/0013-mock-for-frontend-tests.md), [backend plan](backend-plan.md)). Feature code does not change.
 - Only the mock imports `domain`; the UI never computes aging or KPIs.
 - The future API reuses the package and keeps the module ownership of ADR-0007: store date is shared, current action belongs to `actions`, and aging, KPIs and row classification belong to `inventory`. `domain` is split into matching folders, and each backend module imports only the shared folder and its own.
 - The mock covers all routes and error codes, sessions, CSRF, cross-store 404, filtering, pagination and an append-only log persisted in browser storage.

@@ -1,6 +1,6 @@
 # Mock API
 
-This package **simulates** the backend for the frontend delivery. It gives **no security or data integrity guarantee**: all data and checks run in your browser, where anyone can read and change them. Criteria verified against it are labelled simulated.
+This package **simulates** the backend for the **frontend tests only** ([ADR-0013](../../docs/adr/0013-mock-for-frontend-tests.md)). The app that is run uses the real API, and a check proves that its production build holds none of this. The mock gives **no security or data integrity guarantee**: all data and checks run in the browser. Criteria verified against it are labelled simulated.
 
 All stores, people, vehicles and VINs are synthetic.
 
@@ -13,32 +13,18 @@ All stores, people, vehicles and VINs are synthetic.
 
 The password is not a secret and protects nothing.
 
-## Try it in the browser
+## Where it runs
 
-Run `pnpm dev`, open the app, sign in with a demo account and open a vehicle from the list. To call the routes directly, use the developer tools console. A new sign-in there replaces the one the app holds:
-
-```js
-await fetch('/api/auth/login', {
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ loginIdentifier: 'manager.a', password: 'demo-password' }),
-});
-const { csrfToken } = await (await fetch('/api/auth/me')).json();
-const { items } = await (await fetch('/api/inventory?minDays=91')).json();
-
-await fetch(`/api/vehicles/${items[0].id}/actions`, {
-  method: 'POST',
-  headers: { 'content-type': 'application/json', 'x-csrf-token': csrfToken },
-  body: JSON.stringify({ actionCode: 'UNDER_REVIEW' }),
-});
-await (await fetch(`/api/vehicles/${items[0].id}`)).json();
-```
+| Tests | How |
+|---|---|
+| Component and integration | `@inventory/mock-api/node` in the test process |
+| Browser, accessibility and visual | The app built in the Vite `mock` mode (`apps/web/.env.mock`), with the mock in a service worker |
 
 Routes and shapes are in [`packages/contracts`](../contracts/src/routes.ts).
 
 ## Demo controls
 
-`window.inventoryMock` exists only while the mock runs.
+`window.inventoryMock` exists only in a `mock` build.
 
 | Call | Effect |
 |---|---|

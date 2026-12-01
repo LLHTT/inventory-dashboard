@@ -2,38 +2,23 @@
 
 A store manager sees aging vehicle inventory and logs actions on it (MVP).
 
-The frontend is delivered and runs on a mock API. The backend is being built ([backend plan](docs/backend-plan.md)): the API is complete, but **the app does not use it yet**.
+A React web app, a Fastify API and a PostgreSQL database, run on your own machine with Docker.
 
-## Mocked data
+## For demonstration only
 
 - All stores, people, vehicles and VINs are synthetic.
-- The [mock API](packages/mock-api/README.md) runs in your browser and gives **no security or data integrity guarantee**. Anyone using the browser can read and change its data and bypass its checks.
-
-## Prerequisites
-
-| Need | Detail |
-|---|---|
-| Git | To clone the repository |
-| Node.js | 22.22.2 or later in the 22 line. [`.nvmrc`](.nvmrc) names one such version; with nvm, run `nvm install` in the repository |
-| pnpm | 12.23.0: `npm install -g pnpm@12.23.0`, run under that Node version |
-| Network access | To download the dependencies |
-
-The install and start commands were verified on macOS (Apple Silicon). CI runs the install, build and tests on Linux. Windows is not verified.
+- **Sign-in is mocked** ([ADR-0012](docs/adr/0012-demo-sign-in.md)): anyone who can reach the app can sign in with a published password. Sessions and store isolation are enforced by the server.
+- The setup serves plain HTTP with published development secrets, to this machine only. **Do not expose it or put real data in it.** Hosting is out of scope.
 
 ## Run
 
-Clone the repository, then run these two commands in its root:
+Needs Git, Docker with the Compose plugin (`docker compose`; Docker Desktop, or Colima with `colima start`) and network access.
 
 ```sh
-pnpm install
-pnpm dev
+docker compose up
 ```
 
-Open the address that `pnpm dev` prints, normally <http://localhost:5173>, and sign in with a demo account. If another program uses that port, the app takes the next one. A second copy started from the same folder is refused and shows the address of the first.
-
-The mock needs a service worker. It does not start on a network address over plain HTTP, or in a browser window that blocks service workers.
-
-## Demo accounts
+The first run downloads the images and builds the app. When the three services are healthy, open <http://127.0.0.1:8080> and sign in:
 
 | Sign-in name | Password | Store |
 |---|---|---|
@@ -42,50 +27,59 @@ The mock needs a service worker. It does not start on a network address over pla
 
 The password is not a secret and protects nothing.
 
+| To | Do |
+|---|---|
+| Stop | Press Ctrl+C, or `docker compose down`. The data is kept |
+| Start again with fresh data | `docker compose down --volumes`, then `docker compose up`. This deletes every logged action |
+| Run changed source | `docker compose up --build` |
+| Use other ports | Set `WEB_PORT` (8080) or `DB_PORT` (5432), in the shell or in `.env` |
+| Avoid a network clash | Set `PROXY_SUBNET` (`172.31.250.0/24`) and `PROXY_ADDRESS` (`172.31.250.10`) together |
+
 ## What to expect
 
-- **Logged actions stay in your browser.** A refresh, including the automatic one, shows only changes made in the same browser. Another browser or computer does not see them. Each address, including the port, keeps its own sign-in and actions, so those made on one port do not appear on another.
-- **The business date is fixed.** Logged actions are dated from 27 November 2026, 1:00 PM EST, which Harbor Auto shows as 10:00 AM PST. Each later action is dated just after the latest one, not at your clock's time. Days in stock do not advance.
-- **Sessions follow real time.** A session ends after 8 hours without a request. While a signed-in screen is visible and the computer is awake, it refreshes itself every minute and so stays signed in. Each sign-in name allows 5 attempts in 15 minutes.
-- **To start again**, run `inventoryMock.reset()` in the browser's developer tools console. It removes the mock data this browser holds for the current address, signs you out and reloads. [More demo controls](packages/mock-api/README.md#demo-controls) force delays and errors.
+- **The data is a one-time load** of synthetic vehicles ("last synced at" is the time of that load). Nothing syncs it again.
+- **Days in stock follow the real date.** The data was written for 27 November 2026, so every vehicle grows older, and more become aging. After 15 December 2026, the row meant to show a future entry date is no longer in the future.
+- **Logged actions are kept in the database** until you remove its volume. The log is append-only.
+- A session ends after 8 hours without a request. A visible screen refreshes itself every minute. Each sign-in name allows 5 attempts in 15 minutes from one address; restarting the API clears the count.
 
-## Backend (in progress)
+## Develop
 
-Needs Docker with the Compose plugin (`docker compose`). After `pnpm install`:
+| Need | Detail |
+|---|---|
+| Node.js | 22.22.2 or later in the 22 line. [`.nvmrc`](.nvmrc) names one such version; with nvm, run `nvm install` in the repository |
+| pnpm | 12.23.0: `npm install -g pnpm@12.23.0`, run under that Node version |
 
-```sh
-docker compose up -d --wait db
-pnpm test:api
-```
+1. `pnpm install`
+2. `cp .env.example .env`
+3. `docker compose up -d --wait db`
+4. `pnpm --filter api db:migrate`
+5. `pnpm --filter api seed` (refuses unless the database is empty)
+6. `pnpm --filter api start`, and in a second terminal `pnpm dev`
 
-To start the API, copy `.env.example` to `.env` (it holds the development settings, among them the session secret), run `pnpm --filter api start` and open <http://127.0.0.1:3000/api/health>. If port 5432 is taken, set `DB_PORT` in `.env` and use the same port in `DATABASE_URL`.
+Open the address that `pnpm dev` prints, normally <http://localhost:5173>. It passes `/api` to the API on `PORT` (3000), from the shell or `.env`; `API_PORT` overrides it for `pnpm dev`. If port 5432 is taken, set `DB_PORT` in `.env` and use the same port in `DATABASE_URL`.
 
-To load the synthetic data into the database:
+To reload the data, first empty the database: `APP_ENV=development pnpm --filter api db:reset`. The reset refuses any other `APP_ENV` (a value in `.env` counts), and names the database it empties.
 
-1. `pnpm --filter api db:migrate`
-2. `pnpm --filter api seed` (refuses unless the database is empty)
-
-To reload, first empty it: `APP_ENV=development pnpm --filter api db:reset`. The reset refuses any other `APP_ENV`. A value in `.env` counts. The web app does not read this database yet.
+The install, build and tests were verified on macOS (Apple Silicon) and in CI on Linux. Windows is not verified.
 
 ## Checks
 
-Before `pnpm test:e2e` or `pnpm check:violations`, download the test browser once: `pnpm exec playwright install chromium` (on Linux, add `--with-deps`).
+Before the browser tests, download the test browser once: `pnpm exec playwright install chromium` (on Linux, add `--with-deps`).
 
 | Command | Runs | Needs Docker |
 |---|---|---|
-| `pnpm check` | Types, lint, architecture rules, unit to integration tests, acceptance coverage | No |
-| `pnpm test:e2e` | Browser, accessibility and keyboard tests on the production build; uses port 4173 | No |
+| `pnpm check` | Types, lint, architecture rules, unit to integration tests, acceptance coverage, and that a production build holds no mock | No |
+| `pnpm test:e2e` | Browser, accessibility and keyboard tests of the app on the mock; uses port 4173 | No |
 | `pnpm test:visual` | Screens against the approved images; uses port 4174 | Yes |
-| `pnpm test:api` | Backend tests against the database, which must be running | Yes |
-| `pnpm check:violations` | Proof that each check rejects a violation; takes about 5 minutes, needs the database running, uses ports 4173 and 4174, and edits files while it runs, then restores them | Yes |
-
-Docker can be Docker Desktop or Colima (`colima start`).
+| `pnpm test:api` | Backend tests against the database, which must be running (`docker compose up -d --wait db`) | Yes |
+| `pnpm test:smoke` | Journeys J1 and J2 against containers and a database of its own, removed afterwards; uses ports 8089 and 5489 (`SMOKE_WEB_PORT`, `SMOKE_DB_PORT`) and the network `172.31.252.0/24` (`SMOKE_PROXY_SUBNET` and `SMOKE_PROXY_ADDRESS`, set together) | Yes |
+| `pnpm check:violations` | Proof that each check rejects a violation; takes 10 minutes or more, needs the database running, uses the ports above, and edits files while it runs, then restores them | Yes |
 
 ## Test status
 
-Every acceptance criterion verified against the mock in place of the backend is **simulated**: it shows how the interface behaves, not that a server enforces the rule.
-
-`pnpm test:api` verifies against the backend every criterion that a server can enforce: 31 in all ([list](docs/backend-plan.md#acceptance-coverage)). AC-10, 11, 12 and 33 are verified there only.
+- `pnpm test:api` verifies against the backend every criterion that a server can enforce: 31 in all ([list](docs/backend-plan.md#acceptance-coverage)). AC-10, 11, 12 and 33 are verified there only.
+- The web app's tests run against a [mock](packages/mock-api/README.md). A criterion verified there is labelled **simulated**: it shows how the interface behaves, not that a server enforces the rule.
+- `pnpm test:smoke` shows the two main journeys on the real system.
 
 ## Documents
 
@@ -97,5 +91,5 @@ Every acceptance criterion verified against the mock in place of the backend is 
 | Decisions | [Architecture decision records](docs/adr/) |
 | Domain | [Business rules](docs/domain/business-rules.md), [glossary](docs/domain/glossary.md), [data model](docs/domain/data-model.md), [actions](docs/domain/actions.md), [metrics](docs/domain/metrics.md), [acceptance tests](docs/domain/acceptance-tests.md), [open questions](docs/domain/open-questions.md) |
 | Design system | [Design system](docs/design-system/README.md) |
-| Mock accounts, controls and data | [Mock API](packages/mock-api/README.md) |
+| The mock of the frontend tests | [Mock API](packages/mock-api/README.md) |
 | Project principles | [Constitution](.specify/memory/constitution.md) |

@@ -25,7 +25,9 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],
   webServer: {
-    command: 'pnpm build && pnpm --filter web preview --port 4174 --strictPort',
+    command:
+      'pnpm --filter web build:mock && ' +
+      'pnpm --filter web preview --mode mock --outDir dist-mock --port 4174 --strictPort',
     url,
     reuseExistingServer: false,
   },

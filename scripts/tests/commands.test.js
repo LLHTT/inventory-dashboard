@@ -12,6 +12,7 @@ describe('violation commands', () => {
     'pnpm test:e2e a11y',
     'pnpm test:visual',
     'pnpm test:api',
+    'pnpm test:smoke',
   ])('accepts "%s"', (command) => {
     expect(isAllowed(command, steps)).toBe(true);
   });
@@ -35,6 +36,7 @@ describe('violation commands', () => {
     // A narrowed database run is not needed by any case.
     'pnpm test:api apps/api/test/integration/health.test.ts',
     'pnpm test:api --passWithNoTests',
+    'pnpm test:smoke J1',
     'true',
   ])('refuses "%s"', (command) => {
     expect(isAllowed(command, steps)).toBe(false);
@@ -52,6 +54,7 @@ describe('violation commands', () => {
       { command: 'pnpm test:e2e a11y' },
       { command: 'pnpm test:visual' },
       { command: 'pnpm test:api' },
+      { command: 'pnpm test:smoke' },
     ];
 
     expect(baselineCommands(cases)).toEqual([
@@ -59,6 +62,7 @@ describe('violation commands', () => {
       'pnpm test:e2e a11y',
       'pnpm test:visual',
       'pnpm test:api',
+      'pnpm test:smoke',
     ]);
   });
 });

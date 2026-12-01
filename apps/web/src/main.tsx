@@ -17,6 +17,6 @@ startMocks().then(
     ),
   (error: unknown) => {
     console.error(error);
-    root.render(<p role="alert">The app could not start the mock API.</p>);
+    root.render(<p role="alert">The app could not start.</p>);
   },
 );
