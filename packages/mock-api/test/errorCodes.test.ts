@@ -46,6 +46,15 @@ describe('error codes (SC-001, simulated by the mock)', () => {
     await log(idOf('N-DAY91'), 'MADE_UP', token);
     await log('unknown', 'NO_ACTION', token);
     await log(idOf('N-DAY90'), 'NO_ACTION', token);
+    const keyed = (note: string) =>
+      call('logAction', {
+        params: { id: idOf('N-DAY91') },
+        body: { actionCode: 'NO_ACTION', note },
+        token,
+        key: 'submission-0001',
+      });
+    await keyed('one');
+    await keyed('two');
     full = true;
     await log(idOf('N-DAY91'), 'NO_ACTION', token);
     full = false;

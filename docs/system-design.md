@@ -28,7 +28,7 @@ The frontend delivery built the web app and mocked the rest ([plan](frontend-pla
 | Contracts (`packages/contracts`) | Built | Shared with the mock |
 | Business rules (`packages/domain`) | Built | Used by the mock and by the API |
 | Tests and CI for the built parts | Built | |
-| HTTP API (§4) | Health, sign-in, config, inventory, facets and data quality built; vehicle and actions mocked | The web app uses MSW handlers until Phase 12 |
+| HTTP API (§4) | Built | The web app uses MSW handlers until Phase 12 |
 | Sessions, CSRF, rate limit, store isolation (§5), in the web app | Mocked | Simulated; no security guarantee. The mock holds the session itself; no cookie is set ([ADR-0009](adr/0009-mock-api.md)) |
 | Action log and activity events, in the web app | Mocked | Browser storage; no integrity guarantee |
 | Seed data, in the web app | Mocked | Synthetic rows inside the mock |
@@ -37,10 +37,10 @@ The frontend delivery built the web app and mocked the rest ([plan](frontend-pla
 | Password hashing, row import, `seed` module | Built | Phase 8 |
 | Sign-in, sessions, CSRF, sign-in limit, store scoping, errors, request IDs, security events, `GET /api/config` | Built | Phase 9; the web app still runs on the mock |
 | Inventory, facets and data-quality routes, current action on the list, `dashboard_view` | Built | Phase 10 |
-| Vehicle and action routes | Designed only | §4; Phase 11 |
+| Vehicle detail, history, action logging, idempotency, cross-store audit | Built | Phase 11 |
 | Seed loader and development reset CLI | Built | Phase 8; AC-10–12 and AC-33 verified against the database |
 | Docker Compose run | Database only | Application containers in Phase 12 |
-| Server observability (§9) | Built, except `authz.cross_store_denied` | Phase 11 |
+| Server observability (§9) | Built | Phases 9–11 |
 
 ## 2. Architecture
 
@@ -142,6 +142,7 @@ erDiagram
     date in_stock_since_at_event
     int days_in_stock_at_event
     int threshold_at_event
+    text idempotency_key
   }
   sync_run {
     uuid id PK
@@ -175,6 +176,7 @@ erDiagram
 ```
 Physical additions (not domain entities):
 - Composite FKs `action_event(vehicle_id, store_id) → vehicle(id, store_id)` and `(user_id, store_id) → user(id, store_id)`. The database itself then rejects an event whose store differs from the vehicle's or the user's store.
+- A unique index on `action_event(user_id, idempotency_key)`.
 - CHECK `rows_received = rows_stored + rows_excepted`.
 - An infrastructure table `session(sid, sess jsonb, expires_at)`.
 
@@ -321,17 +323,19 @@ flowchart TB
 | POST | `/vehicles/:id/actions` | The only write in the app. No PUT/PATCH/DELETE exists anywhere (AC-30) |
 | GET | `/health` | Outside `/api` auth; `SELECT 1` |
 
-Error format, used everywhere: `{ "error": { "code": "NOT_FOUND", "message": "...", "requestId": "..." , "details"?: [...] } }`. Codes: `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, `CSRF` 403, `NOT_FOUND` 404, `VEHICLE_NOT_AGING` 409, `VALIDATION`/`INVALID_ACTION_CODE` 422, `RATE_LIMITED` 429, `INTERNAL` 500. Responses never include stack traces.
+Error format, used everywhere: `{ "error": { "code": "NOT_FOUND", "message": "...", "requestId": "..." , "details"?: [...] } }`. Codes: `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401, `CSRF` 403, `NOT_FOUND` 404, `VEHICLE_NOT_AGING`/`IDEMPOTENCY_CONFLICT` 409, `VALIDATION`/`INVALID_ACTION_CODE` 422, `RATE_LIMITED` 429, `INTERNAL` 500. Responses never include stack traces.
 
-**Idempotency of `POST /vehicles/:id/actions` (not built; Phase 11)**
-
-There is none yet. The form allows one request at a time, but a manager who tries again after a lost answer can create a second event; the screen asks them to check the history first. The backend adds it ([plan](backend-plan.md) §5):
+**Idempotency of `POST /vehicles/:id/actions`** ([plan](backend-plan.md) §5)
 
 | Request | Result |
 |---|---|
-| Carries an `Idempotency-Key` header; keys are unique per user | The event is created and the key kept with it |
-| Same key, same content | The original event is returned; nothing is created |
-| Same key, different content | Rejected; nothing is created |
+| No `Idempotency-Key` header | A new event |
+| A new key | A new event, kept with the key; keys are unique per user |
+| Same key, same content (vehicle, code, note) | `201` with the original event; nothing is created. Also if the vehicle no longer ages or the code was retired |
+| Same key, other content | `409 IDEMPOTENCY_CONFLICT`; nothing is created |
+| Concurrent requests with one key | A database uniqueness constraint decides; one event results |
+
+The form sends one key for each submission and keeps it while the same content is retried. The key lives as long as the form's draft: after leaving the vehicle or reloading, saving is a new submission.
 
 Two managers logging on one vehicle is not a conflict: both events are kept (AR-03), the latest is current (AR-04), and no warning is given.
 

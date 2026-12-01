@@ -7,7 +7,6 @@ import {
   type InventoryPage,
   type InventoryQuery,
   type PolicyConfig,
-  type Vehicle as VehicleView,
 } from '@inventory/contracts';
 import {
   ageVehicle,
@@ -15,11 +14,11 @@ import {
   deriveKpis,
   filterVehicles,
   orderVehicles,
-  type Aging,
 } from '@inventory/domain/inventory';
 import type { Clock } from '../../../shared/clock';
 import type { RequestContext } from '../../../shared/requestContext';
-import type { CurrentActions, InventoryReads, StoredVehicle } from './ports';
+import type { CurrentActions, InventoryReads } from './ports';
+import { vehicleView } from './vehicleView';
 
 export interface ListDependencies {
   reads: InventoryReads;
@@ -27,29 +26,6 @@ export interface ListDependencies {
   policy: PolicyConfig;
   clock: Clock;
 }
-
-/** Only the contracted fields, so that nothing else of a record leaves the API. */
-const view = (
-  vehicle: StoredVehicle & Aging,
-  currentAction: VehicleView['currentAction'],
-): VehicleView => ({
-  id: vehicle.id,
-  stockNumber: vehicle.stockNumber,
-  vin: vehicle.vin,
-  vinFlag: vehicle.vinFlag,
-  make: vehicle.make,
-  model: vehicle.model,
-  modelYear: vehicle.modelYear,
-  inventoryType: vehicle.inventoryType,
-  status: vehicle.status,
-  listPrice: vehicle.listPrice,
-  inStockSince: vehicle.inStockSince,
-  daysInStock: vehicle.daysInStock,
-  isAging: vehicle.isAging,
-  agingStartDate: vehicle.agingStartDate,
-  dqCodes: vehicle.dqCodes,
-  currentAction,
-});
 
 export async function listInventory(
   { reads, currentActions, policy, clock }: ListDependencies,
@@ -69,7 +45,10 @@ export async function listInventory(
   const actions = await currentActions.of(context, shown);
 
   return {
-    items: shown.map((vehicle) => view(vehicle, actions.get(vehicle.id) ?? null)),
+    items: shown.map((vehicle) => ({
+      ...vehicleView(vehicle),
+      currentAction: actions.get(vehicle.id) ?? null,
+    })),
     page,
     pageSize: PAGE_SIZE,
     total: matching.length,

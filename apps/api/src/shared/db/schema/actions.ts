@@ -1,6 +1,6 @@
 // The table of the `actions` module (docs/domain/data-model.md). Insert and read only:
 // a trigger of the migrations refuses an update or a delete (constitution II).
-import { date, foreignKey, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { date, foreignKey, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 import { vehicle } from './inventory';
 
@@ -17,8 +17,12 @@ export const actionEvent = pgTable(
     inStockSinceAtEvent: date('in_stock_since_at_event', { mode: 'string' }).notNull(),
     daysInStockAtEvent: integer('days_in_stock_at_event').notNull(),
     thresholdAtEvent: integer('threshold_at_event').notNull(),
+    /** Names the submission that created the event, if it named itself. */
+    idempotencyKey: text('idempotency_key'),
   },
   (table) => [
+    // Decides which of two requests with one key creates the event. No key never clashes.
+    uniqueIndex('action_event_user_key').on(table.userId, table.idempotencyKey),
     // Both keys carry the store, so an event cannot join two stores.
     foreignKey({
       name: 'action_event_vehicle_same_store',

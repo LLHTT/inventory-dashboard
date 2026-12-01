@@ -127,6 +127,7 @@ export const routes = {
       'INVALID_ACTION_CODE',
       'NOT_FOUND',
       'VEHICLE_NOT_AGING',
+      'IDEMPOTENCY_CONFLICT',
     ],
   },
 } satisfies Record<string, RouteDefinition>;

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { Database } from '../../../shared/db/connection';
 import { store, user } from '../../../shared/db/schema/auth';
 import { inScope } from '../../../shared/db/scope';
@@ -38,6 +38,14 @@ export function databaseAccounts(db: Database): Accounts {
       async find(userId) {
         const [row] = await select().where(inScope(scope, user.storeId, eq(user.id, userId)));
         return row ? account(row) : null;
+      },
+      async displayNames(userIds) {
+        if (userIds.length === 0) return new Map();
+        const rows = await db
+          .select({ id: user.id, displayName: user.displayName })
+          .from(user)
+          .where(inScope(scope, user.storeId, inArray(user.id, [...userIds])));
+        return new Map(rows.map((row) => [row.id, row.displayName]));
       },
     }),
   };

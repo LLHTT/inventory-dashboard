@@ -1,4 +1,4 @@
-import { errorEnvelopeSchema, type ErrorCode } from '@inventory/contracts';
+import { errorEnvelopeSchema, IDEMPOTENCY_HEADER, type ErrorCode } from '@inventory/contracts';
 import type { ZodType } from 'zod';
 
 export class ApiError extends Error {
@@ -45,6 +45,8 @@ export interface RequestOptions {
 
 export interface PostOptions extends RequestOptions {
   body?: unknown;
+  /** Names the submission, so that sending it again creates nothing new. */
+  idempotencyKey?: string;
   /** False when the caller handles a missing session itself, as sign-out does. */
   reportUnauthenticated?: boolean;
 }
@@ -101,11 +103,12 @@ export function apiPost<T>(
 export async function apiPost<T>(
   path: `/${string}`,
   schema: ZodType<T> | null,
-  { body, signal, reportUnauthenticated = true }: PostOptions = {},
+  { body, idempotencyKey, signal, reportUnauthenticated = true }: PostOptions = {},
 ): Promise<T | null> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (csrfToken !== undefined) headers['x-csrf-token'] = csrfToken;
+  if (idempotencyKey !== undefined) headers[IDEMPOTENCY_HEADER] = idempotencyKey;
   const response = await send(
     path,
     {

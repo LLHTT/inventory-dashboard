@@ -55,6 +55,7 @@ Delays and errors survive a reload until cleared. No control edits or deletes a 
 
 - Signed-in state and logged actions are kept in `localStorage`, under keys starting `inventory-mock:`. Other browsers do not see them, and each address, including the port, keeps its own.
 - The business date stays at 27 November 2026, so days in stock do not change. Sessions (8 idle hours) and the sign-in limit (5 attempts in 15 minutes) follow real time.
+- A logged action may carry an `Idempotency-Key` header: the same key and content answer with the event already saved, other content with `IDEMPOTENCY_CONFLICT`.
 - If the stored data cannot be read, routes answer with an error that asks for a reset. Nothing is discarded until you reset.
 
 ## In tests

@@ -7,6 +7,7 @@ export const errorCodeSchema = z.enum([
   'CSRF',
   'NOT_FOUND',
   'VEHICLE_NOT_AGING',
+  'IDEMPOTENCY_CONFLICT',
   'VALIDATION',
   'INVALID_ACTION_CODE',
   'RATE_LIMITED',

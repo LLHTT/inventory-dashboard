@@ -2,7 +2,7 @@
 
 A store manager sees aging vehicle inventory and logs actions on it (MVP).
 
-The frontend is delivered and runs on a mock API. The backend is being built ([backend plan](docs/backend-plan.md)): so far it has the database, sign-in and the dashboard's read routes, and **the app does not use it yet**.
+The frontend is delivered and runs on a mock API. The backend is being built ([backend plan](docs/backend-plan.md)): the API is complete, but **the app does not use it yet**.
 
 ## Mocked data
 
@@ -85,7 +85,7 @@ Docker can be Docker Desktop or Colima (`colima start`).
 
 Every acceptance criterion verified against the mock in place of the backend is **simulated**: it shows how the interface behaves, not that a server enforces the rule.
 
-`pnpm test:api` verifies against the backend AC-01, 02, 04, 06, 10 to 14, 16 to 20, 22 (for the routes built so far; the action route comes in Phase 11), 32, 33 and 35. AC-10, 11, 12 and 33 are verified there only. The rest of the backend criteria are pending ([list](quality/ac-pending-api.json)).
+`pnpm test:api` verifies against the backend every criterion that a server can enforce: 31 in all ([list](docs/backend-plan.md#acceptance-coverage)). AC-10, 11, 12 and 33 are verified there only.
 
 ## Documents
 
