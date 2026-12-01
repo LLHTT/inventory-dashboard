@@ -11,7 +11,7 @@ Seconds; the budget is under 480, the timeout 600.
 | Before: [46610071254](https://github.com/LLHTT/inventory-dashboard/actions/runs/46610071254), last PR before the phase | `98e5121` | 157 | - | 408 | **531** | - |
 | Before: [46611575024](https://github.com/LLHTT/inventory-dashboard/actions/runs/46611575024), `main` | `060e950` | 138 | - | 439 | 383 | - |
 | Time changes only: [46614975851](https://github.com/LLHTT/inventory-dashboard/actions/runs/46614975851) | `7f9c317` | 149 | - | 181 | 200 | 224 |
-| End of the phase | | | | | | |
+| End of the phase: [46631049564](https://github.com/LLHTT/inventory-dashboard/actions/runs/46631049564) | `f2c6f03` | 158 | 43 | **265** | 229 | 214 |
 
 ## Commands
 
@@ -25,7 +25,7 @@ Seconds; the budget is under 480, the timeout 600.
 | `pnpm test:e2e` | `59c82cc` | 33 passed |
 | `pnpm test:visual` | same | 4 passed |
 
-The browser tests were not repeated after the review fixes, which change no web, mock or contract file.
+The browser tests were not repeated locally after the review fixes, which change no web, mock or contract file. CI ran them in the `checks` job of run 46631049564 on `f2c6f03` (from CI only).
 
 ## Quickstart
 
@@ -41,7 +41,7 @@ Steps 1–8 on `ef69c5c`, in the working copy.
 | 7 | `test:api` failed, `check` passed |
 | 8 | Empty `DATABASE_URL`: stopped, naming it |
 | 9 | See Commands |
-| 10 | See CI |
+| 10 | Passed: every job under 8 minutes, `ci` requires `api` |
 
 A server that never answers and a closed port are covered by tests, within 5 s.
 
@@ -49,10 +49,10 @@ A server that never answers and a closed port are covered by tests, within 5 s.
 
 | Condition | Result |
 |---|---|
-| The slice passes in CI | Pending the final run |
+| The slice passes in CI | Passed: run 46631049564, `api` and `checks` |
 | `503` is tested | `apps/api/test/unit/health.test.ts` |
 | A deliberate violation of each new check fails | C-46 to C-55, and C-01 and C-17 extended to the backend: rejected |
-| Each CI job under 8 minutes | Pending the final run |
+| Each CI job under 8 minutes | Passed: the slowest took 265 s |
 | `quality/ac-pending-api.json` | 31 IDs; this phase removes none |
 
 ## Tests and code order
