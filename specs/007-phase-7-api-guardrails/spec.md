@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft
+**Status**: Approved, 2026-12-01 (assumptions A-01 to A-10 accepted; early push for CI times approved)
 
 **Input**: User description: "Phase 7, API guardrails, from docs/backend-plan.md §8. Owner guidance: do the violation check time changes (§7) first, as separate commits, and report CI job times before and after; keep the timeout at 10 minutes; keep the skeleton minimal (only what the Phase 7 row needs, free tools, no later-phase features); at the gate, list new dependencies with pinned versions and every change to a protected path."
 
@@ -147,7 +147,7 @@ Tables, constraints, triggers, password hashing, seed and reset (Phase 8). Sessi
 
 ## Assumptions
 
-Each is a recommended answer, to be confirmed at the gate.
+Each was confirmed at the gate.
 
 - **A-01**: `fastify-type-provider-zod` is added in Phase 9, with the first route that has input, not now. It also requires two further packages as peers.
 - **A-02**: `config/app.config.json` is read from Phase 8. This slice needs no policy value.
