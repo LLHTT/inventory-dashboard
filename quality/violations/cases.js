@@ -4,6 +4,12 @@
 const lines = (...text) => `${text.join('\n')}\n`;
 const add = (file, ...text) => ({ file, content: lines(...text) });
 const append = (file, ...text) => ({ file, edit: (source) => source + lines(...text) });
+const API = 'apps/api/src';
+/** A backend file that imports the given paths. */
+const importer = (file, ...paths) =>
+  add(`${API}/${file}.ts`, ...paths.map((path) => `export * from '${path}';`));
+/** A backend file for another violation file to import. */
+const target = (file) => add(`${API}/${file}.ts`, 'export {};');
 /** ESLint reports "line:column  error  message  rule". */
 const at = (line, text) => new RegExp(`^\\s*${line}:\\d+\\s+(?:error|warning)\\s+.*${text}`, 'm');
 
@@ -40,6 +46,13 @@ const WEB = 'apps/web/src';
 const unnamedImage = (file, before) =>
   replace(`${WEB}/app/${file}`, before, `<img src="data:," />${before}`);
 
+const FAILING_TESTS = [
+  'scripts/tests/__violation__.test.js',
+  'packages/mock-api/test/__violation__.test.ts',
+  'apps/web/test/__violation__.test.tsx',
+  'apps/api/test/unit/__violation__.test.ts',
+];
+
 export default [
   {
     check: 'C-01',
@@ -47,6 +60,13 @@ export default [
     command: 'pnpm typecheck',
     changes: [add(`${APP}.ts`, "export const count: number = 'many';")],
     expect: ['src/app/__violation__.ts', 'TS2322'],
+  },
+  {
+    check: 'C-01',
+    name: 'a type error in the backend',
+    command: 'pnpm typecheck',
+    changes: [add(`${API}/__violation__.ts`, "export const count: number = 'many';")],
+    expect: [/apps\/api typecheck: src\/__violation__\.ts.*TS2322/],
   },
   {
     check: 'C-02',
@@ -254,19 +274,16 @@ export default [
   {
     check: 'C-17',
     name: 'a failing unit, contract and component test',
-    command: 'pnpm test',
-    changes: [
-      'scripts/tests/__violation__.test.js',
-      'packages/mock-api/test/__violation__.test.ts',
-      'apps/web/test/__violation__.test.tsx',
-    ].map((file) =>
+    command: `pnpm test ${FAILING_TESTS.join(' ')}`,
+    changes: FAILING_TESTS.map((file) =>
       add(file, "import { expect, it } from 'vitest';", "it('fails', () => expect(1).toBe(2));"),
     ),
     expect: [
       'scripts/tests/__violation__.test.js',
       'packages/mock-api/test/__violation__.test.ts',
       'apps/web/test/__violation__.test.tsx',
-      '3 failed',
+      'apps/api/test/unit/__violation__.test.ts',
+      '4 failed',
     ],
   },
   {
@@ -353,7 +370,7 @@ export default [
   {
     check: 'C-27',
     name: 'DS-08 a numeric column aligned left',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/ui/Table.test.tsx',
     changes: [
       replace(`${DS}/ui/Table.tsx`, "number: 'text-right tabular-nums',", "number: 'text-left',"),
     ],
@@ -362,7 +379,7 @@ export default [
   {
     check: 'C-28',
     name: 'DS-10 a failing colour pair and a colour with no pair',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/contrast.test.ts',
     changes: [
       replace(
         `${DS}/tokens.css`,
@@ -392,7 +409,7 @@ export default [
   {
     check: 'C-30',
     name: 'DS-11 an unannounced error view and a missing empty view',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/ui/StateView.test.tsx',
     changes: [
       replace(`${DS}/ui/StateView.tsx`, "error: 'alert'", 'error: undefined'),
       replace(`${DS}/ui/StateView.tsx`, '{text}', "{state === 'empty' ? null : text}"),
@@ -417,7 +434,7 @@ export default [
   {
     check: 'C-31',
     name: 'DS-12 a token the gallery does not show',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/gallery.test.tsx',
     changes: [addToken('--*: initial;', '--animate-example: none;')],
     expect: ['DS-12: the gallery does not show --animate-example'],
   },
@@ -435,14 +452,14 @@ export default [
   {
     check: 'C-33',
     name: 'a protected route without an isolation case',
-    command: 'pnpm test',
+    command: 'pnpm test packages/mock-api/test/routeTable.test.ts',
     changes: [addRoute('extra', 'GET', '/extra', true), addResolver('extra')],
     expect: ['C-33: no isolation case for the route extra'],
   },
   {
     check: 'C-34',
     name: 'a route without a handler and a handler without a route',
-    command: 'pnpm test',
+    command: 'pnpm test packages/mock-api/test/routeTable.test.ts',
     changes: [
       addRoute('orphan', 'GET', '/orphan', false),
       replace(
@@ -462,7 +479,7 @@ import { http } from 'msw/http';`,
   {
     check: 'C-35',
     name: 'a route that deletes',
-    command: 'pnpm test',
+    command: 'pnpm test packages/mock-api/test/routeTable.test.ts',
     changes: [
       addRoute('removeAction', 'DELETE', '/vehicles/:id/actions', false),
       addResolver('removeAction'),
@@ -513,7 +530,7 @@ import { http } from 'msw/http';`,
   {
     check: 'C-38',
     name: 'a missing and an invalid configuration key',
-    command: 'pnpm test',
+    command: 'pnpm test packages/mock-api/test/config.test.ts',
     changes: [
       {
         file: 'config/app.config.json',
@@ -533,7 +550,7 @@ import { http } from 'msw/http';`,
   {
     check: 'C-39',
     name: 'a screen that opens without a session',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/screens.test.tsx',
     changes: [
       replace(
         `${WEB}/app/routes.tsx`,
@@ -596,7 +613,7 @@ import { http } from 'msw/http';`,
   {
     check: 'C-43',
     name: 'a form that neither guards nor disables while saving',
-    command: 'pnpm test',
+    command: 'pnpm test apps/web/test/actionForm.test.tsx',
     changes: [
       replace(
         `${WEB}/features/vehicle/useLogAction.ts`,
@@ -648,4 +665,182 @@ import { http } from 'msw/http';`,
       '2 failed',
     ],
   },
+  {
+    check: 'C-46',
+    name: 'a failing database test',
+    command: 'pnpm test:api',
+    changes: [
+      add(
+        'apps/api/test/integration/__violation__.test.ts',
+        "import { expect, it } from 'vitest';",
+        "it('fails', () => expect(1).toBe(2));",
+      ),
+    ],
+    expect: ['apps/api/test/integration/__violation__.test.ts', '1 failed'],
+  },
+  {
+    check: 'C-47',
+    name: 'a deep import into a backend module',
+    command: 'pnpm arch',
+    changes: [
+      target('modules/inventory/__violation__target'),
+      importer('modules/actions/__violation__', '../inventory/__violation__target'),
+      importer('app/__violation__', '../modules/inventory/__violation__target'),
+    ],
+    expect: [
+      `C-47-module-entry-only: ${API}/modules/actions/__violation__.ts`,
+      `C-47-outside-entry-only: ${API}/app/__violation__.ts`,
+    ],
+  },
+  {
+    check: 'C-48',
+    name: 'backend imports against the module directions',
+    command: 'pnpm arch',
+    changes: [
+      ...['auth', 'inventory', 'actions'].map((name) =>
+        target(`modules/${name}/__violation__target`),
+      ),
+      target('app/__violation__target'),
+      importer('modules/inventory/__violation__', '../actions/__violation__target'),
+      importer('modules/auth/__violation__', '../inventory/__violation__target'),
+      importer('modules/seed/__violation__', '../actions/__violation__target'),
+      importer('modules/actions/__violation__', '../seed/__violation__target'),
+      target('modules/seed/__violation__target'),
+      importer('shared/__violation__', '../modules/auth/__violation__target'),
+      importer('modules/auth/__violation__app', '../../app/__violation__target'),
+    ],
+    expect: [
+      `C-48-module-imports-none: ${API}/modules/inventory/__violation__.ts`,
+      `C-48-module-imports-none: ${API}/modules/auth/__violation__.ts`,
+      `C-48-seed-direction: ${API}/modules/seed/__violation__.ts`,
+      `C-48-actions-direction: ${API}/modules/actions/__violation__.ts`,
+      `C-48-shared-is-inner: ${API}/shared/__violation__.ts`,
+      `C-48-module-below-app: ${API}/modules/auth/__violation__app.ts`,
+    ],
+  },
+  {
+    check: 'C-49',
+    name: 'an inner layer importing an outer layer',
+    command: 'pnpm arch',
+    changes: [
+      target('modules/actions/infrastructure/__violation__target'),
+      target('modules/actions/http/__violation__target'),
+      importer(
+        'modules/actions/application/__violation__',
+        '../infrastructure/__violation__target',
+        '../http/__violation__target',
+      ),
+      importer('modules/actions/infrastructure/__violation__', '../http/__violation__target'),
+    ],
+    expect: [
+      `C-49-application-inward: ${API}/modules/actions/application/__violation__.ts → ${API}/modules/actions/infrastructure/`,
+      `C-49-application-inward: ${API}/modules/actions/application/__violation__.ts → ${API}/modules/actions/http/`,
+      `C-49-infrastructure-inward: ${API}/modules/actions/infrastructure/__violation__.ts`,
+    ],
+  },
+  {
+    check: 'C-50',
+    name: 'the database reached outside the data layer',
+    command: 'pnpm arch',
+    changes: [
+      importer('app/__violation__', 'pg'),
+      importer('modules/actions/application/__violation__', 'drizzle-orm'),
+      importer('modules/actions/http/__violation__', '../../../shared/db/client'),
+      importer('modules/actions/__violation__', '../../shared/db/client'),
+    ],
+    expect: [
+      `C-50-database-library: ${API}/app/__violation__.ts`,
+      `C-50-database-library: ${API}/modules/actions/application/__violation__.ts`,
+      `C-50-database-layer: ${API}/modules/actions/http/__violation__.ts`,
+      `C-50-database-layer: ${API}/modules/actions/__violation__.ts`,
+    ],
+  },
+  {
+    check: 'C-51',
+    name: "a module reading another owner's tables",
+    command: 'pnpm arch',
+    changes: [
+      target('shared/db/schema/__violation__'),
+      importer(
+        'modules/actions/infrastructure/__violation__',
+        '../../../shared/db/schema/__violation__',
+        '../../../shared/db/schema/index',
+      ),
+    ],
+    expect: [
+      `C-51-own-tables: ${API}/modules/actions/infrastructure/__violation__.ts → ${API}/shared/db/schema/__violation__.ts`,
+      `C-51-own-tables: ${API}/modules/actions/infrastructure/__violation__.ts → ${API}/shared/db/schema/index.ts`,
+    ],
+  },
+  {
+    check: 'C-52',
+    name: 'the app, shared code and a module importing the seed tool',
+    command: 'pnpm arch',
+    changes: [
+      add(`${API}/modules/seed/index.__violation__.ts`, 'export {};'),
+      importer('app/__violation__', '../modules/seed/index.__violation__'),
+      importer('shared/__violation__', '../modules/seed/index.__violation__'),
+      importer('modules/actions/__violation__', '../seed/index.__violation__'),
+    ],
+    expect: [
+      `C-52-seed-is-cli-only: ${API}/app/__violation__.ts`,
+      `C-52-seed-is-cli-only: ${API}/shared/__violation__.ts`,
+      `C-52-seed-is-cli-only: ${API}/modules/actions/__violation__.ts`,
+    ],
+  },
+  {
+    check: 'C-53',
+    name: 'the web app importing the backend',
+    command: 'pnpm arch',
+    changes: [add(`${APP}.ts`, "export * from '../../../api/src/app/server';")],
+    expect: [`C-53-web-no-api: ${APP}.ts`],
+  },
+  {
+    check: 'C-54',
+    name: "the backend importing business rules outside the shared folder and a module's own",
+    command: 'pnpm arch',
+    changes: [
+      importer('modules/inventory/__violation__', '@inventory/domain/actions'),
+      importer('modules/actions/__violation__', '@inventory/domain/inventory'),
+      importer('app/__violation__', '@inventory/domain'),
+    ],
+    expect: [
+      `C-54-domain-own-folder: ${API}/modules/inventory/__violation__.ts`,
+      `C-54-domain-own-folder: ${API}/modules/actions/__violation__.ts`,
+      `C-54-domain-shared-only: ${API}/app/__violation__.ts`,
+    ],
+  },
+  {
+    check: 'C-55',
+    name: 'backend coverage gaps, bad pending entries and a simulated backend test',
+    command: 'pnpm check:ac',
+    changes: [
+      {
+        file: 'quality/ac-pending-api.json',
+        // One removed without a test; an unknown, an untracked and a repeated ID added.
+        edit: (source) =>
+          JSON.stringify([
+            ...JSON.parse(source).filter((id) => id !== 'AC-34'),
+            'AC-99',
+            'AC-03',
+            'AC-26',
+          ]),
+      },
+      add(
+        `apps/api/test/unit/__violation__.test.ts`,
+        "it('AC-01: (simulated) claimed while pending', () => {});",
+      ),
+      add('apps/api/test/unit/__violation__.spec.ts', 'export {};'),
+    ],
+    expect: [
+      'AC-34: no backend test and not pending for the backend',
+      'AC-99: unknown ID on the backend pending list',
+      'AC-03: not tracked for the backend',
+      'AC-26: repeated ID on the backend pending list',
+      'AC-01: tested in apps/api, so remove it from the backend pending list',
+      'C-55: AC-01 in apps/api/test/unit/__violation__.test.ts',
+      'C-55: apps/api/test/unit/__violation__.spec.ts: no test run includes it',
+    ],
+  },
 ];
+

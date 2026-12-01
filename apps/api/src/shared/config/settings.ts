@@ -1,0 +1,29 @@
+// The environment variables of docs/system-design.md §7. No default is used.
+import { z } from 'zod';
+
+const databaseSchema = z.object({
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+});
+
+const apiSchema = databaseSchema.extend({
+  APP_ENV: z.enum(['development', 'test', 'production']),
+  PORT: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.number().min(1).max(65535)),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
+});
+
+type Environment = Record<string, string | undefined>;
+
+/** Fails with one line per problem, naming the setting and never printing its value. */
+function load<T>(schema: z.ZodType<T>, env: Environment): T {
+  const result = schema.safeParse(env);
+  if (result.success) return result.data;
+  const lines = result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+  throw new Error(`Invalid settings:\n${lines.join('\n')}`);
+}
+
+export const loadDatabaseSettings = (env: Environment) => load(databaseSchema, env);
+export const loadSettings = (env: Environment) => load(apiSchema, env);

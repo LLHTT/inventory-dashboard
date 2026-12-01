@@ -8,6 +8,14 @@
 /.dependency-cruiser.cjs                       @LLHTT
 tsconfig*.json                                 @LLHTT
 /vitest.config.ts                              @LLHTT
+/vitest.api.config.ts                          @LLHTT
+/apps/api/test/integration/globalSetup.ts      @LLHTT
+/apps/api/test/integration/testDatabase.ts     @LLHTT
+/docker-compose.yml                            @LLHTT
+/docker/                                       @LLHTT
+/apps/api/drizzle.config.ts                    @LLHTT
+/apps/api/src/shared/db/migrate.ts             @LLHTT
+/apps/api/src/shared/db/migrations/            @LLHTT
 /playwright.config.ts                          @LLHTT
 /playwright.visual.config.ts                   @LLHTT
 package.json                                   @LLHTT

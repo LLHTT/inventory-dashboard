@@ -38,6 +38,23 @@ jobs:
             test-results/
           if-no-files-found: ignore
 
+  # The backend tests against the Compose database.
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: docker compose up -d --wait db
+      - run: pnpm test:api
+      - run: docker compose logs db
+        if: failure()
+
   # Every violation case, split so that each part stays within the time limit.
   violations:
     runs-on: ubuntu-latest
@@ -45,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -55,9 +72,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      # A violation of the backend tests needs the database.
+      - run: docker compose up -d --wait db
       - run: pnpm check:violations
         env:
-          VIOLATION_SHARD: ${{ matrix.shard }}/2
+          VIOLATION_SHARD: ${{ matrix.shard }}/3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -69,13 +88,14 @@ jobs:
 
   # The only required status check on main. It passes only if every job above passed.
   ci:
-    needs: [checks, violations]
+    needs: [checks, api, violations]
     # Without this, a failed job would skip this one, and a skipped check counts as passed.
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - run: test "$CHECKS" = success && test "$VIOLATIONS" = success
+      - run: test "$CHECKS" = success && test "$API" = success && test "$VIOLATIONS" = success
         env:
           CHECKS: ${{ needs.checks.result }}
+          API: ${{ needs.api.result }}
           VIOLATIONS: ${{ needs.violations.result }}

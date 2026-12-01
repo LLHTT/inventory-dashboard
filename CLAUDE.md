@@ -47,9 +47,15 @@ Node 22.22.2 or later in the 22 line is required (`nvm use` reads `.nvmrc`). Aft
 | `pnpm test:e2e` | Browser, accessibility and keyboard tests on the production build |
 | `pnpm test:visual` | Compare the screens with the approved images (needs Docker) |
 | `pnpm test:visual:update` | Rewrite the approved images, only for an intended change (needs Docker) |
-| `pnpm check:violations` | Prove that each check rejects a violation (needs Docker) |
+| `docker compose up -d --wait db` | Start the local database |
+| `pnpm test:api` | Run the backend tests against the database (needs Docker) |
+| `pnpm --filter api start` | Start the API; first copy `.env.example` to `.env` |
+| `pnpm --filter api db:generate` | Generate a migration from the schema |
+| `pnpm --filter api db:migrate` | Apply the migrations |
+| `pnpm check:violations` | Prove that each check rejects a violation (needs Docker and the database) |
 
 Single steps of `pnpm check`: `typecheck`, `lint`, `arch`, `test`, `check:ac`.
 
 - When a test covers a criterion, remove its ID from `quality/ac-pending.json`.
-- When adding a check to `pnpm check`, add its violation to `quality/violations/cases.js`.
+- When a test under `apps/api` covers a criterion, remove its ID from `quality/ac-pending-api.json`.
+- When adding a check, add its violation to `quality/violations/cases.js`. Narrow a test case to the files that must fail: `pnpm test <test files>`.

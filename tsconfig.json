@@ -4,5 +4,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
-  "include": ["vitest.config.ts", "playwright.config.ts", "playwright.visual.config.ts", "apps/web/e2e"]
+  "include": ["vitest.config.ts", "vitest.api.config.ts", "playwright.config.ts", "playwright.visual.config.ts", "apps/web/e2e"]
 }

@@ -13,6 +13,7 @@
     "lint": "node scripts/lint.js",
     "arch": "depcruise apps packages --config .dependency-cruiser.cjs",
     "test": "vitest run",
+    "test:api": "vitest run --config vitest.api.config.ts",
     "check:ac": "node scripts/checks/ac-coverage.js",
     "check": "pnpm typecheck && pnpm lint && pnpm arch && pnpm test && pnpm check:ac",
     "test:e2e": "playwright test",

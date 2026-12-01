@@ -28,13 +28,14 @@ The frontend delivery built the web app and mocked the rest ([plan](frontend-pla
 | Contracts (`packages/contracts`) | Built | Shared with the mock |
 | Business rules (`packages/domain`) | Built | Run only inside the mock until the API uses them |
 | Tests and CI for the built parts | Built | |
-| HTTP API (§4) | Mocked | MSW handlers |
+| HTTP API (§4) | Mocked, except health | MSW handlers |
 | Sessions, CSRF, rate limit, store isolation (§5) | Mocked | Simulated; no security guarantee. The mock holds the session itself; no cookie is set ([ADR-0009](adr/0009-mock-api.md)) |
 | Action log and activity events | Mocked | Browser storage; no integrity guarantee |
 | Seed data | Mocked | Synthetic rows inside the mock |
-| Fastify modules, PostgreSQL, Drizzle | Designed only | §4; phases 7–11 |
+| API skeleton, `GET /api/health`, local database, migration tooling, architecture checks | Built | Phase 7; the web app does not call the API yet |
+| Fastify modules, tables | Designed only | §4; phases 8–11 |
 | Seed loader and development reset CLI | Designed only | Phase 8; AC-10–12 and AC-33 untested until then |
-| Docker Compose run | Designed only | Phases 7 and 12 |
+| Docker Compose run | Database only | Application containers in Phase 12 |
 | Server observability (§9) | Designed only | Phases 9–11 |
 
 ## 2. Architecture
@@ -474,13 +475,14 @@ packages/mock-api/        (MSW handlers, in-memory store, synthetic seed)
                           package names: @inventory/{contracts, domain, mock-api}
 config/app.config.json    (policy)
 seed/                     (manifest.json, stores.json, inventory/<store>.csv, action-events.json)
-docker-compose.yml, docker/db-init.sql (creates inventory + inventory_test)
+docker-compose.yml        the database (application containers: Phase 12)
+docker/db-init.sql        creates inventory_test beside inventory
 ```
 
 **Configuration (constitution VI)**
 - **Policy** lives in `config/app.config.json` and is Zod-validated at startup (fail fast). It holds `aging_threshold_days`, `actions[] {code,label,definition,active}`, `source_status_mapping`, `source_date_formats`, `currency`, `display_format`.
 - **Environment variables (web):** `VITE_API_MODE` (`mock` until Phase 12, then only in the `mock` mode of the frontend tests).
-- **Environment variables (api):** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `SESSION_SECRET`, `COOKIE_SECURE`, `LOG_LEVEL`, `PORT`.
+- **Environment variables (api):** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `LOG_LEVEL`, `PORT`; from Phase 9 also `SESSION_SECRET` and `COOKIE_SECURE`. `.env.example` holds development values. Optional: `DB_PORT` (Compose) and `TEST_DATABASE_URL` (backend tests; the name must end in `_test`).
 - Logic and UI contain no threshold or action literals. The UI reads them from `GET /config`.
 
 **Developer commands**
@@ -497,9 +499,13 @@ Today:
 | `pnpm test:e2e` | Journeys, accessibility and keyboard tests |
 | `pnpm test:visual` | Visual tests, with the browser in a container (needs Docker) |
 | `pnpm test:visual:update` | Rewrites the approved images (needs Docker) |
-| `pnpm check:violations` | Proves that each check rejects a violation (needs Docker) |
+| `pnpm check:violations` | Proves that each check rejects a violation (needs Docker and the database) |
+| `docker compose up -d --wait db` | Starts the database |
+| `pnpm test:api` | Runs the backend tests against the database ([plan](backend-plan.md) §6) |
+| `pnpm --filter api start` | Starts the API |
+| `pnpm --filter api db:generate`, `db:migrate` | Generates and applies migrations |
 
-With the backend (also `pnpm test:api`, [plan](backend-plan.md) §6):
+With the complete backend:
 
 | Command | What it does |
 |---|---|
@@ -555,7 +561,7 @@ Not test-first: Fastify/Drizzle wiring, Docker, styling. These have no rules to 
 | `auth.unauthenticated` | A protected route was called without a valid session | AC-22 |
 | `authz.cross_store_denied` | A scoped lookup found nothing, but the ID exists in another store. A narrow audit probe checks this after the 404 has been decided; the probe never returns data to the caller. Fields: `targetStoreId`, `resource`, `resourceId` | AC-23 |
 
-- **Health:** `GET /health` runs `SELECT 1` and returns `200 {status:"ok"}`, or `503` if the DB is down. Compose uses it as the API healthcheck.
+- **Health:** `GET /health` runs `SELECT 1` and returns `200 {status:"ok"}`, or `503` with the error envelope (`INTERNAL`) if the DB is down or has not answered in 2 seconds. Compose will use it as the API healthcheck (Phase 12).
 - **Errors:** one Fastify `setErrorHandler` maps errors to the envelope in §4 and logs 5xx at `error` level with the stack (server-side only).
 - **Product instrumentation vs technical logs:** `activity_event` (MR-01) is domain data, written through the `ActivityLog` port into Postgres. Logs are operational, go to stdout, and are never read by product logic.
 

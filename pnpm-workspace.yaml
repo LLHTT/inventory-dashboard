@@ -2,3 +2,7 @@ packages:
   - apps/*
   - packages/*
 engineStrict: true
+# esbuild (used by tsx and drizzle-kit) works from its platform package; its
+# install script is not needed, so it does not run.
+allowBuilds:
+  esbuild: false
