@@ -57,3 +57,15 @@ A violation case (C-55) stopped rejecting once AC-01 left the pending list. It n
 ## Approved images
 
 None changed.
+
+## CI
+
+Run [46665626608](https://github.com/LLHTT/inventory-dashboard/actions/runs/46665626608) passed on the final code, after one rerun: the first `checks` job failed while the runner downloaded browser packages (connection refused by the Ubuntu servers), before any test ran. These results come from CI only (Ubuntu runner).
+
+| Job | Time | Budget |
+|---|---|---|
+| `checks` | 145 s | 480 s |
+| `api` | 84 s | 480 s |
+| `violations (1)` | 229 s | 480 s |
+| `violations (2)` | 262 s | 480 s |
+| `violations (3)` | 319 s | 480 s |
