@@ -90,7 +90,7 @@ Store, user, vehicle, action event, sync run, import exception, baseline snapsho
 - **A-06**: Backend tests count only for the backend, except for AC-10, 11, 12 and 33, which have no frontend test. This closes a Phase 7 open finding.
 - **A-07**: No new dependency.
 - **A-08**: A seed file that is not UTF-8, or holds a zero byte, fails the load and names the file: such a row cannot be stored unchanged. A later DMS source (BR-L05) needs its own rule.
-- **A-09**: The load time is read once the vehicles are written; the baseline carries it too. Rows are judged at the start of the load.
+- **A-09**: Rows are judged, and the baseline is computed and dated, at the start of the load. "Last synced at" is read once the vehicles are written.
 
 ## Out of Scope
 

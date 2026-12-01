@@ -57,6 +57,19 @@ describe('the development reset', () => {
     expect(await db.counts()).toMatchObject({ store: 2, sync_run: 2 });
   });
 
+  it('names the database the driver will empty, also when the address overrides it', () => {
+    const url = new URL(db.url);
+    const address = `${url.hostname}:${url.port}`;
+    url.hostname = 'ignored.invalid';
+    url.port = '1';
+    url.search = `host=${address.split(':')[0]}&port=${address.split(':')[1]}`;
+
+    const reset = run('reset', { APP_ENV: 'development', DATABASE_URL: url.href });
+
+    expect(reset).toMatchObject({ status: 0 });
+    expect(reset.output).toContain(`Emptying inventory_test on ${address}.`);
+  });
+
   it.each<[string, Record<string, string>]>([
     ['unset', {}],
     ['empty', { APP_ENV: '' }],

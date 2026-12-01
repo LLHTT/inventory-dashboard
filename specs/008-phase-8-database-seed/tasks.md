@@ -35,7 +35,7 @@ User Story 2 (stored history) is delivered by T003 and T004.
 
 - [X] T013 Write failing tests in `scripts/tests/ac-coverage.test.js`, then replace `DEFERRED` with `BACKEND_ONLY` in `scripts/checks/ac-coverage.js`; update its violation case in `quality/violations/cases.js`; remove AC-10, 11, 12, 33 from `quality/ac-pending-api.json` (FR-011, research R8)
 - [X] T014 [P] Update `README.md`, `CLAUDE.md`, `.env.example` if needed, `docs/system-design.md` (§1.1, §7) and `docs/backend-plan.md`
-- [ ] T015 Run quickstart.md, `pnpm check`, `pnpm test:e2e`, `pnpm test:visual`, `pnpm test:api`, `pnpm check:violations`
+- [X] T015 Run quickstart.md, `pnpm check`, `pnpm test:e2e`, `pnpm test:visual`, `pnpm test:api`, `pnpm check:violations`
 
 ## Dependencies
 

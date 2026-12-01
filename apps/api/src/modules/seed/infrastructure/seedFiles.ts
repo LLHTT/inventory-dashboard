@@ -67,9 +67,10 @@ export function seedFiles(directory: string): InventorySource {
   }
 
   async function json<T>(file: string, schema: z.ZodType<T>): Promise<T> {
+    const content = await read(file);
     let value: unknown;
     try {
-      value = JSON.parse(await read(file));
+      value = JSON.parse(content);
     } catch (error) {
       throw new Error(`Seed file ${file}: ${(error as Error).message}`, { cause: error });
     }

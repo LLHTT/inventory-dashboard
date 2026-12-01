@@ -107,6 +107,8 @@ export async function loadSeed({
         },
         baseline: {
           storeId: entry.id,
+          // The instant the figures are computed for (MR-02).
+          takenAt: startedAt,
           ...takeBaseline({ vehicles, store: entry, now: startedAt, policy }),
         },
         storeCode: entry.code,
@@ -126,9 +128,7 @@ export async function loadSeed({
       loads.map((load) => ({ ...load.run, finishedAt: completedAt })),
     );
     await writer.insertImportExceptions(loads.flatMap((load) => load.exceptions));
-    await writer.insertBaselines(
-      loads.map((load) => ({ ...load.baseline, takenAt: completedAt })),
-    );
+    await writer.insertBaselines(loads.map((load) => load.baseline));
     await writer.insertActions(events);
 
     return loads.map(({ storeCode, run }) => ({

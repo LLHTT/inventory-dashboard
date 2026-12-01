@@ -165,14 +165,30 @@ describe('loading the seed', () => {
   });
 
   it('AC-10: takes the sync time after the vehicles are written, not at the start', async () => {
-    let reading = 0;
     const completed = new Date(LOADED_AT.getTime() + 60_000);
-    const now = () => (reading++ === 0 ? LOADED_AT : completed);
+    let written = false;
+    const real = seed.dependencies().store;
+    // The clock moves only once the vehicles are in.
+    const store: SeedStore = {
+      transaction: (work) =>
+        real.transaction((writer) =>
+          work({
+            ...writer,
+            insertVehicles: async (vehicles) => {
+              await writer.insertVehicles(vehicles);
+              written = true;
+            },
+          }),
+        ),
+    };
 
-    await seed.load({ now });
+    await seed.load({ store, now: () => (written ? completed : LOADED_AT) });
 
     const runs = await rows<{ finished_at: Date }>('select finished_at from sync_run');
     expect(runs.map((run) => run.finished_at)).toEqual([completed, completed]);
+    // The baseline carries the instant its figures were computed for.
+    const taken = await rows<{ taken_at: Date }>('select taken_at from baseline_snapshot');
+    expect(taken.map((row) => row.taken_at)).toEqual([LOADED_AT, LOADED_AT]);
   });
 
   it('gives each raw row back unchanged through the data layer', async () => {

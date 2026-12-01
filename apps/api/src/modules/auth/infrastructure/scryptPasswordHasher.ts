@@ -41,9 +41,12 @@ export const scryptPasswordHasher: PasswordHasher = {
         p: Number(p),
       });
       return timingSafeEqual(key, wanted);
-    } catch {
-      // Parameters that cannot be used: the hash cannot be read.
-      return false;
+    } catch (error) {
+      // Parameters that cannot be used: the hash cannot be read. Anything else is a fault.
+      if ((error as NodeJS.ErrnoException).code === 'ERR_CRYPTO_INVALID_SCRYPT_PARAMS') {
+        return false;
+      }
+      throw error;
     }
   },
 };
