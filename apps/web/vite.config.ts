@@ -11,7 +11,13 @@ function localSettings() {
 }
 
 const settings = localSettings();
-const apiPort = process.env.API_PORT || settings.API_PORT || settings.PORT || '3000';
+// As for the API, a variable of the shell comes before the file.
+const apiPort =
+  process.env.API_PORT ||
+  process.env.PORT ||
+  settings.API_PORT ||
+  settings.PORT ||
+  '3000';
 /** The local API: `pnpm --filter api start`. One address for the app and the API. */
 const proxy = { '/api': `http://127.0.0.1:${apiPort}` };
 

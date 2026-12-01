@@ -56,7 +56,7 @@ The password is not a secret and protects nothing.
 5. `pnpm --filter api seed` (refuses unless the database is empty)
 6. `pnpm --filter api start`, and in a second terminal `pnpm dev`
 
-Open the address that `pnpm dev` prints, normally <http://localhost:5173>. It passes `/api` to the API on the `PORT` of `.env` (3000); `API_PORT` overrides it for `pnpm dev`. If port 5432 is taken, set `DB_PORT` in `.env` and use the same port in `DATABASE_URL`.
+Open the address that `pnpm dev` prints, normally <http://localhost:5173>. It passes `/api` to the API on `PORT` (3000), from the shell or `.env`; `API_PORT` overrides it for `pnpm dev`. If port 5432 is taken, set `DB_PORT` in `.env` and use the same port in `DATABASE_URL`.
 
 To reload the data, first empty the database: `APP_ENV=development pnpm --filter api db:reset`. The reset refuses any other `APP_ENV` (a value in `.env` counts), and names the database it empties.
 
@@ -72,7 +72,7 @@ Before the browser tests, download the test browser once: `pnpm exec playwright 
 | `pnpm test:e2e` | Browser, accessibility and keyboard tests of the app on the mock; uses port 4173 | No |
 | `pnpm test:visual` | Screens against the approved images; uses port 4174 | Yes |
 | `pnpm test:api` | Backend tests against the database, which must be running (`docker compose up -d --wait db`) | Yes |
-| `pnpm test:smoke` | Journeys J1 and J2 against containers and a database of its own, removed afterwards; uses ports 8089 and 5489 (`SMOKE_WEB_PORT`, `SMOKE_DB_PORT`) and the network `172.31.252.0/24` (`SMOKE_PROXY_SUBNET`, `SMOKE_PROXY_ADDRESS`) | Yes |
+| `pnpm test:smoke` | Journeys J1 and J2 against containers and a database of its own, removed afterwards; uses ports 8089 and 5489 (`SMOKE_WEB_PORT`, `SMOKE_DB_PORT`) and the network `172.31.252.0/24` (`SMOKE_PROXY_SUBNET` and `SMOKE_PROXY_ADDRESS`, set together) | Yes |
 | `pnpm check:violations` | Proof that each check rejects a violation; takes 10 minutes or more, needs the database running, uses the ports above, and edits files while it runs, then restores them | Yes |
 
 ## Test status
