@@ -25,7 +25,7 @@
 
 - [X] T009 Violation case C-56 in `quality/violations/cases.js`; require cases up to C-56; remove AC-22 from `quality/ac-pending-api.json`
 - [X] T010 [P] Update `README.md`, `docs/system-design.md`, `docs/backend-plan.md`
-- [ ] T011 Run the quickstart and every check command
+- [X] T011 Run the quickstart and every check command
 
 ## Dependencies
 
