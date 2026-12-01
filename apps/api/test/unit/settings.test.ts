@@ -16,7 +16,7 @@ describe('settings', () => {
       ...valid,
       PORT: 3000,
       COOKIE_SECURE: false,
-      HOST: '127.0.0.1',
+      API_HOST: '127.0.0.1',
     });
   });
 
@@ -37,7 +37,7 @@ describe('settings', () => {
     ['COOKIE_SECURE', ''],
     ['COOKIE_SECURE', 'yes'],
     ['TRUSTED_PROXY', 'true'],
-    ['HOST', 'localhost'],
+    ['API_HOST', 'localhost'],
     ['TRUSTED_PROXY', '127.0.0.1,proxy'],
     ['TRUSTED_PROXY', '10.0.0.0/64'],
   ])('names an invalid %s "%s"', (name, value) => {
@@ -54,8 +54,10 @@ describe('settings', () => {
   });
 
   it('listens on this machine unless an address is given', () => {
-    expect(loadSettings(valid).HOST).toBe('127.0.0.1');
-    expect(loadSettings({ ...valid, HOST: '0.0.0.0' }).HOST).toBe('0.0.0.0');
+    expect(loadSettings(valid).API_HOST).toBe('127.0.0.1');
+    expect(loadSettings({ ...valid, API_HOST: '0.0.0.0' }).API_HOST).toBe('0.0.0.0');
+    // The shell's own variable of the shorter name is not read.
+    expect(loadSettings({ ...valid, HOST: 'a-machine-name' }).API_HOST).toBe('127.0.0.1');
   });
 
   it('names every problem and never prints a value', () => {

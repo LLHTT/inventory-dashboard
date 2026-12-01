@@ -1,9 +1,19 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { defineConfig } from 'vite';
 
+/** The root `.env`, where the API reads its settings; empty when there is none. */
+function localSettings() {
+  const file = new URL('../../.env', import.meta.url);
+  return existsSync(file) ? parseEnv(readFileSync(file, 'utf8')) : {};
+}
+
+const settings = localSettings();
+const apiPort = process.env.API_PORT || settings.API_PORT || settings.PORT || '3000';
 /** The local API: `pnpm --filter api start`. One address for the app and the API. */
-const proxy = { '/api': `http://127.0.0.1:${process.env.API_PORT || '3000'}` };
+const proxy = { '/api': `http://127.0.0.1:${apiPort}` };
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],

@@ -485,7 +485,7 @@ docker/db-init.sql        creates inventory_test beside inventory
 **Configuration (constitution VI)**
 - **Policy** lives in `config/app.config.json` and is Zod-validated at startup (fail fast). It holds `aging_threshold_days`, `actions[] {code,label,definition,active}`, `source_status_mapping`, `source_date_formats`, `currency`, `display_format`.
 - **Environment variables (web):** `VITE_API_MODE`, set only by the `mock` mode of the frontend tests; `API_PORT` for the development proxy.
-- **Environment variables (api):** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `LOG_LEVEL`, `PORT`; `SESSION_SECRET` (32 characters or more) and `COOKIE_SECURE` (`true` or `false`); optional `HOST` (the address to listen on; this machine when unset) and `TRUSTED_PROXY` (the proxy whose forwarded address and protocol are believed). `.env.example` holds development values. Optional: `DB_PORT` (Compose) and `TEST_DATABASE_URL` (backend tests; the name must end in `_test`).
+- **Environment variables (api):** `DATABASE_URL`, `APP_ENV` (`development` | `test` | `production`), `LOG_LEVEL`, `PORT`; `SESSION_SECRET` (32 characters or more) and `COOKIE_SECURE` (`true` or `false`); optional `API_HOST` (the address to listen on; this machine when unset) and `TRUSTED_PROXY` (the proxy whose forwarded address and protocol are believed). `.env.example` holds development values. Optional: `DB_PORT` (Compose) and `TEST_DATABASE_URL` (backend tests; the name must end in `_test`).
 - Logic and UI contain no threshold or action literals. The UI reads them from `GET /config`.
 
 **Developer commands**

@@ -17,7 +17,7 @@ The delivery implements the frontend and mocks the rest of the system. `docs/sys
 
 ### Assumption: real-time overview
 
-The task asks for a real-time overview, but the MVP has one seed load and no repeated sync (BR-L05). The dashboard refetches on window focus and every 60 seconds, shows "last synced at" and never labels data as live (BR-17). With the mock, a refetch shows only changes made in the same browser. The README MUST state this.
+The task asks for a real-time overview, but the MVP has one seed load and no repeated sync (BR-L05). The dashboard refetches on window focus and every 60 seconds, shows "last synced at" and never labels data as live (BR-17). A refetch shows actions logged by anyone of the store; vehicle data changes only with a new load. In that delivery, on the mock, it showed only changes made in the same browser.
 
 ## 2. UI stack
 

@@ -56,7 +56,7 @@ From a clean clone, one command starts the database, API and web app with the sy
 
 - **A-01**: `docker compose up` is for a local demonstration: HTTP on `127.0.0.1`, published development secrets, `APP_ENV=production` so that the reset is refused inside it. `docker compose down -v` empties it.
 - **A-02**: The seed command gains `--if-empty`: on a loaded database it changes nothing and succeeds. Without it, the refusal still fails.
-- **A-03**: The API gains an optional `HOST` setting, `127.0.0.1` when unset.
+- **A-03**: The API gains an optional `API_HOST` setting, `127.0.0.1` when unset.
 - **A-04**: Compose uses the private range `172.31.250.0/24` between web and API; `PROXY_SUBNET` and `PROXY_ADDRESS` change it.
 - **A-05**: The running app has no mock mode: `pnpm dev` needs the API.
 - **A-06**: The smoke journeys check what holds on any day: the real clock moves days in stock.

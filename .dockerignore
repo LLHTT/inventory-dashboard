@@ -2,7 +2,10 @@
 **/node_modules
 **/dist
 **/dist-check
+**/dist-mock
+# Local settings never enter an image; `.env.mock` belongs to the frontend tests only.
 **/.env
+**/.env.*
 **/*.log
 playwright-report
 test-results

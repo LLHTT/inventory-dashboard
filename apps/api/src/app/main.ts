@@ -20,4 +20,4 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => void app.close());
 }
 
-await app.listen({ port: settings.PORT, host: settings.HOST });
+await app.listen({ port: settings.PORT, host: settings.API_HOST });

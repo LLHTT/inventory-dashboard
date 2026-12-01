@@ -14,7 +14,7 @@ export default defineConfig({
   webServer: {
     command:
       'pnpm --filter web build:mock && ' +
-      'pnpm --filter web preview --mode mock --outDir dist/mock --port 4173 --strictPort',
+      'pnpm --filter web preview --mode mock --outDir dist-mock --port 4173 --strictPort',
     url,
     reuseExistingServer: false,
   },

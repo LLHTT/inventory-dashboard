@@ -10,7 +10,7 @@
 
 ## Phase 2: Containers (US1)
 
-- [X] T004 Tests for `--if-empty` and `HOST`; then `apps/api/src/cli/seed.ts`, `settings.ts`, `main.ts`
+- [X] T004 Tests for `--if-empty` and `API_HOST`; then `apps/api/src/cli/seed.ts`, `settings.ts`, `main.ts`
 - [X] T005 Dockerfiles, start script, nginx configuration, `.dockerignore`, Compose services
 
 ## Phase 3: Smoke and development (US1, US3)
