@@ -50,7 +50,10 @@ export async function logAction(
       earlier.vehicleId === vehicleId.toLowerCase() &&
       earlier.actionCode === actionCode &&
       earlier.note === note;
-    return same ? report(earlier) : { refused: 'IDEMPOTENCY_CONFLICT' };
+    if (same) return report(earlier);
+    // Another store's vehicle is not found, whatever key comes with it.
+    const named = await vehicles.find(context, vehicleId, now);
+    return { refused: named ? 'IDEMPOTENCY_CONFLICT' : 'NOT_FOUND' };
   }
 
   // A retry succeeds although the vehicle stopped aging or the code was retired since.

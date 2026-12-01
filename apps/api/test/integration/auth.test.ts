@@ -269,6 +269,7 @@ describe('signing in', () => {
 
     expect([response.statusCode, codeOf(response)]).toEqual([status, code]);
     expect(response.headers['x-request-id']).toEqual(expect.any(String));
+    expect(api.logLines().at(-1)).toMatchObject({ res: { statusCode: status } });
   });
 
   it('answers an unknown path with NOT_FOUND', async () => {

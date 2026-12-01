@@ -89,6 +89,23 @@ describe('logging actions (simulated by the mock)', () => {
       expect(stored()).toHaveLength(1);
     });
 
+    it('answers NOT_FOUND for a used key on a vehicle that the store does not hold', async () => {
+      const token = await signIn();
+      await keyed(token, 'N-DAY91', body);
+
+      const response = await keyed(token, 'H-001', body);
+
+      expect([response.status, errorCode(response.body)]).toEqual([404, 'NOT_FOUND']);
+    });
+
+    it.each(['a\u0000b', 'a\ud800b'])('refuses the unstorable note %j', async (note) => {
+      const token = await signIn();
+
+      const response = await keyed(token, 'N-DAY91', { ...body, note });
+
+      expect([response.status, errorCode(response.body)]).toEqual([422, 'VALIDATION']);
+    });
+
     it('refuses a malformed key', async () => {
       const token = await signIn();
 

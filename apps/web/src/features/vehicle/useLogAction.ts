@@ -6,11 +6,11 @@ import {
   useQueryClient,
   type Mutation,
 } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiPost } from '../../shared/api';
 import { useRefreshConfig } from '../../shared/config';
 import { vehicleKeys } from './queryKeys';
-import { forgetSubmission, submissionKey } from './submissionKey';
+import { newSubmissionKey, type Submission } from './submissionKey';
 
 /** Saves whose result a screen has shown. A later visit does not repeat them. */
 const shown = new WeakSet<Mutation>();
@@ -27,6 +27,9 @@ export function useLogAction(id: string, { onActionLogged, onSaved }: Effects) {
   const client = useQueryClient();
   const refreshConfig = useRefreshConfig();
   const mutationKey = vehicleKeys.logAction(id);
+  // The submission not yet known to be saved. It lives as long as the draft: saving the
+  // same content again sends its key again, and leaving the vehicle drops both.
+  const unsaved = useRef<Submission | null>(null);
   // Held by the query cache, so it is still true after leaving the screen and returning.
   const saving = useIsMutating({ mutationKey }) > 0;
   const filters = { mutationKey, exact: true };
@@ -66,13 +69,13 @@ export function useLogAction(id: string, { onActionLogged, onSaved }: Effects) {
     mutationKey,
     // Kept until it is replaced or the session ends, never dropped while on screen.
     gcTime: Infinity,
-    mutationFn: (body: LogActionRequest) =>
+    mutationFn: ({ body, key }: { body: LogActionRequest; key: string }) =>
       apiPost(`/vehicles/${id}/actions`, logActionResponseSchema, {
         body,
-        idempotencyKey: submissionKey(client, id, body),
+        idempotencyKey: key,
       }),
     onSuccess: async () => {
-      forgetSubmission(client, id);
+      unsaved.current = null;
       onActionLogged();
       await reread();
       onSaved();
@@ -80,7 +83,7 @@ export function useLogAction(id: string, { onActionLogged, onSaved }: Effects) {
     onError: (error) => {
       // The key names other content on the server: the next try needs its own.
       if (error instanceof ApiError && error.code === 'IDEMPOTENCY_CONFLICT') {
-        forgetSubmission(client, id);
+        unsaved.current = null;
       }
       if (error instanceof ApiError && error.code === 'INVALID_ACTION_CODE') {
         void refreshConfig();
@@ -103,7 +106,12 @@ export function useLogAction(id: string, { onActionLogged, onSaved }: Effects) {
     },
     save(body: LogActionRequest) {
       // Asked of the cache, which knows at once; the disabled button is drawn later.
-      if (client.isMutating({ mutationKey }) === 0) mutation.mutate(body);
+      if (client.isMutating({ mutationKey }) > 0) return;
+      const content = JSON.stringify([body.actionCode, body.note ?? null]);
+      if (unsaved.current?.content !== content) {
+        unsaved.current = { content, key: newSubmissionKey() };
+      }
+      mutation.mutate({ body, key: unsaved.current.key });
     },
   };
 }

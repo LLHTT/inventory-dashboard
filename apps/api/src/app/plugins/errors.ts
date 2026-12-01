@@ -38,6 +38,8 @@ export function answerUnroutable(
   reply: FastifyReply,
 ) {
   const code = error.code === 'FST_ERR_MAX_PARAM_LENGTH' ? 'NOT_FOUND' : 'VALIDATION';
+  // Fastify reports no end of a request on this path.
+  request.log.info({ res: { statusCode: errorStatus[code] }, code }, 'request completed');
   void reply
     .header(REQUEST_ID_HEADER, request.id)
     .code(errorStatus[code])

@@ -335,7 +335,7 @@ Error format, used everywhere: `{ "error": { "code": "NOT_FOUND", "message": "..
 | Same key, other content | `409 IDEMPOTENCY_CONFLICT`; nothing is created |
 | Concurrent requests with one key | A database uniqueness constraint decides; one event results |
 
-The form sends one key for each submission and keeps it while the same content is retried. The key lives in memory: after a reload, a retry is a new submission.
+The form sends one key for each submission and keeps it while the same content is retried. The key lives as long as the form's draft: after leaving the vehicle or reloading, saving is a new submission.
 
 Two managers logging on one vehicle is not a conflict: both events are kept (AR-03), the latest is current (AR-04), and no warning is given.
 

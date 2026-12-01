@@ -104,7 +104,11 @@ export const logAction: Resolver = async (context, input) => {
       earlier.vehicleId === input.params.id &&
       earlier.actionCode === content.actionCode &&
       earlier.note === content.note;
-    if (!same) throw new MockError('IDEMPOTENCY_CONFLICT');
+    if (!same) {
+      // A vehicle that the store does not hold is not found, whatever key comes with it.
+      findVehicle(context, data, input.params.id);
+      throw new MockError('IDEMPOTENCY_CONFLICT');
+    }
     return saved(context, data, findVehicle(context, data, earlier.vehicleId), earlier);
   }
   if (!isLoggableCode(actionCode, context.policy())) {

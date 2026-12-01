@@ -54,7 +54,8 @@ A manager whose answer was lost saves again and gets one event.
 
 - **A-01**: A known key is answered before the code and vehicle checks, so a retry also succeeds after the code was retired. The plan states this only for a vehicle that no longer ages.
 - **A-02**: A key is 8 to 128 letters, digits, hyphens or underscores.
-- **A-03**: The form's key lives in memory for the session; a reload starts a new one.
+- **A-03**: The form's key lives as long as its draft: leaving the vehicle or reloading starts a new one.
+- **A-06**: A note holding a zero byte or half a two-part character is refused by the contract: it cannot be stored as sent.
 - **A-04**: Events are ordered by server time, then ID; two events of one instant have a fixed but arbitrary order.
 - **A-05**: No new dependency. No visible change to a screen.
 

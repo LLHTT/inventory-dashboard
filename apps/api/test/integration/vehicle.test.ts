@@ -280,6 +280,7 @@ describe('logging an action', () => {
     ['a creation time', { actionCode: 'NO_ACTION', createdAt: '2020-01-01T00:00:00Z' }],
     ['a note that is too long', { actionCode: 'NO_ACTION', note: 'n'.repeat(NOTE_LIMIT + 1) }],
     ['a note with a zero byte', { actionCode: 'NO_ACTION', note: 'a\u0000b' }],
+    ['a note with half a character', { actionCode: 'NO_ACTION', note: 'a\ud800b' }],
   ])('rejects %s', async (_, body) => {
     const user = await start(oldVehicle);
 
@@ -308,6 +309,19 @@ describe('logging an action', () => {
 
     expect((await storedEvents(db)).map((row) => row.vehicle_id)).toEqual(logged);
     expect((await user.view(await user.idOf('DUP2'))).history).toEqual([]);
+  });
+
+  it('keeps a note with characters outside the basic plane, also on a retry', async () => {
+    const user = await start(oldVehicle);
+    const id = await user.idOf('OLD');
+    const body = { actionCode: 'NO_ACTION', note: 'Sold? \u{1F697}' };
+    const key = { 'idempotency-key': 'submission-0001' };
+
+    const first = await user.post(id, body, key);
+    const again = await user.post(id, body, key);
+
+    expect([first.statusCode, again.statusCode]).toEqual([201, 201]);
+    expect((await user.view(id)).history[0]?.note).toBe(body.note);
   });
 
   it('AC-34: keeps the figures of write time when the threshold changes later', async () => {

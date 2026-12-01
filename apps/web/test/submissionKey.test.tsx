@@ -1,9 +1,9 @@
 // One key for each submission, kept while the same content is retried.
 import { screen } from '@testing-library/react';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { press, type } from './helpers';
+import { press, tableRows, type } from './helpers';
 import { mock, server } from './setup';
-import { choose, openVehicle } from './vehicleHelpers';
+import { choose, details, follow, openVehicle } from './vehicleHelpers';
 
 /** The keys sent with each logged action. */
 function recordKeys() {
@@ -54,6 +54,23 @@ describe('the key of a submission (against the mock)', () => {
     await failedSave();
 
     change();
+    press('Save action');
+    await saved();
+
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it('is new after leaving the vehicle, also for the same content', async () => {
+    await openVehicle('N-DAY91');
+    const keys = recordKeys();
+    choose('Under Review');
+    await failedSave();
+
+    follow('Back to dashboard');
+    await tableRows();
+    follow('N-DAY91');
+    await details();
+    choose('Under Review');
     press('Save action');
     await saved();
 

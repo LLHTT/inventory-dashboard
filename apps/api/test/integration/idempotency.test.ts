@@ -98,6 +98,24 @@ describe('the idempotency key', () => {
     expect(await storedEvents(db)).toHaveLength(1);
   });
 
+  it('answers NOT_FOUND, and logs it, for a used key on another store’s vehicle', async () => {
+    await loadFixture(db, {
+      north: [{ stock: 'OLD', since: 100 }],
+      harbor: [{ stock: 'H', since: 100 }],
+    });
+    const north = await manager();
+    const harbor = await manager({}, B);
+    saved(await north.post(await north.idOf('OLD'), body, KEY));
+
+    const response = await north.post(await harbor.idOf('H'), body, KEY);
+
+    expect(response.statusCode).toBe(404);
+    expect(
+      north.api.logLines().filter((line) => line.event === 'authz.cross_store_denied'),
+    ).toHaveLength(1);
+    expect(await storedEvents(db)).toHaveLength(1);
+  });
+
   it('creates one event for requests that arrive at once', async () => {
     const user = await manager();
     const id = await user.idOf('OLD');

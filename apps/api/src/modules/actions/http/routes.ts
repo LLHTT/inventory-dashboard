@@ -59,8 +59,6 @@ export function registerActionRoutes(
 
   registerRoute(app, 'logAction', async (request, reply) => {
     const body = request.body as LogActionRequest;
-    // The database cannot hold this byte, and removing it would change the note.
-    if (body.note?.includes('\0')) throw new ApiError('VALIDATION');
     const result = await logAction(dependencies, request.signedIn!.context, {
       vehicleId: vehicleId(request),
       request: body,
