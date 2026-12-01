@@ -88,7 +88,7 @@ The owner sees which acceptance criteria are still unproven for the backend, apa
 
 ### Edge Cases
 
-- The database port is already used on the developer's machine: the port can be changed by one setting.
+- The database port is already used on the developer's machine: the port can be changed in the local settings, without editing a committed file.
 - The database accepts a connection but never answers: health still answers 503 within the time limit.
 - The database comes back after an outage: health answers 200 again without an API restart.
 - A backend test file is placed outside the integration folder: it still runs, as part of the checks that need no database.
