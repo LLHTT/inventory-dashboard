@@ -26,11 +26,11 @@ The frontend delivery built the web app and mocked the rest ([plan](frontend-pla
 |---|---|---|
 | React app and design system | Built | §6 |
 | Contracts (`packages/contracts`) | Built | Shared with the mock |
-| Business rules (`packages/domain`) | Built | Run only inside the mock until the API uses them |
+| Business rules (`packages/domain`) | Built | Used by the mock and by the API |
 | Tests and CI for the built parts | Built | |
 | HTTP API (§4) | Health, sign-in, config, inventory, facets and data quality built; vehicle and actions mocked | The web app uses MSW handlers until Phase 12 |
 | Sessions, CSRF, rate limit, store isolation (§5), in the web app | Mocked | Simulated; no security guarantee. The mock holds the session itself; no cookie is set ([ADR-0009](adr/0009-mock-api.md)) |
-| Action log and activity events | Mocked | Browser storage; no integrity guarantee |
+| Action log and activity events, in the web app | Mocked | Browser storage; no integrity guarantee |
 | Seed data | Mocked | Synthetic rows inside the mock |
 | API skeleton, `GET /api/health`, local database, migration tooling, architecture checks | Built | Phase 7; the web app does not call the API yet |
 | Tables, migrations, append-only triggers | Built | Phase 8 |

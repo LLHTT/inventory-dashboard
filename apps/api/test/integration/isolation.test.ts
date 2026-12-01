@@ -42,6 +42,20 @@ async function recordsOf(storeId: string): Promise<string[]> {
   return rows.flatMap((row) => [row.id, row.text]);
 }
 
+/** The makes and models that only the first store lists: all that facets could leak. */
+async function namesOnlyOf(storeId: string, otherId: string): Promise<string[]> {
+  const listed = `from vehicle where status in ('in_stock', 'in_transit')`;
+  const { rows } = await db.pool.query<{ name: string }>(
+    `(select unnest(array[make, model]) as name ${listed} and store_id = $1)
+     except
+     (select unnest(array[make, model]) ${listed} and store_id = $2)`,
+    [storeId, otherId],
+  );
+  const names = rows.flatMap((row) => row.name ?? []);
+  expect(names.length).toBeGreaterThan(0);
+  return names.map((name) => `"${name}"`);
+}
+
 const send = (
   { method, url }: IsolationCase,
   session: { cookie?: string; token?: string } = {},
@@ -83,7 +97,10 @@ describe.each(isolationCases)('$route', (request) => {
     const foreign = await api.signIn(other(manager));
     const own = await api.signIn(manager);
 
-    const records = await recordsOf(foreign.store.id);
+    const records = [
+      ...(await recordsOf(foreign.store.id)),
+      ...(await namesOnlyOf(foreign.store.id, own.store.id)),
+    ];
 
     const response = await send(request, own);
 
