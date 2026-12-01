@@ -31,7 +31,7 @@ The frontend delivery built the web app and mocked the rest ([plan](frontend-pla
 | HTTP API (§4) | Health, sign-in, config, inventory, facets and data quality built; vehicle and actions mocked | The web app uses MSW handlers until Phase 12 |
 | Sessions, CSRF, rate limit, store isolation (§5), in the web app | Mocked | Simulated; no security guarantee. The mock holds the session itself; no cookie is set ([ADR-0009](adr/0009-mock-api.md)) |
 | Action log and activity events, in the web app | Mocked | Browser storage; no integrity guarantee |
-| Seed data | Mocked | Synthetic rows inside the mock |
+| Seed data, in the web app | Mocked | Synthetic rows inside the mock |
 | API skeleton, `GET /api/health`, local database, migration tooling, architecture checks | Built | Phase 7; the web app does not call the API yet |
 | Tables, migrations, append-only triggers | Built | Phase 8 |
 | Password hashing, row import, `seed` module | Built | Phase 8 |

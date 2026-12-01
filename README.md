@@ -85,7 +85,7 @@ Docker can be Docker Desktop or Colima (`colima start`).
 
 Every acceptance criterion verified against the mock in place of the backend is **simulated**: it shows how the interface behaves, not that a server enforces the rule.
 
-`pnpm test:api` verifies against the backend AC-01, 02, 04, 06, 10 to 14, 16 to 20, 22, 32, 33 and 35. AC-10, 11, 12 and 33 are verified there only. The rest of the backend criteria are pending ([list](quality/ac-pending-api.json)).
+`pnpm test:api` verifies against the backend AC-01, 02, 04, 06, 10 to 14, 16 to 20, 22 (for the routes built so far; the action route comes in Phase 11), 32, 33 and 35. AC-10, 11, 12 and 33 are verified there only. The rest of the backend criteria are pending ([list](quality/ac-pending-api.json)).
 
 ## Documents
 

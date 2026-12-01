@@ -208,7 +208,7 @@ describe('the inventory list', () => {
     expect(await view.page('?page=9')).toMatchObject({ items: [], total: 120, page: 9 });
   });
 
-  it('reports the last sync and marks the data as synthetic', async () => {
+  it('AC-10: answers the completion time of the load as the last sync, marked synthetic', async () => {
     const view = await dashboard({ north: [{ stock: 'A' }] });
 
     expect(await view.page()).toMatchObject({

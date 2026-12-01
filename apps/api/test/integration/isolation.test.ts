@@ -44,11 +44,12 @@ async function recordsOf(storeId: string): Promise<string[]> {
 
 /** The makes and models that only the first store lists: all that facets could leak. */
 async function namesOnlyOf(storeId: string, otherId: string): Promise<string[]> {
-  const listed = `from vehicle where status in ('in_stock', 'in_transit')`;
+  // The other store may answer any name of its own, in whatever status.
   const { rows } = await db.pool.query<{ name: string }>(
-    `(select unnest(array[make, model]) as name ${listed} and store_id = $1)
+    `(select unnest(array[make, model]) as name from vehicle
+       where status in ('in_stock', 'in_transit') and store_id = $1)
      except
-     (select unnest(array[make, model]) ${listed} and store_id = $2)`,
+     (select unnest(array[make, model]) from vehicle where store_id = $2)`,
     [storeId, otherId],
   );
   const names = rows.flatMap((row) => row.name ?? []);
