@@ -1,0 +1,68 @@
+[
+  {
+    "storeCode": "north",
+    "loginIdentifier": "manager.a",
+    "stockNumber": "N-SHARED",
+    "actionCode": "UNDER_REVIEW",
+    "note": null,
+    "createdAt": "2026-11-07T15:00:00.000Z",
+    "inStockSinceAtEvent": "2026-07-30",
+    "daysInStockAtEvent": 100,
+    "thresholdAtEvent": 90
+  },
+  {
+    "storeCode": "north",
+    "loginIdentifier": "manager.a",
+    "stockNumber": "N-SHARED",
+    "actionCode": "PRICE_REDUCTION_PLANNED",
+    "note": "Compare with similar listings first.",
+    "createdAt": "2026-11-22T15:00:00.000Z",
+    "inStockSinceAtEvent": "2026-07-30",
+    "daysInStockAtEvent": 115,
+    "thresholdAtEvent": 90
+  },
+  {
+    "storeCode": "north",
+    "loginIdentifier": "manager.a",
+    "stockNumber": "N-PREVIOUS",
+    "actionCode": "WHOLESALE_CANDIDATE",
+    "note": null,
+    "createdAt": "2026-05-11T15:00:00.000Z",
+    "inStockSinceAtEvent": "2026-01-11",
+    "daysInStockAtEvent": 120,
+    "thresholdAtEvent": 90
+  },
+  {
+    "storeCode": "north",
+    "loginIdentifier": "manager.a",
+    "stockNumber": "N-FRESH",
+    "actionCode": "PROMOTION_MARKETING_PUSH",
+    "note": null,
+    "createdAt": "2026-11-17T15:00:00.000Z",
+    "inStockSinceAtEvent": "2026-10-28",
+    "daysInStockAtEvent": 20,
+    "thresholdAtEvent": 90
+  },
+  {
+    "storeCode": "north",
+    "loginIdentifier": "manager.a",
+    "stockNumber": "N-SOLD",
+    "actionCode": "WHOLESALE_CANDIDATE",
+    "note": null,
+    "createdAt": "2026-11-12T15:00:00.000Z",
+    "inStockSinceAtEvent": "2026-07-10",
+    "daysInStockAtEvent": 125,
+    "thresholdAtEvent": 90
+  },
+  {
+    "storeCode": "harbor",
+    "loginIdentifier": "manager.b",
+    "stockNumber": "H-001",
+    "actionCode": "HOLD_FOR_CUSTOMER",
+    "note": null,
+    "createdAt": "2026-11-24T15:00:00.000Z",
+    "inStockSinceAtEvent": "2026-05-01",
+    "daysInStockAtEvent": 207,
+    "thresholdAtEvent": 90
+  }
+]
