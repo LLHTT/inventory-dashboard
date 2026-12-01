@@ -1,18 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-
-// The demo controls the mock puts on the page.
-declare global {
-  interface Window {
-    inventoryMock?: {
-      delay(milliseconds: number, routeId?: string): void;
-      fail(code: string, routeId?: string): void;
-      clear(): void;
-      reset(): void;
-    };
-  }
-}
-
-const ok = (page: Page) => expect(page.getByRole('status')).toHaveText('API status: ok');
+import { dashboardReady, externalRequests, openDashboard } from './support';
 
 /** Signs in and returns the first aging vehicle with its history. */
 function signInAndRead(page: Page) {
@@ -41,13 +28,8 @@ const historyOf = (page: Page, id: string) =>
   }, id);
 
 test('keeps a logged action across a reload and removes it on reset', async ({ page, baseURL }) => {
-  const external: string[] = [];
-  page.on('request', (request) => {
-    const url = new URL(request.url());
-    if (url.protocol !== 'data:' && url.origin !== baseURL) external.push(request.url());
-  });
-  await page.goto('/');
-  await ok(page);
+  const external = externalRequests(page, baseURL);
+  await openDashboard(page);
   const seeded = await signInAndRead(page);
 
   const status = await page.evaluate(async ({ id, csrfToken }) => {
@@ -61,7 +43,7 @@ test('keeps a logged action across a reload and removes it on reset', async ({ p
   expect(status).toBe(201);
 
   await page.reload();
-  await ok(page);
+  await dashboardReady(page);
   const kept = await historyOf(page, seeded.id);
   expect(kept.codes).toHaveLength(seeded.events + 1);
   expect(kept.codes?.[0]).toBe('HOLD_FOR_CUSTOMER');
@@ -70,28 +52,27 @@ test('keeps a logged action across a reload and removes it on reset', async ({ p
     page.waitForEvent('load'),
     page.evaluate(() => window.inventoryMock?.reset()),
   ]);
-  await ok(page);
+  await expect(page.getByLabel('Sign-in name')).toBeVisible();
   expect((await historyOf(page, seeded.id)).status).toBe(401);
   expect((await signInAndRead(page)).events).toBe(seeded.events);
   expect(external).toEqual([]);
 });
 
 test('forces an error and a delay until they are cleared', async ({ page }) => {
-  await page.goto('/');
-  await ok(page);
+  await openDashboard(page);
 
-  await page.evaluate(() => window.inventoryMock?.fail('INTERNAL', 'health'));
+  await page.evaluate(() => window.inventoryMock?.fail('INTERNAL', 'inventory'));
   await page.reload();
-  await expect(page.getByRole('alert')).toContainText('The API status could not be loaded.');
+  await expect(page.getByRole('alert').first()).toContainText('The figures could not be loaded.');
 
   await page.evaluate(() => {
     window.inventoryMock?.clear();
-    window.inventoryMock?.delay(30_000, 'health');
+    window.inventoryMock?.delay(30_000, 'inventory');
   });
   await page.reload();
-  await expect(page.getByRole('status')).toHaveText('Loading API status…');
+  await expect(page.getByText('Loading inventory…')).toBeVisible();
 
   await page.evaluate(() => window.inventoryMock?.clear());
   await page.reload();
-  await ok(page);
+  await dashboardReady(page);
 });

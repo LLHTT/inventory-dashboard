@@ -37,7 +37,8 @@ export function DqPanel() {
           onRetry={data.retry}
         />
       ) : (
-        <>
+        // A card breaks long words; table cells keep theirs and the table scrolls.
+        <div className="flex min-w-0 flex-col gap-4 wrap-normal">
           <Table
             caption="Vehicles with data-quality problems"
             columns={VEHICLES}
@@ -68,7 +69,7 @@ export function DqPanel() {
               cells: { reason: reason(entry.reason), rawRow: entry.rawRow },
             }))}
           />
-        </>
+        </div>
       )}
     </Card>
   );

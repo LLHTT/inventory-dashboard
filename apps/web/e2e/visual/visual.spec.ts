@@ -1,10 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
+import { dashboardReady, signIn } from '../support';
 
 const SCREENS = [
   {
-    name: 'placeholder',
+    name: 'dashboard',
     path: '/',
-    ready: (page: Page) => expect(page.getByRole('status')).toHaveText('API status: ok'),
+    // Signs in first: the mock's data and dates are fixed, so the screen is too.
+    ready: async (page: Page) => {
+      await signIn(page);
+      await dashboardReady(page);
+    },
   },
   {
     name: 'gallery',

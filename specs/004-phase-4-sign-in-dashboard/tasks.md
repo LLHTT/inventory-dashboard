@@ -76,9 +76,9 @@ description: "Tasks for Phase 4: sign-in and dashboard"
 
 ## Phase 8: Browser checks and finish
 
-- [ ] T024 Rewrite `e2e/`: replace `health.spec.ts` with `fonts.spec.ts` (fonts and no other host, on sign-in and dashboard), add `journeys.spec.ts` (J1 steps 1–4 and 8, J3), extend `a11y.spec.ts` and `keyboard.spec.ts` to sign-in and dashboard, rewrite `mock-controls.spec.ts` on the dashboard, with a shared `e2e/support.ts`
-- [ ] T025 In `e2e/visual/visual.spec.ts` replace the placeholder with the signed-in dashboard; delete the placeholder images and create the dashboard images with `pnpm test:visual:update`; confirm the gallery images are unchanged
-- [ ] T026 In `quality/violations/cases.js` retarget C-10, C-11 and C-32 and add C-39 to C-42 (contracts/ui.md "Checks"); extend `REQUIRED` in `scripts/violations.js` to 42
+- [X] T024 Rewrite `e2e/`: replace `health.spec.ts` with `fonts.spec.ts` (fonts and no other host, on sign-in and dashboard), add `journeys.spec.ts` (J1 steps 1–4 and 8, J3), extend `a11y.spec.ts` and `keyboard.spec.ts` to sign-in and dashboard, rewrite `mock-controls.spec.ts` on the dashboard, with a shared `e2e/support.ts`
+- [X] T025 In `e2e/visual/visual.spec.ts` replace the placeholder with the signed-in dashboard; delete the placeholder images and create the dashboard images with `pnpm test:visual:update`; confirm the gallery images are unchanged
+- [X] T026 In `quality/violations/cases.js` retarget C-10, C-11 and C-32 and add C-39 to C-42 (contracts/ui.md "Checks"); extend `REQUIRED` in `scripts/violations.js` to 42
 - [ ] T027 [P] Update `docs/system-design.md` §6, `docs/frontend-plan.md`, `docs/design-system/patterns.md`, `CLAUDE.md` and `packages/mock-api/README.md` where this phase makes them wrong (FR-029)
 - [ ] T028 Run `quickstart.md`: `pnpm check`, `pnpm test:e2e`, `pnpm test:visual`, `pnpm check:violations`; confirm the CI job stays under its 10-minute limit (SC-006)
 
