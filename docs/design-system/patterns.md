@@ -56,6 +56,8 @@ Every data region (DS-11) shows exactly one of:
 | No records | `StateView` `empty`; `Table` does this itself |
 | Records | The content |
 
+The component that switches between these views wraps them in `KeepFocus` (`shared/focus`), so that "Try again" and automatic refreshes do not drop the keyboard focus.
+
 Never show stale or invented data in place of a state. A failed refresh replaces the data with the error; a successful one replaces it without showing loading.
 
 ## Aging highlight

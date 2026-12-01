@@ -2,6 +2,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { LoginForm, useSessionCheck } from '../features/auth';
 import { ApiError } from '../shared/api';
 import { Card, PageLayout, StateView } from '../shared/design-system/ui';
+import { KeepFocus } from '../shared/focus';
 import { region } from '../shared/query';
 import { nextAddress } from './nextAddress';
 import { useSession } from './session';
@@ -26,19 +27,21 @@ export function LoginRoute() {
   return (
     <PageLayout title="Sign in">
       <div className="mx-auto w-full max-w-form">
-        {signedOut ? (
-          <Card>
-            <LoginForm onSignedIn={signedIn} />
-          </Card>
-        ) : session.state === 'error' ? (
-          <StateView
-            state="error"
-            message="Your session could not be checked."
-            onRetry={session.retry}
-          />
-        ) : (
-          <StateView state="loading" message="Checking your session…" />
-        )}
+        <KeepFocus>
+          {signedOut ? (
+            <Card>
+              <LoginForm onSignedIn={signedIn} />
+            </Card>
+          ) : session.state === 'error' ? (
+            <StateView
+              state="error"
+              message="Your session could not be checked."
+              onRetry={session.retry}
+            />
+          ) : (
+            <StateView state="loading" message="Checking your session…" />
+          )}
+        </KeepFocus>
       </div>
     </PageLayout>
   );

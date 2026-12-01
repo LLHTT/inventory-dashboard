@@ -1,5 +1,6 @@
 import type { DataQuality } from '@inventory/contracts';
 import { Card, StateView, Table, type TableColumn } from '../../shared/design-system/ui';
+import { KeepFocus } from '../../shared/focus';
 import { region } from '../../shared/query';
 import { problem, reason } from './labels';
 import { useDataQuality } from './useDataQuality';
@@ -28,49 +29,51 @@ export function DqPanel() {
 
   return (
     <Card title="Data quality">
-      {data.state === 'loading' ? (
-        <StateView state="loading" message="Loading data quality…" />
-      ) : data.state === 'error' ? (
-        <StateView
-          state="error"
-          message="The data quality list could not be loaded."
-          onRetry={data.retry}
-        />
-      ) : (
-        // A card breaks long words; table cells keep theirs and the table scrolls.
-        <div className="flex min-w-0 flex-col gap-4 wrap-normal">
-          <Table
-            caption="Vehicles with data-quality problems"
-            columns={VEHICLES}
-            emptyMessage="No vehicle has a data-quality problem."
-            rows={data.data.vehicles.map((vehicle) => ({
-              id: vehicle.id,
-              cells: {
-                stockNumber: identified(vehicle),
-                vin: vehicle.vin,
-                make: vehicle.make,
-                model: vehicle.model,
-                problems: (
-                  <ul>
-                    {vehicle.dqCodes.map((code) => (
-                      <li key={code}>{problem(code)}</li>
-                    ))}
-                  </ul>
-                ),
-              },
-            }))}
+      <KeepFocus>
+        {data.state === 'loading' ? (
+          <StateView state="loading" message="Loading data quality…" />
+        ) : data.state === 'error' ? (
+          <StateView
+            state="error"
+            message="The data quality list could not be loaded."
+            onRetry={data.retry}
           />
-          <Table
-            caption="Rows not imported"
-            columns={ROWS}
-            emptyMessage="Every received row was imported."
-            rows={data.data.importExceptions.map((entry) => ({
-              id: entry.id,
-              cells: { reason: reason(entry.reason), rawRow: entry.rawRow },
-            }))}
-          />
-        </div>
-      )}
+        ) : (
+          // A card breaks long words; table cells keep theirs and the table scrolls.
+          <div className="flex min-w-0 flex-col gap-4 wrap-normal">
+            <Table
+              caption="Vehicles with data-quality problems"
+              columns={VEHICLES}
+              emptyMessage="No vehicle has a data-quality problem."
+              rows={data.data.vehicles.map((vehicle) => ({
+                id: vehicle.id,
+                cells: {
+                  stockNumber: identified(vehicle),
+                  vin: vehicle.vin,
+                  make: vehicle.make,
+                  model: vehicle.model,
+                  problems: (
+                    <ul>
+                      {vehicle.dqCodes.map((code) => (
+                        <li key={code}>{problem(code)}</li>
+                      ))}
+                    </ul>
+                  ),
+                },
+              }))}
+            />
+            <Table
+              caption="Rows not imported"
+              columns={ROWS}
+              emptyMessage="Every received row was imported."
+              rows={data.data.importExceptions.map((entry) => ({
+                id: entry.id,
+                cells: { reason: reason(entry.reason), rawRow: entry.rawRow },
+              }))}
+            />
+          </div>
+        )}
+      </KeepFocus>
     </Card>
   );
 }
