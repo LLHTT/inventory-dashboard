@@ -116,8 +116,21 @@ AC-36 is verified in the API for unchanged order and KPIs; the refresh without a
 - Each new check gets a violation case in `quality/violations/cases.js`.
 - New architecture rules: module imports through `index.ts` in the directions of ADR-0007; layers point inward; only repositories and the `seed` tool reach the database; each module queries only its own tables; `app/` and other modules never import `seed`; `web` never imports `apps/api`.
 - Table ownership that no tool can check is covered by review.
-- CI gains a PostgreSQL job for `pnpm test:api`, and the `ci` job requires it. Violation shards are added if a job nears 10 minutes.
+- CI gains a PostgreSQL job for `pnpm test:api`, and the `ci` job requires it.
 - A violation case that needs the database gives the violation jobs PostgreSQL too.
+
+### Violation check time
+
+Before the backend, the slower of the two violation jobs took 7.7 of its 10 minutes (CI on `main`, 2026-12-01). Most of it is cases that rerun the whole `pnpm test` suite, so the time grows with the suite. Phase 7 makes these changes:
+
+| Change | Rule |
+|---|---|
+| Targeted test cases | A `pnpm test` violation runs only the test files that must fail, and still requires the expected failure. The runner accepts the narrowed command, and its first run without violations stays the full `pnpm check` |
+| Third job | The violation cases are split three ways in CI |
+| Time budget | Each CI job stays under 8 minutes. Every phase records the job times in its `evidence.md`; a job over budget is fixed in that phase |
+| Static first | A backend violation uses a check that needs no database where one can prove the rule |
+
+No violation case is skipped or run only for some pull requests. The runner and its cases are protected paths, so the owner reviews these changes.
 - `CODEOWNERS` gains the Compose, database and migration configuration.
 - The pull request template, agent review and the owner's merge decision stay.
 
@@ -127,7 +140,7 @@ Each phase goes through Spec Kit (specify, plan, tasks, implement) with `/run-ph
 
 | Phase | Delivers | Done when |
 |---|---|---|
-| 7. API guardrails | `apps/api` skeleton, Compose database, Drizzle migration tooling, `pnpm test:api`, CI database job, architecture rules, domain entry points, backend coverage tracking, and a thin slice: `GET /api/health` with `SELECT 1` | The slice passes in CI, `503` is tested, and a deliberate violation of each new check fails |
+| 7. API guardrails | `apps/api` skeleton, Compose database, Drizzle migration tooling, `pnpm test:api`, CI database job, architecture rules, domain entry points, backend coverage tracking, the violation time changes of §7, and a thin slice: `GET /api/health` with `SELECT 1` | The slice passes in CI, `503` is tested, a deliberate violation of each new check fails, and each CI job takes under 8 minutes |
 | 8. Database and seed | All tables, composite foreign keys, count check, append-only triggers, password hashing, seed files, loader, development reset | AC-10, 11, 12 and 33 pass; direct SQL update and delete of the log tables fail; reload works after a reset |
 | 9. Sessions and isolation | Login, logout, me, config, session store, CSRF, sign-in limit, request context, scoping base, error envelope, request IDs, redacted logs, security events, route-table test, `login` activity | AC-22 passes; no password, cookie or token appears in logs |
 | 10. Inventory reads | Inventory, facets, data quality, `CurrentActions` port, `dashboard_view` activity | The Phase 10 criteria pass, and the three routes are in the isolation tests |
