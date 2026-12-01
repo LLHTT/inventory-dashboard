@@ -293,7 +293,7 @@ export default [
     changes: [
       {
         file: 'quality/ac-pending.json',
-        // A tested, a deferred, an unknown and a repeated ID, whatever the list holds.
+        // A tested, a backend-only, an unknown and a repeated ID, whatever the list holds.
         edit: (source) =>
           JSON.stringify([...JSON.parse(source), 'AC-02', 'AC-11', 'AC-99', 'AC-26', 'AC-26']),
       },
@@ -302,14 +302,14 @@ export default [
       add(
         'apps/web/test/__violation__.test.tsx',
         "it('AC-02: claimed while pending', () => {});",
-        "it('AC-10: claims a deferred criterion', () => {});",
+        "it('AC-10: claims a backend criterion', () => {});",
       ),
     ],
     expect: [
       'AC-98: not tested and not pending',
       'AC-02: tested, so remove it from the pending list',
-      'AC-10: deferred, but a test claims it',
-      'AC-11: deferred ID on the pending list',
+      'AC-10: only a backend test can verify it',
+      'AC-11: backend-only ID on the pending list',
       'AC-99: unknown ID on the pending list',
       'AC-26: repeated ID on the pending list',
     ],

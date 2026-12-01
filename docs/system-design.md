@@ -33,8 +33,10 @@ The frontend delivery built the web app and mocked the rest ([plan](frontend-pla
 | Action log and activity events | Mocked | Browser storage; no integrity guarantee |
 | Seed data | Mocked | Synthetic rows inside the mock |
 | API skeleton, `GET /api/health`, local database, migration tooling, architecture checks | Built | Phase 7; the web app does not call the API yet |
-| Fastify modules, tables | Designed only | §4; phases 8–11 |
-| Seed loader and development reset CLI | Designed only | Phase 8; AC-10–12 and AC-33 untested until then |
+| Tables, migrations, append-only triggers | Built | Phase 8 |
+| Password hashing, row import, `seed` module | Built | Phase 8 |
+| Routes and the other module parts | Designed only | §4; phases 9–11 |
+| Seed loader and development reset CLI | Built | Phase 8; AC-10–12 and AC-33 verified against the database |
 | Docker Compose run | Database only | Application containers in Phase 12 |
 | Server observability (§9) | Designed only | Phases 9–11 |
 
@@ -504,19 +506,19 @@ Today:
 | `pnpm test:api` | Runs the backend tests against the database ([plan](backend-plan.md) §6) |
 | `pnpm --filter api start` | Starts the API |
 | `pnpm --filter api db:generate`, `db:migrate` | Generates and applies migrations |
+| `pnpm --filter api seed` | Seed loader (BR-19) |
+| `APP_ENV=development pnpm --filter api db:reset` | Development reset (BR-22) |
 
 With the complete backend:
 
 | Command | What it does |
 |---|---|
 | `docker compose up` | Runs migrations, seeds if the DB is empty (a refusal is logged and is not fatal), then starts the API |
-| `pnpm --filter api seed` | Seed loader (BR-19) |
-| `APP_ENV=development pnpm --filter api db:reset` | Dev reset (BR-22) |
 
 **Testing strategy (constitution VII): selective TDD**
 - Business rules and isolation are written **test-first**: the AC becomes a failing test, then the code makes it pass. UI and framework/setup code are tested **after** they are built.
 - Every test name starts with its AC ID (`it('AC-19: …')`).
-- A CI script greps the test names to check that AC-01…AC-36 are all present. AC-10, 11, 12 and 33 are deferred until Phase 8; backend coverage is tracked separately from Phase 7.
+- A CI script greps the test names to check that AC-01…AC-36 are all present. AC-10, 11, 12 and 33 count only from backend tests; backend coverage is tracked separately.
 - The table below describes the full system. Test layers are in the [frontend plan](frontend-plan.md) §6 and the [backend plan](backend-plan.md) §6.
 
 | Area | Approach | Tooling | ACs |

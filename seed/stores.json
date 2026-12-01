@@ -1,0 +1,34 @@
+{
+  "stores": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "code": "north",
+      "name": "Northside Motors",
+      "timezone": "America/New_York"
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "code": "harbor",
+      "name": "Harbor Auto",
+      "timezone": "America/Los_Angeles"
+    }
+  ],
+  "users": [
+    {
+      "id": "40000000-0000-4000-8000-000000000001",
+      "storeCode": "north",
+      "loginIdentifier": "manager.a",
+      "displayName": "Alex Morgan",
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "password": "demo-password"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000002",
+      "storeCode": "harbor",
+      "loginIdentifier": "manager.b",
+      "displayName": "Sam Rivera",
+      "createdAt": "2026-11-01T12:00:00.000Z",
+      "password": "demo-password"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+store_code,stock_number,vin,make,model,model_year,inventory_type,source_status,in_stock_since,list_price
+harbor,H-SHARED,SYNTHSHARED000001,Honda,CR-V,2023,used,available,2026-08-01,21500
+harbor,H-001,SYNTH000000000073,Subaru,Outback,2023,used,available,2026-05-01,26900
+harbor,H-002,SYNTH000000000074,Toyota,Camry,2023,used,available,2026-08-22,
+harbor,H-003,SYNTH000000000075,Mazda,CX-5,2023,used,available,2026-08-28,21500
+harbor,H-004,SYNTH000000000076,Mazda,CX-5,2023,used,available,2026-08-29,21500
+harbor,H-005,SYNTH000000000077,Honda,Accord,2023,new,available,2026-09-24,21500
+harbor,H-006,SYNTH000000000078,Subaru,Forester,2023,used,available,2026-10-25,21500
+harbor,H-007,SYNTH000000000079,Ford,F-150,2023,used,on hold,2026-11-15,21500
+harbor,H-008,SYNTH000000000080,Toyota,RAV4,2023,used,in transit,2026-11-22,21500
+harbor,H-009,SYNTH000000000081,Kia,Sorento,2023,used,sold,2026-07-07,21500

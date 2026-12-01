@@ -52,20 +52,33 @@ describe('acceptance coverage', () => {
     expect(testedIds(source, 'a.test.tsx')).toEqual(['AC-01']);
   });
 
-  it('accepts criteria that are tested, pending or deferred', () => {
-    expect(checkCoverage({ known, pending: ['AC-02'], tested: ['AC-01'] })).toEqual([]);
+  it('accepts criteria that are tested, pending or verified by the backend only', () => {
+    const input = { known, pending: ['AC-02'], tested: ['AC-01'], backendTested: ['AC-10'] };
+
+    expect(checkCoverage(input)).toEqual([]);
+  });
+
+  it('does not count a backend test for a criterion that other tests can verify', () => {
+    const input = { known, pending: [], tested: ['AC-01'], backendTested: ['AC-02'] };
+
+    expect(checkCoverage(input)).toEqual(['AC-02: not tested and not pending']);
   });
 
   it.each([
     [{ pending: [], tested: ['AC-01'] }, 'AC-02: not tested and not pending'],
     [{ pending: ['AC-01', 'AC-02'], tested: ['AC-01'] }, 'AC-01: tested, so remove it'],
-    [{ pending: ['AC-01', 'AC-02'], tested: ['AC-10'] }, 'AC-10: deferred, but a test claims it'],
-    [{ pending: ['AC-01', 'AC-02', 'AC-10'], tested: [] }, 'AC-10: deferred ID'],
+    [
+      { pending: ['AC-01', 'AC-02'], tested: ['AC-10'] },
+      'AC-10: only a backend test can verify it',
+    ],
+    [{ pending: ['AC-01', 'AC-02', 'AC-10'], tested: [] }, 'AC-10: backend-only ID'],
     [{ pending: ['AC-01', 'AC-02', 'AC-77'], tested: [] }, 'AC-77: unknown ID on'],
     [{ pending: ['AC-01', 'AC-02', 'AC-02'], tested: [] }, 'AC-02: repeated ID'],
     [{ pending: ['AC-01', 'AC-02'], tested: ['AC-88'] }, 'AC-88: unknown ID in a test'],
   ])('rejects %o', (input, message) => {
-    expect(checkCoverage({ known, ...input }).join('\n')).toContain(message);
+    const errors = checkCoverage({ known, backendTested: [], ...input });
+
+    expect(errors.join('\n')).toContain(message);
   });
 });
 
