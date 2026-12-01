@@ -12,7 +12,12 @@ Recorded 2026-12-01 on an Apple Silicon Mac, Node 22.23.3, Colima. Every result 
 | `pnpm test:e2e` | 30 passed, including J1 steps 1–8, J2, J3 and J4 |
 | `pnpm test:visual` | 4 passed |
 | `pnpm check:violations` | 43 of 43 rejected; the working tree was unchanged |
-| CI | See the pull request |
+| `pnpm check` after the CI split | 588 tests passed |
+| Violation shards | `1/2` rejected 22 of 22, `2/2` rejected 21 of 21 |
+
+## CI time
+
+The first run (46582348891) was cancelled at the 10-minute job limit during `pnpm check:violations`, which alone needed about 10 minutes (6 min 43 s in Phase 4): four cases were added and the test suite that nine cases run grew. The limit was kept. The same cases now run in two parallel jobs, and `ci` passes only if `checks` and both parts passed. `selectShard` refuses a value that would run no case.
 
 ## Done when (plan §8)
 

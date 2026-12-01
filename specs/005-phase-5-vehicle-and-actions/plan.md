@@ -81,6 +81,7 @@ docs/                    system-design, frontend-plan §3.4, design-system
 | `quality/ac-pending.json` | Emptied |
 | `quality/violations/cases.js` | C-43 to C-45 added; C-18 rewritten to work with an empty list; C-32 expectations checked |
 | `apps/web/e2e/__screenshots__/` | Four images rewritten: dashboard (links) and gallery (TextLink) |
+| `.github/workflows/ci.yml` | Added after the first CI run was cancelled at 10 minutes: violation proofs split into two jobs; `ci` collects the results |
 
 ## Complexity Tracking
 

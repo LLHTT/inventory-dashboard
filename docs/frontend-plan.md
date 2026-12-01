@@ -226,6 +226,7 @@ A script checks that every non-deferred AC ID starts a test name, unless it is o
 - `pnpm test:e2e`: journeys, accessibility and keyboard tests. No Docker needed.
 - `pnpm test:visual`: visual tests, from Phase 2. Needs Docker. `pnpm test:visual:update` rewrites the approved images.
 - GitHub Actions runs all three on every pull request and uploads traces and, from Phase 2, screenshot diffs.
+- CI also runs `pnpm check:violations`, split into two parallel jobs (`VIOLATION_SHARD`) to stay within 10 minutes. The `ci` job passes only if every other job passed.
 - The pull request template records ACs, DS rules, screenshots and the constitution check.
 - Agent review (`/code-review`) covers rules that need judgement, followed by the owner's decision to merge.
 
