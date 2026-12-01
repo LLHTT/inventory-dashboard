@@ -261,6 +261,16 @@ describe('signing in', () => {
     expect(codeOf(response)).toBe('VALIDATION');
   });
 
+  it.each([
+    ['/api/vehicles/%', 422, 'VALIDATION'],
+    [`/api/vehicles/${'1'.repeat(200)}`, 404, 'NOT_FOUND'],
+  ])('answers the unreadable address %s in the shared form', async (url, status, code) => {
+    const response = await api.app.inject({ url });
+
+    expect([response.statusCode, codeOf(response)]).toEqual([status, code]);
+    expect(response.headers['x-request-id']).toEqual(expect.any(String));
+  });
+
   it('answers an unknown path with NOT_FOUND', async () => {
     const response = await api.app.inject({ url: '/api/nothing' });
 

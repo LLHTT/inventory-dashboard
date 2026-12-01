@@ -23,6 +23,18 @@ afterEach(() => api.close());
 afterAll(() => db.close());
 
 const TABLES = ['store', '"user"', 'vehicle', 'action_event', 'activity_event', 'session'];
+
+/** A vehicle of the store that can be actioned. */
+async function agingVehicle(storeId?: string): Promise<string> {
+  const { rows } = await db.pool.query<{ id: string }>(
+    `select id from vehicle
+      where status = 'in_stock' and in_stock_since is not null
+        and ($1::uuid is null or store_id = $1)
+      order by in_stock_since limit 1`,
+    [storeId ?? null],
+  );
+  return rows[0]!.id;
+}
 const everything = () =>
   Promise.all(
     TABLES.map(
@@ -57,13 +69,14 @@ async function namesOnlyOf(storeId: string, otherId: string): Promise<string[]> 
   return names.map((name) => `"${name}"`);
 }
 
-const send = (
-  { method, url }: IsolationCase,
-  session: { cookie?: string; token?: string } = {},
+const send = async (
+  { method, url, body }: IsolationCase,
+  session: { cookie?: string; token?: string; store?: { id: string } } = {},
 ) =>
   api.app.inject({
     method,
-    url,
+    url: url.replace(':id', await agingVehicle(session.store?.id)),
+    payload: body,
     cookies: session.cookie ? { sid: session.cookie } : undefined,
     headers: session.token ? { 'x-csrf-token': session.token } : {},
   });

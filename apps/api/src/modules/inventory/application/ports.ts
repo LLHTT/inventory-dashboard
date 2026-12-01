@@ -13,11 +13,19 @@ export interface InventoryReads {
   /** BR-25: every vehicle with a data-quality code, whatever its status. */
   withProblems(): Promise<DataQuality['vehicles']>;
   importExceptions(): Promise<DataQuality['importExceptions']>;
+  /** One vehicle of the store, whatever its status; null for any other ID. */
+  find(vehicleId: string): Promise<(StoredVehicle & { sourceStatus: string | null }) | null>;
   /** The completion of the latest load (BR-17). */
   lastSyncedAt(): Promise<Date | null>;
 }
 
 export type InventoryRepository = (scope: StoreScope) => InventoryReads;
+
+/**
+ * The one lookup across stores besides sign-in (constitution XI): which store holds an ID
+ * that the own store does not. For the security log only; no caller sees it.
+ */
+export type VehicleOwnerProbe = (vehicleId: string) => Promise<string | null>;
 
 /**
  * The current action of vehicles (AR-04, AR-11), which the `actions` module owns and

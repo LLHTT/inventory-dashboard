@@ -4,4 +4,9 @@ export type { Vehicle } from '@inventory/domain/inventory';
 export type { RejectedRow } from '@inventory/domain/inventory';
 export type { CurrentActions, InventoryRepository } from './application/ports';
 export { registerInventoryRoutes, type InventoryRouteDependencies } from './http/routes';
-export { inventoryRepository } from './infrastructure/inventoryRepository';
+export {
+  createVehicleLookup,
+  type FoundVehicle,
+  type VehicleLookup,
+} from './application/vehicleLookup';
+export { inventoryRepository, vehicleOwnerProbe } from './infrastructure/inventoryRepository';

@@ -1,11 +1,12 @@
 import type { PolicyConfig } from '@inventory/contracts';
 import fastify, { type FastifyServerOptions, type RouteOptions } from 'fastify';
+import { registerActionRoutes, type ActionRouteDependencies } from '../modules/actions';
 import { registerAuthRoutes, type AuthRouteDependencies } from '../modules/auth';
 import { registerInventoryRoutes, type InventoryRouteDependencies } from '../modules/inventory';
 import { registerConfig } from './config';
 import { registerHealth } from './health';
 import { requireSessions } from './plugins/authentication';
-import { handleErrors } from './plugins/errors';
+import { answerUnroutable, handleErrors } from './plugins/errors';
 import { echoRequestId, requestId } from './plugins/logging';
 import { registerSessions, SESSION_COOKIE, type SessionSettings } from './plugins/session';
 
@@ -16,6 +17,7 @@ export interface ServerDependencies {
   session: SessionSettings;
   auth: Omit<AuthRouteDependencies, 'sessionCookie' | 'secureCookie'>;
   inventory: Omit<InventoryRouteDependencies, 'policy'>;
+  actions: Omit<ActionRouteDependencies, 'policy'>;
   /** The address of the proxy whose forwarded client address and protocol are believed. */
   trustedProxy?: string;
   /** Told of every route as it is added, for the route-table check. */
@@ -29,6 +31,7 @@ export async function buildServer({
   session,
   auth,
   inventory,
+  actions,
   onRoute,
   trustedProxy,
 }: ServerDependencies) {
@@ -41,6 +44,7 @@ export async function buildServer({
     trustProxy: trustedProxy ?? false,
     // Far above any request of the app.
     bodyLimit: 64 * 1024,
+    frameworkErrors: answerUnroutable,
   });
   if (onRoute) app.addHook('onRoute', onRoute);
   // The API accepts JSON only.
@@ -59,5 +63,6 @@ export async function buildServer({
   });
   registerConfig(app, policy);
   registerInventoryRoutes(app, { ...inventory, policy });
+  registerActionRoutes(app, { ...actions, policy });
   return app;
 }

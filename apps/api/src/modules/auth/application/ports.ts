@@ -16,5 +16,9 @@ export interface Accounts {
     loginIdentifier: string,
   ): Promise<{ account: Account; credential: string } | null>;
   /** The accounts of one store. */
-  inStore(scope: StoreScope): { find(userId: string): Promise<Account | null> };
+  inStore(scope: StoreScope): {
+    find(userId: string): Promise<Account | null>;
+    /** The names of these users of the store, by ID. */
+    displayNames(userIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
+  };
 }

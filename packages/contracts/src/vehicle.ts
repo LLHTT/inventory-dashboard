@@ -3,6 +3,13 @@ import { currentActionSchema, vehicleSchema } from './inventory';
 
 export const NOTE_LIMIT = 1000;
 
+/**
+ * Optional request header of logging an action. A user's key names one submission: sent
+ * again with the same content, it returns the event already saved.
+ */
+export const IDEMPOTENCY_HEADER = 'idempotency-key';
+export const idempotencyKeySchema = z.string().regex(/^[\w-]{8,128}$/);
+
 export const actionEventSchema = z.object({
   id: z.uuid(),
   actionCode: z.string(),

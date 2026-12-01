@@ -19,7 +19,10 @@ export function fakeDependencies(
     auth: {
       accounts: {
         findForSignIn: () => Promise.resolve(null),
-        inStore: () => ({ find: () => Promise.resolve(null) }),
+        inStore: () => ({
+          find: () => Promise.resolve(null),
+          displayNames: () => Promise.resolve(new Map()),
+        }),
       },
       hasher: { hash: () => Promise.resolve('hash'), verify: () => Promise.resolve(false) },
       activity: { record: () => Promise.resolve() },
@@ -29,11 +32,25 @@ export function fakeDependencies(
       repository: () => ({
         listed: () => Promise.resolve([]),
         withProblems: () => Promise.resolve([]),
+        find: () => Promise.resolve(null),
         importExceptions: () => Promise.resolve([]),
         lastSyncedAt: () => Promise.resolve(null),
       }),
       currentActions: { of: () => Promise.resolve(new Map()) },
       activity: { record: () => Promise.resolve() },
+      clock: { now: () => new Date('2026-11-27T17:00:00Z') },
+    },
+    actions: {
+      repository: () => ({
+        forVehicles: () => Promise.resolve([]),
+        findByKey: () => Promise.resolve(null),
+        append: () => Promise.resolve(false),
+      }),
+      vehicles: {
+        find: () => Promise.resolve(null),
+        ownerForAudit: () => Promise.resolve(null),
+      },
+      userNames: () => Promise.resolve(new Map()),
       clock: { now: () => new Date('2026-11-27T17:00:00Z') },
     },
     ...overrides,

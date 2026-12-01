@@ -1,5 +1,6 @@
 // One place turns an error into the shared answer. No stack or internal detail leaves.
-import type { FastifyError, FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { REQUEST_ID_HEADER } from './logging';
 import { ApiError, errorEnvelope, errorStatus } from '../../shared/http/apiError';
 import type { ErrorCode } from '@inventory/contracts';
 
@@ -25,6 +26,22 @@ async function keepSessionWritable(request: FastifyRequest, code: ErrorCode) {
     request.log.warn({ err: error }, 'The session was not saved.');
     drop();
   }
+}
+
+/**
+ * An address that no route can be chosen for. It reaches no hook, so the answer is made
+ * here, in the shared form. Nothing is read.
+ */
+export function answerUnroutable(
+  error: FastifyError,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const code = error.code === 'FST_ERR_MAX_PARAM_LENGTH' ? 'NOT_FOUND' : 'VALIDATION';
+  void reply
+    .header(REQUEST_ID_HEADER, request.id)
+    .code(errorStatus[code])
+    .send(errorEnvelope(code, request.id));
 }
 
 export function handleErrors(app: FastifyInstance): void {
