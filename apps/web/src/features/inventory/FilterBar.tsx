@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Button, Select, StateView } from '../../shared/design-system/ui';
 import { region } from '../../shared/query';
 import { DaysInput } from './DaysInput';
@@ -11,7 +12,15 @@ const options = (values: string[], chosen: string) =>
     label: value,
   }));
 
-export function FilterBar({ search }: { search: InventorySearch }) {
+export function FilterBar({
+  search,
+  onUnreadable,
+}: {
+  search: InventorySearch;
+  onUnreadable: (name: 'minDays' | 'maxDays', unreadable: boolean) => void;
+}) {
+  // Counts resets, so that each one also empties a box holding unreadable text.
+  const [resets, setResets] = useState(0);
   const facets = region(useFacets());
   const { filters, errors, setFilters, reset } = search;
 
@@ -40,6 +49,8 @@ export function FilterBar({ search }: { search: InventorySearch }) {
         onChange={(model) => setFilters({ model })}
       />
       <DaysInput
+        key={`minDays-${resets}`}
+        onUnreadable={(unreadable) => onUnreadable('minDays', unreadable)}
         label="Minimum days"
         name="minDays"
         value={filters.minDays}
@@ -47,6 +58,8 @@ export function FilterBar({ search }: { search: InventorySearch }) {
         onApply={(minDays) => setFilters({ minDays })}
       />
       <DaysInput
+        key={`maxDays-${resets}`}
+        onUnreadable={(unreadable) => onUnreadable('maxDays', unreadable)}
         label="Maximum days"
         name="maxDays"
         value={filters.maxDays}
@@ -54,7 +67,15 @@ export function FilterBar({ search }: { search: InventorySearch }) {
         onApply={(maxDays) => setFilters({ maxDays })}
       />
       <div className="lg:self-end">
-        <Button variant="secondary" onClick={reset}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setResets(resets + 1);
+            onUnreadable('minDays', false);
+            onUnreadable('maxDays', false);
+            reset();
+          }}
+        >
           Reset filters
         </Button>
       </div>

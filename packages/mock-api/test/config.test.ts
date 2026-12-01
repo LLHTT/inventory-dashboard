@@ -18,6 +18,7 @@ describe('policy configuration', () => {
     ['aging_threshold_days', (file) => (file.aging_threshold_days = '90')],
     ['aging_threshold_days', (file) => (file.aging_threshold_days = -1)],
     ['display_format.locale', (file) => (file.display_format = {})],
+    ['display_format.locale', (file) => (file.display_format = { locale: 'en_US' })],
     [
       'actions',
       (file) => {

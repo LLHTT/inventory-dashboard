@@ -9,6 +9,15 @@ const actionSchema = z.strictObject({
   active: z.boolean(),
 });
 
+// A tag the formatter cannot read would stop every screen that shows a figure.
+const locale = text.refine((value) => {
+  try {
+    return Intl.getCanonicalLocales(value).length === 1;
+  } catch {
+    return false;
+  }
+}, 'must be a language tag, such as en-US');
+
 /** config/app.config.json. Every key is required and nothing has a default. */
 export const policyConfigSchema = z.strictObject({
   aging_threshold_days: z.int().min(0),
@@ -22,7 +31,7 @@ export const policyConfigSchema = z.strictObject({
   source_status_mapping: z.record(text, z.enum(['in_stock', 'in_transit', 'sold'])),
   source_date_formats: z.array(z.enum(['iso-date', 'iso-datetime'])).min(1),
   currency: z.string().regex(/^[A-Z]{3}$/, 'must be a three-letter currency code'),
-  display_format: z.strictObject({ locale: text }),
+  display_format: z.strictObject({ locale }),
 });
 
 /** What the app reads from GET /config. Active actions only. */

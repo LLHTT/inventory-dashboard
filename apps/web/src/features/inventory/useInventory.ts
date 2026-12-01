@@ -8,17 +8,16 @@ import { useInventorySearch } from './useInventorySearch';
 /** The view of the address: its filters, page and the inventory that matches them. */
 export function useInventoryView() {
   const search = useInventorySearch();
-  const query = useQuery({
+  // A filter that cannot be sent is left out: the store's sync facts are still true, and
+  // the results of this answer are not shown.
+  const query = search.query ?? '';
+  const inventory = useQuery({
     ...refreshing,
-    queryKey: inventoryKeys.page(search.query ?? ''),
+    queryKey: inventoryKeys.page(query),
     queryFn: ({ signal }) =>
-      apiGet(search.query ? `/inventory?${search.query}` : '/inventory', inventoryPageSchema, {
-        signal,
-      }),
-    // A filter that cannot be sent shows no results rather than other ones.
-    enabled: search.query !== null,
+      apiGet(query ? `/inventory?${query}` : '/inventory', inventoryPageSchema, { signal }),
   });
-  return { search, query };
+  return { search, query: inventory };
 }
 
 export type InventoryView = ReturnType<typeof useInventoryView>;

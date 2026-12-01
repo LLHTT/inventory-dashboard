@@ -45,10 +45,12 @@ export function InventoryTable({
   inventory,
   config,
   search,
+  onPage,
 }: {
   inventory: InventoryPage;
   config: Config;
   search: InventorySearch;
+  onPage: (page: number) => void;
 }) {
   const format = formatters(config);
   const { items, page, pageSize, total } = inventory;
@@ -80,7 +82,7 @@ export function InventoryTable({
       {total > 0 && (
         <div className="flex flex-wrap items-center gap-3">
           {page > pages ? (
-            <Button variant="secondary" onClick={() => search.setPage(1)}>
+            <Button variant="secondary" onClick={() => onPage(1)}>
               First page
             </Button>
           ) : (
@@ -88,7 +90,7 @@ export function InventoryTable({
               <Button
                 variant="secondary"
                 disabled={page <= 1}
-                onClick={() => search.setPage(page - 1)}
+                onClick={() => onPage(page - 1)}
               >
                 Previous page
               </Button>
@@ -99,7 +101,7 @@ export function InventoryTable({
               <Button
                 variant="secondary"
                 disabled={page >= pages}
-                onClick={() => search.setPage(page + 1)}
+                onClick={() => onPage(page + 1)}
               >
                 Next page
               </Button>

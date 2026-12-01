@@ -36,6 +36,8 @@ test('a manager signs in, filters, pages and signs out by keyboard', async ({ pa
   await page.getByRole('button', { name: 'Next page' }).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/page=2$/);
+  // The focus stays with the results while the next page loads.
+  await expect(page.getByRole('group', { name: 'Inventory results' })).toBeFocused();
 
   await page.getByLabel('Make').focus();
   await page.keyboard.type('Honda');

@@ -1,4 +1,6 @@
 import type { Config } from '@inventory/contracts';
+import { useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { StateView } from '../../shared/design-system/ui';
 import { both, region, type Region } from '../../shared/query';
 import { FilterBar } from './FilterBar';
@@ -12,35 +14,64 @@ const FIX = 'Correct the days filter to see';
 export function InventorySection({ view, config }: { view: InventoryView; config: Region<Config> }) {
   const { search, query } = view;
   const data = both(region(query), config);
+  const results = useRef<HTMLDivElement>(null);
+  const { key } = useLocation();
+  // Boxes holding text that cannot be read, as of one address.
+  const [unreadable, setUnreadable] = useState({ key, names: [] as string[] });
+  const invalid =
+    search.query === null || (unreadable.key === key && unreadable.names.length > 0);
+
+  function report(name: string, isUnreadable: boolean) {
+    setUnreadable((current) => {
+      const others = (current.key === key ? current.names : []).filter((other) => other !== name);
+      return { key, names: isUnreadable ? [...others, name] : others };
+    });
+  }
+
+  // The pagination buttons are replaced while a page loads, so the results keep the focus.
+  function showPage(page: number) {
+    results.current?.focus();
+    search.setPage(page);
+  }
 
   return (
     <>
-      <FilterBar search={search} />
-      {search.query === null ? (
-        <>
-          <StateView state="empty" message={`${FIX} the figures.`} />
-          <StateView state="empty" message={`${FIX} the vehicles.`} />
-        </>
+      <FilterBar search={search} onUnreadable={report} />
+      {invalid ? (
+        <StateView state="empty" message={`${FIX} the figures.`} />
       ) : data.state === 'loading' ? (
-        <>
-          <StateView state="loading" message="Loading figures…" />
-          <StateView state="loading" message="Loading inventory…" />
-        </>
+        <StateView state="loading" message="Loading figures…" />
       ) : data.state === 'error' ? (
-        <>
-          <StateView state="error" message="The figures could not be loaded." onRetry={data.retry} />
+        <StateView state="error" message="The figures could not be loaded." onRetry={data.retry} />
+      ) : (
+        <KpiBar kpis={data.data[0].kpis} config={data.data[1]} />
+      )}
+      <div
+        ref={results}
+        role="group"
+        aria-label="Inventory results"
+        tabIndex={-1}
+        className="min-w-0"
+      >
+        {invalid ? (
+          <StateView state="empty" message={`${FIX} the vehicles.`} />
+        ) : data.state === 'loading' ? (
+          <StateView state="loading" message="Loading inventory…" />
+        ) : data.state === 'error' ? (
           <StateView
             state="error"
             message="The inventory could not be loaded."
             onRetry={data.retry}
           />
-        </>
-      ) : (
-        <>
-          <KpiBar kpis={data.data[0].kpis} config={data.data[1]} />
-          <InventoryTable inventory={data.data[0]} config={data.data[1]} search={search} />
-        </>
-      )}
+        ) : (
+          <InventoryTable
+            inventory={data.data[0]}
+            config={data.data[1]}
+            search={search}
+            onPage={showPage}
+          />
+        )}
+      </div>
     </>
   );
 }

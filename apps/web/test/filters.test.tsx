@@ -211,7 +211,10 @@ describe('filters (against the mock)', () => {
     expect(screen.getByText(FIX)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Inventory' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Aging vehicles' })).not.toBeInTheDocument();
-    expect(inventoryRequests(requests)).toEqual([]);
+    // The filter is never sent; only the store's sync facts are read, for the header.
+    await screen.findByText(/^Last synced at/);
+    expect(screen.getByText('Synthetic data')).toBeInTheDocument();
+    expect(inventoryRequests(requests)).toEqual(['GET /inventory']);
   });
 
   it('removes the results when a typed entry becomes invalid', async () => {

@@ -5,7 +5,7 @@ export const FILTERS = ['make', 'model', 'minDays', 'maxDays'] as const;
 export type Filter = (typeof FILTERS)[number];
 export type Filters = Record<Filter, string>;
 
-const WHOLE_NUMBER = 'Enter a whole number of days.';
+export const WHOLE_NUMBER = 'Enter a whole number of days.';
 const RANGE = 'The minimum must not be above the maximum.';
 
 const accepts = (input: Record<string, string>) => inventoryQuerySchema.safeParse(input).success;

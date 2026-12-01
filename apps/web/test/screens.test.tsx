@@ -7,16 +7,29 @@ import { open, recordRequests } from './helpers';
 /** The only screens that open without a session. Neither shows store data. */
 const PUBLIC = ['/login', '/design-system'];
 
-const paths = (routes: RouteObject[]): string[] =>
-  routes.flatMap((route) => [
-    ...(route.path === undefined ? [] : [route.path]),
-    ...paths(route.children ?? []),
-  ]);
+/** The full path of every screen, nested and index routes included. */
+const paths = (routes: RouteObject[], parent = ''): string[] =>
+  routes.flatMap((route) => {
+    const path =
+      route.path === undefined
+        ? parent
+        : route.path.startsWith('/')
+          ? route.path
+          : `${parent.replace(/\/$/, '')}/${route.path}`;
+    const isScreen = route.index === true || (route.path !== undefined && !route.children);
+    return [...(isScreen ? [path || '/'] : []), ...paths(route.children ?? [], path)];
+  });
 
 // Every protected screen is listed by the route table itself (FR-026).
 const guarded = paths(routeTable).filter((path) => !PUBLIC.includes(path));
 
 describe('screen isolation (against the mock)', () => {
+  it('reads the full path of a nested or index screen', () => {
+    const nested = [{ path: '/vehicles', children: [{ index: true }, { path: ':id' }] }];
+
+    expect(paths(nested)).toEqual(['/vehicles', '/vehicles/:id']);
+  });
+
   it('has the dashboard among the screens it opens', () => {
     expect(guarded).toContain('/');
   });

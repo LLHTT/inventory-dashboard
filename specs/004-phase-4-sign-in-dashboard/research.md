@@ -34,9 +34,8 @@
 
 ## R-07 Filters and the address
 
-- **Decision**: `useInventorySearch` reads the search parameters and validates each known one against `inventoryQuerySchema`. Selects apply at once; day entries apply 500 ms after typing stops, on blur or on Enter. Each applied change pushes one history entry and drops `page`. While `minDays` or `maxDays` is invalid no inventory request is made.
+- **Decision**: `useInventorySearch` reads the search parameters and validates each known one against `inventoryQuerySchema`. Selects apply at once; day entries apply 500 ms after typing stops, on blur or on Enter. Each applied change pushes one history entry and drops `page`. While `minDays` or `maxDays` is invalid it is never sent: the unfiltered view is read for the header's sync facts, and no results are shown. A number control holding text it cannot read (`validity.badInput`) shows the error, applies nothing and hides the results until it is corrected or reset.
 - A repeated parameter uses its first value. Unknown parameters are not sent.
-- Number inputs report text the browser cannot read as a number as empty, which means no filter.
 
 ## R-08 Formatting
 

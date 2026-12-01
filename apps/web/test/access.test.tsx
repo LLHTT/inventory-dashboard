@@ -234,6 +234,14 @@ describe('sign-in and sign-out (against the mock)', () => {
     expect(address()).toBe('/');
   });
 
+  it('shows sign-in for a return address that cannot be read', async () => {
+    open('/login?next=%2F%2F');
+    await fillSignIn('manager.a');
+
+    await heading('Northside Motors');
+    expect(address()).toBe('/');
+  });
+
   it('shows that there is nothing at an unknown address', async () => {
     await openSignedIn('/nothing/here');
 
@@ -274,6 +282,10 @@ describe('return address', () => {
     ['/\t/evil.example/', '/'],
     ['/.//evil.example/', '/'],
     ['javascript:alert(1)', '/'],
+    ['//', '/'],
+    ['///', '/'],
+    ['/\\', '/'],
+    ['//a:b', '/'],
     ['/login', '/'],
     ['/login?next=%2F', '/'],
   ])('reads %j as %j', (next, expected) => {

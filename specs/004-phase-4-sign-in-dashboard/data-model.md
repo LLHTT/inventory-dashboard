@@ -7,7 +7,7 @@ No entity is stored by the app. Response shapes are `packages/contracts` and are
 | Parameter | Rule | When invalid |
 |---|---|---|
 | `make`, `model` | Non-empty text | Empty means no filter. An unknown value stays selected |
-| `minDays`, `maxDays` | Whole number of at most 9 digits; min not above max | Error on the control; no inventory request |
+| `minDays`, `maxDays` | Whole number of at most 9 digits; min not above max | Error on the control; not sent; no results shown |
 | `page` | Whole number from 1 | Treated as 1 |
 
 An applied filter change removes `page`. Reset removes all five.

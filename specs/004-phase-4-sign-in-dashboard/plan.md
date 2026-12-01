@@ -6,7 +6,7 @@
 
 ## Summary
 
-Replace the placeholder screen with sign-in and the dashboard. React Router holds the screens and the filter state, TanStack Query holds server data, and `shared/api` stays the only network access. Three features (`auth`, `inventory`, `data-quality`) are composed by `app/`. Ending a session replaces the whole query cache. No contract, domain rule or mock behaviour changes. Decisions are in [research.md](research.md).
+Replace the placeholder screen with sign-in and the dashboard. React Router holds the screens and the filter state, TanStack Query holds server data, and `shared/api` stays the only network access. Three features (`auth`, `inventory`, `data-quality`) are composed by `app/`. Ending a session replaces the whole query cache. No domain rule or mock behaviour changes. One contract check was added after review: the configured locale must be a language tag. Decisions are in [research.md](research.md).
 
 ## Technical Context
 
