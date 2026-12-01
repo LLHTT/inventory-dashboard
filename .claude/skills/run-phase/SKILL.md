@@ -41,13 +41,13 @@ Do not wait on clarifications. For each, write the recommended answer into the s
 
 ### 3. Plan
 
-Invoke `speckit-plan`.
+Invoke `speckit-plan`. Where an existing design or contract document already covers something, link to it and write only what this phase adds or changes.
 
 ### 4. Tasks and analysis
 
 1. Invoke `speckit-tasks`.
 2. Invoke `speckit-analyze`.
-3. Fix every CRITICAL and HIGH finding, and any cheap MEDIUM one. Run the analysis once more.
+3. Fix every CRITICAL and HIGH finding, and any cheap MEDIUM one. If this changed a file, run the analysis once more.
 
 ### 5. Gate (stop)
 
@@ -67,11 +67,12 @@ Ask: "Approve to implement, push and open the pull request?" Then end the turn. 
 
 ### 7. Verify and review
 
-1. Run `pnpm check`, `pnpm test:e2e`, `pnpm test:visual` and `pnpm check:violations`. The last two need Docker (`colima start`). A command that cannot run is reported as not run.
+1. Run `pnpm check`, `pnpm test:e2e` and `pnpm test:visual`. Also run `pnpm check:violations` if the branch changes a check, a script or a configuration file (including `quality/`, `package.json` and CI); otherwise CI runs it. The last two need Docker (`colima start`). A command that cannot run is reported as not run.
 2. Check each "Done when" condition of the phase in §8, and that its IDs are gone from `quality/ac-pending.json`.
 3. Invoke `code-review` with `high` on the branch diff against `main`.
 4. Fix correctness, security and rule violations. Record any finding you leave, with the reason.
-5. Repeat verification after fixes. Review at most twice.
+5. After fixes, run `pnpm check` and the browser tests the fixes can affect (`pnpm test:e2e`, `pnpm test:visual`), plus `pnpm check:violations` under the condition in item 1. CI runs the full set.
+6. If the review led to fixes, review once more, only those fixes. Verify any further fix as in item 5.
 
 New approved images for new screens are allowed; list them in the pull request. If an existing approved image would change and the spec does not require it, stop and show the difference.
 
@@ -80,7 +81,7 @@ New approved images for new screens are allowed; list them in the pull request. 
 1. Write `evidence.md` in the spec directory, in the form of the previous phase's. Label results verified against the mock as simulated.
 2. Update documents the change made inaccurate (`docs/system-design.md`, `CLAUDE.md`, READMEs).
 3. Commit, push, and open the pull request using `.github/pull_request_template.md`.
-4. Watch CI with `gh pr checks --watch`. Fix failures and push.
+4. Watch CI with `gh pr checks --watch`. Fix failures and push. Record in `evidence.md` which results come from CI only.
 5. Report the link, results, anything not run, and open findings. The owner decides on the merge.
 
 ## Other stops
