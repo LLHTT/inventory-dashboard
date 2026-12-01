@@ -24,6 +24,16 @@ interface ImportInput {
   policy: Policy;
 }
 
+/**
+ * IDs of one load that rise with the row number: a random start, then the row. Ties in the
+ * list and the data-quality list then keep the order the rows were received in.
+ */
+function rowIds() {
+  // The first 24 characters of a random UUID: version and variant included.
+  const start = randomUUID().slice(0, 24);
+  return (row: number) => `${start}${row.toString(16).padStart(12, '0')}`;
+}
+
 /** Every row as a vehicle or an import exception (BR-24). */
 export const importRows = ({ store, rows, now, policy }: ImportInput) =>
   classifyRows({
@@ -33,7 +43,7 @@ export const importRows = ({ store, rows, now, policy }: ImportInput) =>
     runDate: storeToday(store.timezone, now),
     rows,
     policy,
-    idFor: () => randomUUID(),
+    idFor: rowIds(),
   });
 
 /** MR-02: the aging count and value of one store at the instant of the load. */

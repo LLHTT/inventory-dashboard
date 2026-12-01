@@ -36,6 +36,22 @@ describe('importing the rows of one store', () => {
     expect(new Set(ids).size).toBe(3);
   });
 
+  it('gives IDs that rise with the row, so that ties keep the received order', () => {
+    const lines = Array.from({ length: 300 }, (_, i) =>
+      i % 7 === 0 ? 'broken' : row(String(i).padStart(4, '0'), '2026-11-01', '100'),
+    );
+    const input = { store, rows: lines, now, policy };
+
+    const { vehicles, exceptions } = importRows(input);
+
+    for (const records of [vehicles, exceptions]) {
+      const ids = records.map((record) => record.id);
+      expect(ids).toEqual([...ids].sort());
+      for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab]/);
+    }
+    expect(importRows(input).vehicles[0]?.id).not.toBe(vehicles[0]?.id);
+  });
+
   it('takes the baseline from the aging vehicles, with the configured threshold', () => {
     const { vehicles } = importRows({
       store,

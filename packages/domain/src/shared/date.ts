@@ -13,15 +13,27 @@ export function isCalendarDate(value: string): boolean {
   return Number.isFinite(time) && fromUtc(time) === value;
 }
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Kept for each zone: making one is slow, and a list converts once for each vehicle. */
+function formatterFor(timeZone: string) {
+  let formatter = formatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    formatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 /** A timestamp becomes the date in the store's zone; a date-only value already is one. */
 export function toStoreDate(instant: Date | string, timeZone: string): string {
   if (typeof instant === 'string' && DATE_ONLY.test(instant)) return instant;
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date(instant));
+  const parts = formatterFor(timeZone).formatToParts(new Date(instant));
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((entry) => entry.type === type)?.value ?? '';
   return `${part('year')}-${part('month')}-${part('day')}`;

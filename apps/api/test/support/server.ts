@@ -25,6 +25,17 @@ export function fakeDependencies(
       activity: { record: () => Promise.resolve() },
       deleteExpiredSessions: () => Promise.resolve(),
     },
+    inventory: {
+      repository: () => ({
+        listed: () => Promise.resolve([]),
+        withProblems: () => Promise.resolve([]),
+        importExceptions: () => Promise.resolve([]),
+        lastSyncedAt: () => Promise.resolve(null),
+      }),
+      currentActions: { of: () => Promise.resolve(new Map()) },
+      activity: { record: () => Promise.resolve() },
+      clock: { now: () => new Date('2026-11-27T17:00:00Z') },
+    },
     ...overrides,
   };
 }
