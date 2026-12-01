@@ -18,6 +18,8 @@ Commit `8e98801`, cloned from the local repository into an empty directory, with
 | 8. Action on `H-001` | Nov 27, 2026, 10:00 AM PST, above the seeded event |
 | 9. `pnpm install` under Node 20.19.0 | `ERR_PNPM_UNSUPPORTED_ENGINE` |
 
+Steps 1–8 were repeated on commit `f6e2dcf`, cloned from GitHub with a new empty package store, with the same results.
+
 Steps 3–8 were driven by a one-off Playwright script in headless Chromium, not by hand and not in a regular browser profile. The script is not committed.
 
 ## README statements
@@ -42,6 +44,16 @@ Steps 3–8 were driven by a one-off Playwright script in headless Chromium, not
 | `pnpm check:violations` | Working copy at `146d1b2` | 43 of 43 rejected; the working tree was unchanged |
 
 `pnpm test:visual` and `pnpm check:violations` were not run in the clean clone: it was outside the folders Colima shares by default.
+
+## CI
+
+Run [46601278440](https://github.com/LLHTT/inventory-dashboard/actions/runs/46601278440), commit `f6e2dcf`, passed. These results come from CI only (Ubuntu runner):
+
+| Job | Result |
+|---|---|
+| `checks` | `pnpm check` passed with 604 tests; 32 criteria covered, 0 pending, 4 deferred; 33 browser tests and 4 visual tests passed |
+| `violations (1)`, `violations (2)` | 22 of 22 and 21 of 21 rejected, 43 in all |
+| `ci` | Passed |
 
 ## Done when (plan §8)
 
