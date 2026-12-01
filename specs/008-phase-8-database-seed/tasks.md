@@ -6,7 +6,7 @@
 
 ## Phase 1: Foundational
 
-- [ ] T001 Add the tables of the [data model](../../docs/domain/data-model.md) and `session` in `apps/api/src/shared/db/schema/{auth,inventory,actions,activity,index}.ts` with the plan's physical model; fields `user.login_identifier` unique, `vehicle.vin` not unique, `vehicle.vin_flag`, `vehicle.status`, `vehicle.inventory_type`, `import_exception.reason`, `activity_event.type`, `sync_run` count equation, `baseline_snapshot.store_id` key
+- [ ] T001 Add the tables in `apps/api/src/shared/db/schema/{auth,inventory,actions,activity,index}.ts` with the plan's physical model. Every field, with its required flag and constraints, follows [data model](../../docs/domain/data-model.md): `store.{id,name,timezone}`, `user.{id,store_id,login_identifier,credential,display_name,created_at}`, `vehicle.{id,store_id,vin,vin_flag,stock_number,make,model,model_year,inventory_type,source_status,status,in_stock_since,list_price,raw_row,dq_codes}`, `action_event.{id,store_id,vehicle_id,user_id,action_code,note,created_at,in_stock_since_at_event,days_in_stock_at_event,threshold_at_event}`, `sync_run.{id,store_id,finished_at,rows_received,rows_stored,rows_excepted}`, `import_exception.{id,store_id,sync_run_id,raw_row,reason}`, `baseline_snapshot.{store_id,taken_at,threshold,aging_count,aging_value}`, `activity_event.{id,store_id,user_id,type,created_at}`; plus `session`
 - [ ] T002 Add `apps/api/test/integration/support/database.ts`: migrate and empty the test database
 - [ ] T003 Write failing tests in `apps/api/test/integration/schema.test.ts` and `appendOnly.test.ts` (cross-store links, counts, enums, shared VIN allowed; update and delete refused)
 - [ ] T004 Generate migration 0000 and add the custom trigger migration 0001 in `apps/api/src/shared/db/migrations/` until T003 passes
@@ -39,4 +39,4 @@ User Story 2 (stored history) is delivered by T003 and T004.
 
 ## Dependencies
 
-T001–T004 → T005–T010 → T011–T012 → T013 → T014–T015. T005–T008 are independent.
+T001–T004 → T005–T010 → T011–T012 → T013 → T014–T015. T005–T008 are independent. `pnpm check:ac` rejects the new test names until T013, so T009–T013 are committed together.
