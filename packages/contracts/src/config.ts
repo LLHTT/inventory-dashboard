@@ -2,6 +2,17 @@ import { z } from 'zod';
 
 const text = z.string().refine((value) => value.trim().length > 0, 'must not be blank');
 
+const currency = z.string().regex(/^[A-Z]{3}$/, 'must be a three-letter currency code');
+
+// A tag the formatter cannot read would stop every screen that shows a figure.
+const locale = text.refine((value) => {
+  try {
+    return Intl.getCanonicalLocales(value).length === 1;
+  } catch {
+    return false;
+  }
+}, 'must be a language tag, such as en-US');
+
 const actionSchema = z.strictObject({
   code: text,
   label: text,
@@ -21,16 +32,16 @@ export const policyConfigSchema = z.strictObject({
     ),
   source_status_mapping: z.record(text, z.enum(['in_stock', 'in_transit', 'sold'])),
   source_date_formats: z.array(z.enum(['iso-date', 'iso-datetime'])).min(1),
-  currency: z.string().regex(/^[A-Z]{3}$/, 'must be a three-letter currency code'),
-  display_format: z.strictObject({ locale: text }),
+  currency,
+  display_format: z.strictObject({ locale }),
 });
 
 /** What the app reads from GET /config. Active actions only. */
 export const configSchema = z.object({
   agingThresholdDays: z.int().min(0),
   actions: z.array(z.object({ code: z.string(), label: z.string(), definition: z.string() })),
-  currency: z.string(),
-  locale: z.string(),
+  currency,
+  locale,
 });
 
 export type PolicyConfig = z.infer<typeof policyConfigSchema>;

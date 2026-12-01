@@ -18,5 +18,5 @@ Paths are under `apps/web/src/`. Components live in `shared/design-system/ui`: B
 | DS-08 | Text aligns left; numbers and money align right with tabular numerals; headers match their column | Column types and `Table` test (C-27) | Alignment outside `Table` |
 | DS-09 | Parent layouts set spacing between components (`gap`) | | All of it |
 | DS-10 | WCAG 2.2 AA; colour never carries meaning alone | Contrast test (C-28); axe and keyboard tests on the screen and gallery (C-20, C-29) | Colour alone, and what axe cannot detect |
-| DS-11 | Every data region has loading, empty and error views | `StateView` test (C-30) | That each screen uses them; the screen's tests cover it from Phase 4 |
+| DS-11 | Every data region has loading, empty and error views | `StateView` test (C-30) | That each screen uses them; the screen's tests cover it |
 | DS-12 | A new token or component updates docs, gallery and tests in the same change | `scripts/checks/ds-complete.js`, gallery and contrast tests (C-31) | That the content is right |

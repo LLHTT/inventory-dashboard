@@ -1,14 +1,18 @@
-import { HealthScreen } from '../features/health';
-import { Gallery } from './gallery/Gallery';
-import { Providers } from './providers';
+import { BrowserRouter, useRoutes } from 'react-router';
+import { routeTable } from './routes';
+import { SessionProvider } from './session';
+
+function Screens() {
+  return useRoutes(routeTable);
+}
 
 export function App() {
-  // The only second address. Phase 4 adds the router with the real screens.
-  if (window.location.pathname === '/design-system') return <Gallery />;
-
   return (
-    <Providers>
-      <HealthScreen />
-    </Providers>
+    // Without transitions, a new session and its address change are shown together.
+    <BrowserRouter useTransitions={false}>
+      <SessionProvider>
+        <Screens />
+      </SessionProvider>
+    </BrowserRouter>
   );
 }

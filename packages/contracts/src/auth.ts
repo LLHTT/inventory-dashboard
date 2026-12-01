@@ -11,7 +11,16 @@ export const userSchema = z.object({
   displayName: z.string(),
 });
 
-export const storeSchema = z.object({ id: z.uuid(), name: z.string(), timezone: z.string() });
+// A zone the formatter cannot read would stop every screen that shows a time.
+const timeZone = z.string().refine((value) => {
+  try {
+    return Boolean(new Intl.DateTimeFormat('en-US', { timeZone: value }));
+  } catch {
+    return false;
+  }
+}, 'must be a time zone name');
+
+export const storeSchema = z.object({ id: z.uuid(), name: z.string(), timezone: timeZone });
 
 export const loginResponseSchema = z.object({ user: userSchema, store: storeSchema });
 

@@ -35,6 +35,10 @@ const addResolver = (id) =>
   ...{ ${id}: () => new HttpResponse() },`,
   );
 const DOMAIN = 'packages/domain/src/inventory/__violation__.ts';
+const WEB = 'apps/web/src';
+/** An image without a name, as the first thing inside a screen. */
+const unnamedImage = (file, before) =>
+  replace(`${WEB}/app/${file}`, before, `<img src="data:," />${before}`);
 
 export default [
   {
@@ -177,14 +181,14 @@ export default [
     check: 'C-10',
     name: 'a feature imports another feature',
     command: 'pnpm arch',
-    changes: [add(`${FEATURE}.ts`, "export * from '../health';")],
+    changes: [add(`${FEATURE}.ts`, "export * from '../auth';")],
     expect: [`C-10-no-cross-feature: ${FEATURE}.ts`],
   },
   {
     check: 'C-11',
     name: 'a deep import into a feature',
     command: 'pnpm arch',
-    changes: [add(`${APP}.ts`, "export * from '../features/health/useHealth';")],
+    changes: [add(`${APP}.ts`, "export * from '../features/auth/useMe';")],
     expect: [`C-11-feature-entry-only: ${APP}.ts`],
   },
   {
@@ -244,7 +248,7 @@ export default [
     check: 'C-16',
     name: 'a feature imports from the app layer',
     command: 'pnpm arch',
-    changes: [add(`${FEATURE}.ts`, "export * from '../../app/providers';")],
+    changes: [add(`${FEATURE}.ts`, "export * from '../../app/session';")],
     expect: [`C-16-feature-shared-and-contracts-only: ${FEATURE}.ts`],
   },
   {
@@ -272,13 +276,13 @@ export default [
     changes: [
       {
         file: 'quality/ac-pending.json',
-        // Drop AC-01; add a deferred, an unknown and a repeated ID.
+        // Drop AC-08; add a deferred, an unknown and a repeated ID.
         edit: (source) =>
           JSON.stringify([
-            ...JSON.parse(source).filter((id) => id !== 'AC-01'),
+            ...JSON.parse(source).filter((id) => id !== 'AC-08'),
             'AC-11',
             'AC-99',
-            'AC-04',
+            'AC-26',
           ]),
       },
       add(
@@ -288,12 +292,12 @@ export default [
       ),
     ],
     expect: [
-      'AC-01: not tested and not pending',
+      'AC-08: not tested and not pending',
       'AC-02: tested, so remove it from the pending list',
       'AC-10: deferred, but a test claims it',
       'AC-11: deferred ID on the pending list',
       'AC-99: unknown ID on the pending list',
-      'AC-04: repeated ID on the pending list',
+      'AC-26: repeated ID on the pending list',
     ],
   },
   {
@@ -426,9 +430,9 @@ export default [
     command: 'pnpm test:visual',
     changes: [replace(`${DS}/tokens.css`, '--spacing: 0.25rem;', '--spacing: 0.3rem;')],
     expect: [
-      'placeholder at 1280px matches the approved image',
+      'dashboard at 1280px matches the approved image',
       'gallery at 768px matches the approved image',
-      'placeholder-1280-diff.png',
+      'dashboard-1280-diff.png',
     ],
   },
   {
@@ -527,6 +531,69 @@ import { http } from 'msw/http';`,
     expect: [
       'C-38: config/app.config.json currency',
       'C-38: config/app.config.json aging_threshold_days',
+    ],
+  },
+  {
+    check: 'C-39',
+    name: 'a screen that opens without a session',
+    command: 'pnpm test',
+    changes: [
+      replace(
+        `${WEB}/app/routes.tsx`,
+        "{ path: '/design-system', element: <Gallery /> },",
+        `{ path: '/design-system', element: <Gallery /> },
+  { path: '/extra', element: <p>Extra</p> },`,
+      ),
+    ],
+    expect: ['C-39: /extra opens without a session'],
+  },
+  {
+    check: 'C-40',
+    name: 'an accessibility defect on sign-in and on the dashboard',
+    command: 'pnpm test:e2e a11y',
+    changes: [
+      unnamedImage('LoginRoute.tsx', '<div className="mx-auto w-full max-w-form">'),
+      unnamedImage('DashboardPage.tsx', '<InventorySection view={view} config={config} />'),
+    ],
+    expect: [
+      'the sign-in screen has no WCAG 2.2 A or AA violations',
+      'the dashboard has no WCAG 2.2 A or AA violations',
+      'image-alt',
+    ],
+  },
+  {
+    check: 'C-41',
+    name: 'dashboard buttons that Tab cannot reach',
+    command: 'pnpm test:e2e keyboard',
+    changes: [
+      replace(
+        `${DS}/ui/Button.tsx`,
+        '<button type={type}',
+        '<button tabIndex={-1} type={type}',
+      ),
+    ],
+    expect: ['Tab reaches every enabled control of the dashboard'],
+  },
+  {
+    check: 'C-42',
+    name: 'a sign-out that does nothing and a panel that drops an entry',
+    command: 'pnpm test:e2e journeys',
+    changes: [
+      replace(
+        `${WEB}/features/auth/useLogout.ts`,
+        'onSuccess: onSignedOut,',
+        'onSuccess: () => void onSignedOut,',
+      ),
+      replace(
+        `${WEB}/features/data-quality/DqPanel.tsx`,
+        'data.data.importExceptions.map(',
+        'data.data.importExceptions.slice(1).map(',
+      ),
+    ],
+    expect: [
+      'J1 steps 1–4 and 8: sign in, read the dashboard, filter, reload and sign out',
+      'J3: the data-quality panel lists every code and import exception',
+      '2 failed',
     ],
   },
 ];

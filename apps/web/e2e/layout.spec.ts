@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDashboard } from './support';
 
 test('a figure too wide for its tile wraps and is shown whole', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 800 });
@@ -14,4 +15,18 @@ test('a figure too wide for its tile wraps and is shown whole', async ({ page })
 
   expect(size.hidden).toBe(0);
   expect(size.lines).toBeGreaterThan(1);
+});
+
+test('the dashboard scrolls its wide tables, not the page, on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 800 });
+  await openDashboard(page);
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+  const inventory = page.getByRole('region', { name: 'Inventory' });
+  expect(
+    await inventory.evaluate((element) => element.scrollWidth - element.clientWidth),
+  ).toBeGreaterThan(0);
 });

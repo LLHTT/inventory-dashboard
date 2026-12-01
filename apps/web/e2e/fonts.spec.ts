@@ -1,19 +1,9 @@
 import { expect, test } from '@playwright/test';
-
-test('the production build shows the status from the mock', async ({ page }) => {
-  await page.goto('/');
-
-  await expect(page.getByRole('status')).toHaveText('API status: ok');
-});
+import { externalRequests, openDashboard } from './support';
 
 test('serves both fonts itself and calls no other host', async ({ page, baseURL }) => {
-  const external: string[] = [];
-  page.on('request', (request) => {
-    const url = new URL(request.url());
-    if (url.protocol !== 'data:' && url.origin !== baseURL) external.push(request.url());
-  });
-  await page.goto('/');
-  await expect(page.getByRole('status')).toHaveText('API status: ok');
+  const external = externalRequests(page, baseURL);
+  await openDashboard(page);
 
   const loaded = await page.evaluate(async () => {
     await document.fonts.ready;
