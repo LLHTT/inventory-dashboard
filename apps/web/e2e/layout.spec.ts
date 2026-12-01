@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openDashboard } from './support';
+import { logAction, openDashboard, openVehicle } from './support';
 
 test('a figure too wide for its tile wraps and is shown whole', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 800 });
@@ -29,4 +29,15 @@ test('the dashboard scrolls its wide tables, not the page, on a narrow screen', 
   expect(
     await inventory.evaluate((element) => element.scrollWidth - element.clientWidth),
   ).toBeGreaterThan(0);
+});
+
+test('a vehicle with a long note does not scroll the page on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 800 });
+  await openVehicle(page, 'N-DAY91', 91);
+  await logAction(page, 'Under Review', `${'Averylongwordwithoutanybreak'.repeat(30)} end`);
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
 });
