@@ -1,4 +1,5 @@
-# The local database. The application containers come with Phase 12.
+# The whole system on this machine, for demonstration and development. `docker compose up`
+# starts it; `docker compose up -d --wait db` starts the database alone.
 name: inventory-dashboard
 
 services:
@@ -20,6 +21,59 @@ services:
       interval: 2s
       timeout: 5s
       retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    environment:
+      DATABASE_URL: postgres://inventory:inventory@db:5432/inventory
+      # Not "development", so that the database reset is refused inside the container.
+      APP_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3000'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # A published development value. Anyone who can reach the app can sign in anyway.
+      SESSION_SECRET: development-only-session-secret-0000
+      # The app is served over HTTP on this machine.
+      COOKIE_SECURE: 'false'
+      # Only the web container's forwarded client address is believed.
+      TRUSTED_PROXY: ${PROXY_ADDRESS:-172.31.250.10}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [default, proxy]
+    healthcheck:
+      test: [CMD, wget, --quiet, --spider, 'http://127.0.0.1:3000/api/health']
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    ports:
+      - '127.0.0.1:${WEB_PORT:-8080}:80'
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      proxy:
+        ipv4_address: ${PROXY_ADDRESS:-172.31.250.10}
+    healthcheck:
+      test: [CMD, wget, --quiet, --spider, 'http://127.0.0.1/api/health']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+networks:
+  default: {}
+  # Between the web server and the API only, with a fixed address for the web server.
+  proxy:
+    ipam:
+      config:
+        - subnet: ${PROXY_SUBNET:-172.31.250.0/24}
 
 volumes:
   db-data:

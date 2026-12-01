@@ -858,4 +858,24 @@ import { http } from 'msw/http';`,
       'C-56: no isolation case for the route GET /api/__violation__/closed',
     ],
   },
+  {
+    check: 'C-57',
+    name: 'a production build that holds the mock',
+    command: 'pnpm check:build',
+    changes: [
+      // Turns the mock on for every build, as the earlier delivery did.
+      add('apps/web/.env.production', 'VITE_API_MODE=mock'),
+    ],
+    expect: ['C-57: assets/', 'mock code in the production build'],
+  },
+  {
+    check: 'C-58',
+    name: 'containers in which no one can sign in',
+    command: 'pnpm test:smoke',
+    changes: [
+      // A cookie for HTTPS only, while the containers serve HTTP.
+      replace('docker-compose.yml', "COOKIE_SECURE: 'false'", "COOKIE_SECURE: 'true'"),
+    ],
+    expect: ['J1: sign in, read the dashboard, filter, log an action and sign out', '2 failed'],
+  },
 ];

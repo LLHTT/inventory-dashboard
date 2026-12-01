@@ -29,8 +29,8 @@ afterAll(async () => {
 });
 
 /** A command as a developer runs it, but with no `.env` file: only these settings. */
-function run(command: 'reset' | 'seed', env: Record<string, string>) {
-  const result = spawnSync(process.execPath, ['--import', 'tsx', `src/cli/${command}.ts`], {
+function run(command: 'reset' | 'seed', env: Record<string, string>, ...args: string[]) {
+  const result = spawnSync(process.execPath, ['--import', 'tsx', `src/cli/${command}.ts`, ...args], {
     cwd: API,
     encoding: 'utf8',
     env: { PATH: process.env.PATH, DATABASE_URL: db.url, ...env },
@@ -108,6 +108,40 @@ describe('the seed command', () => {
     expect(load.status).toBe(1);
     expect(load.output).toMatch(/not empty/i);
     expect(await db.counts()).toEqual(before);
+  });
+
+  it('with --if-empty, leaves a loaded database and succeeds', async () => {
+    const before = await db.counts();
+
+    const load = run('seed', {}, '--if-empty');
+
+    expect(load.status).toBe(0);
+    expect(load.output).toMatch(/not empty.*nothing was changed/i);
+    expect(await db.counts()).toEqual(before);
+  });
+
+  it('with --if-empty, loads an empty database', async () => {
+    await db.empty();
+
+    expect(run('seed', {}, '--if-empty').status).toBe(0);
+    expect(await db.counts()).toMatchObject({ store: 2 });
+  });
+
+  it('with --if-empty, still fails for any other problem', () => {
+    const load = run(
+      'seed',
+      { DATABASE_URL: 'postgres://inventory:inventory@127.0.0.1:1/x' },
+      '--if-empty',
+    );
+
+    expect(load.status).toBe(1);
+  });
+
+  it('refuses an argument it does not know, and changes nothing', async () => {
+    await db.empty();
+
+    expect(run('seed', {}, '--force').status).toBe(1);
+    expect(await db.counts()).toMatchObject({ store: 0 });
   });
 
   it('names a missing setting and prints no stack', () => {

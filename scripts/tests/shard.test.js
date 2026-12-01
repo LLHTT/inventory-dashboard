@@ -26,4 +26,23 @@ describe('violation shards', () => {
   it('refuses a shard that would hold no case', () => {
     expect(() => selectShard(cases, '6/6')).toThrow('VIOLATION_SHARD');
   });
+
+  describe('with a case of the containers', () => {
+    const smoke = { command: 'pnpm test:smoke' };
+    const mixed = [{ command: 'pnpm lint' }, smoke, { command: 'pnpm test:api' }];
+
+    it('runs it in the shard named after it, and in no numbered one', () => {
+      expect(selectShard(mixed, 'smoke')).toEqual([smoke]);
+      const numbered = [...selectShard(mixed, '1/2'), ...selectShard(mixed, '2/2')];
+      expect(numbered).toEqual(mixed.filter((item) => item !== smoke));
+    });
+
+    it('runs it with every other case when no shard is named', () => {
+      expect(selectShard(mixed, undefined)).toEqual(mixed);
+    });
+
+    it('refuses the shard when no case belongs to it', () => {
+      expect(() => selectShard(cases, 'smoke')).toThrow('VIOLATION_SHARD');
+    });
+  });
 });

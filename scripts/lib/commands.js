@@ -6,7 +6,10 @@ const NARROWED_TEST = /^pnpm test(?: [\w./-]+\.test\.(?:ts|tsx|js))+$/;
 const isBrowser = (command) => /^pnpm test:(e2e|visual)( |$)/.test(command);
 // The database tests are not part of `pnpm check`, which runs without Docker.
 const isDatabase = (command) => command === 'pnpm test:api';
-const isOutsideCheck = (command) => isBrowser(command) || isDatabase(command);
+// The journeys against the containers need Docker too.
+const isContainers = (command) => command === 'pnpm test:smoke';
+const isOutsideCheck = (command) =>
+  isBrowser(command) || isDatabase(command) || isContainers(command);
 
 export function isAllowed(command, steps) {
   if (steps.includes(command) || isOutsideCheck(command)) return true;

@@ -12,7 +12,12 @@ const valid = {
 
 describe('settings', () => {
   it('reads the settings of the API', () => {
-    expect(loadSettings(valid)).toEqual({ ...valid, PORT: 3000, COOKIE_SECURE: false });
+    expect(loadSettings(valid)).toEqual({
+      ...valid,
+      PORT: 3000,
+      COOKIE_SECURE: false,
+      HOST: '127.0.0.1',
+    });
   });
 
   it.each(Object.keys(valid))('names a missing %s, with no default', (name) => {
@@ -32,6 +37,7 @@ describe('settings', () => {
     ['COOKIE_SECURE', ''],
     ['COOKIE_SECURE', 'yes'],
     ['TRUSTED_PROXY', 'true'],
+    ['HOST', 'localhost'],
     ['TRUSTED_PROXY', '127.0.0.1,proxy'],
     ['TRUSTED_PROXY', '10.0.0.0/64'],
   ])('names an invalid %s "%s"', (name, value) => {
@@ -45,6 +51,11 @@ describe('settings', () => {
     ['10.0.0.0/8,::1', '10.0.0.0/8,::1'],
   ])('reads the trusted proxies "%s"', (value, expected) => {
     expect(loadSettings({ ...valid, TRUSTED_PROXY: value }).TRUSTED_PROXY).toBe(expected);
+  });
+
+  it('listens on this machine unless an address is given', () => {
+    expect(loadSettings(valid).HOST).toBe('127.0.0.1');
+    expect(loadSettings({ ...valid, HOST: '0.0.0.0' }).HOST).toBe('0.0.0.0');
   });
 
   it('names every problem and never prints a value', () => {

@@ -13,6 +13,11 @@ tsconfig*.json                                 @LLHTT
 /apps/api/test/integration/testDatabase.ts     @LLHTT
 /docker-compose.yml                            @LLHTT
 /docker/                                       @LLHTT
+/.dockerignore                                 @LLHTT
+/apps/web/vite.config.ts                       @LLHTT
+/apps/web/.env.mock                            @LLHTT
+/playwright.smoke.config.ts                    @LLHTT
+/apps/web/e2e/smoke/                           @LLHTT
 /apps/api/drizzle.config.ts                    @LLHTT
 /apps/api/src/shared/db/migrate.ts             @LLHTT
 /apps/api/src/shared/db/migrations/            @LLHTT

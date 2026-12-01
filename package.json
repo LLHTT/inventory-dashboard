@@ -15,10 +15,12 @@
     "test": "vitest run",
     "test:api": "vitest run --config vitest.api.config.ts",
     "check:ac": "node scripts/checks/ac-coverage.js",
-    "check": "pnpm typecheck && pnpm lint && pnpm arch && pnpm test && pnpm check:ac",
+    "check:build": "node scripts/checks/production-build.js",
+    "check": "pnpm typecheck && pnpm lint && pnpm arch && pnpm test && pnpm check:ac && pnpm check:build",
     "test:e2e": "playwright test",
     "test:visual": "node scripts/visual.js",
     "test:visual:update": "node scripts/visual.js --update-snapshots",
+    "test:smoke": "node scripts/smoke.js",
     "check:violations": "node scripts/violations.js"
   },
   "devDependencies": {

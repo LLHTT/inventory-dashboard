@@ -16,6 +16,8 @@ const apiSchema = databaseSchema.extend({
     .pipe(z.number().min(1).max(65535)),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
   SESSION_SECRET: z.string().min(32),
+  // Optional: the address to listen on. This machine only, unless a container says so.
+  HOST: z.union([z.ipv4(), z.ipv6()]).default('127.0.0.1'),
   COOKIE_SECURE: z.enum(['true', 'false']).transform((value) => value === 'true'),
   // Optional: addresses or ranges, separated by commas. Empty means none.
   TRUSTED_PROXY: z

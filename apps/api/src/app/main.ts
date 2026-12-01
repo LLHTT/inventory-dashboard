@@ -20,5 +20,4 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => void app.close());
 }
 
-// This machine only. The containers of Phase 12 need another address.
-await app.listen({ port: settings.PORT, host: '127.0.0.1' });
+await app.listen({ port: settings.PORT, host: settings.HOST });

@@ -58,6 +58,15 @@ function resolveEvents(
   });
 }
 
+/** BR-19: the one refusal that starting the containers again expects. */
+export class DatabaseNotEmpty extends Error {
+  override readonly name = 'DatabaseNotEmpty';
+
+  constructor() {
+    super('The database is not empty, so nothing was changed. In development, reset it first.');
+  }
+}
+
 export async function loadSeed({
   source,
   store,
@@ -81,9 +90,7 @@ export async function loadSeed({
 
   return store.transaction(async (writer) => {
     if (!(await writer.isEmpty())) {
-      throw new Error(
-        'The database is not empty, so nothing was changed. In development, reset it first.',
-      );
+      throw new DatabaseNotEmpty();
     }
     // The instant the rows and the baseline are judged at.
     const startedAt = now();
