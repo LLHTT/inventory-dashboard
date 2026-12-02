@@ -93,7 +93,7 @@ describe('the data quality list', () => {
     expect(quality.importExceptions.map(({ reason, rawRow }) => ({ reason, rawRow }))).toEqual(
       [
         { reason: 'UNPARSEABLE_ROW', rawRow: broken },
-        { reason: 'STORE_MISMATCH', rawRow: elsewhere },
+        { reason: 'STORE_MISMATCH', rawRow: null },
       ],
     );
     expect((await view.list()).synthetic).toBe(true);

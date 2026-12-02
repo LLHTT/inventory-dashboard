@@ -44,6 +44,9 @@ describe('data quality route (simulated by the mock)', () => {
         'UNPARSEABLE_ROW',
       ]);
       expect(result.importExceptions.map((entry) => entry.rawRow)).toContain('not a row');
+      expect(
+        result.importExceptions.find((entry) => entry.reason === 'STORE_MISMATCH')?.rawRow,
+      ).toBeNull();
       expect(list.synthetic).toBe(true);
     });
   });

@@ -54,6 +54,7 @@ The reset command never runs as part of the loader. Command names and the enviro
 |---|---|---|---|
 | BR-23 | [MVP] | Raise the exception codes in the table below. One record can have several. | AC-13 |
 | BR-24 | [MVP] | Store every received row, as a vehicle record or an import exception. | AC-14 |
+| BR-43 | [MVP] | A row that names another store is stored but its content is never shown. The DQ panel shows the reason only. | AC-14 |
 | BR-25 | [MVP] | The DQ panel lists every exception of the user's store with vehicle (or raw row) and code. | AC-13, AC-14 |
 | BR-26 | [MVP] | An invalid value is treated as missing in calculations. The raw value is kept. A flagged VIN is still stored and shown. | AC-15 |
 | BR-27 | [MVP] | Read dates only in the configured source formats. Do not guess an ambiguous date. | OQ-10, AC-15 |
