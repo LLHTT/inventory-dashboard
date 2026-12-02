@@ -50,6 +50,18 @@ A modular monolith in TypeScript: a React single-page app and a Fastify JSON API
 
 Details and rejected alternatives: [ADR-0001](adr/0001-stack.md).
 
+**Component roles**
+
+| Component | Role |
+|---|---|
+| `apps/web` (React SPA, served by nginx) | Shows the dashboard and vehicle pages, holds the filters in the URL, and calls the API through one client |
+| `apps/api` (Fastify) | Authenticates, scopes every request to the user's store, runs the use cases and queries, and validates input and output |
+| PostgreSQL | Stores vehicles, action events, sessions and activity. Enforces append-only and same-store rules with triggers and foreign keys |
+| `packages/contracts` | Zod schemas and types for every request and response, shared by the web app, the API and the mock |
+| `packages/domain` | Pure business rules: aging, KPIs, status mapping, store date, current action |
+| `packages/mock-api` | MSW mock of the API, for frontend tests only (ADR-0013) |
+| CLI in the api image | `migrate`, `seed` and `db:reset`. No request can reach it |
+
 **Stack**
 
 | Concern | Choice |
@@ -61,6 +73,21 @@ Details and rejected alternatives: [ADR-0001](adr/0001-stack.md).
 | Auth (decides OQ-20) | Seeded demo accounts with passwords hashed by `scrypt` (`node:crypto`), server-side session in Postgres via `@fastify/session`, `@fastify/cookie`, `@fastify/csrf-protection`, `@fastify/rate-limit`. [ADR-0002](adr/0002-auth-session.md), [ADR-0012](adr/0012-demo-sign-in.md) |
 | Testing | Vitest, React Testing Library + MSW, Playwright with axe. Backend: Vitest API integration against the compose Postgres `inventory_test` DB, truncated between tests |
 | Local run | `docker compose up`: `db`, `api` (migrate → seed-if-empty → serve), `web` (nginx serving the built SPA and proxying `/api`, so everything is same-origin) |
+
+**Why these technologies**
+
+| Choice | Why |
+|---|---|
+| TypeScript across web, API and domain | One language, and types shared through the contracts, so the two sides cannot drift |
+| React + Vite, TanStack Query | A single-page app fits two screens. Query handles server state, caching and refresh |
+| Tailwind v4 + `cva`, project components | A design system the checks can enforce (ADR-0008) |
+| Fastify + Zod | Small, fast, with schema validation on each route |
+| PostgreSQL + Drizzle | Relational data with constraints and triggers that enforce isolation and append-only; typed SQL-like queries and migrations |
+| Server-side session cookie + CSRF | The server can end a session, and the browser never holds a token it can leak (ADR-0002) |
+| Vitest, Testing Library, MSW, Playwright + axe | One runner for unit to integration; a real browser and accessibility checks for journeys |
+| Docker Compose | The whole system starts with one command and no extra service |
+
+The rejected alternatives are in [ADR-0001](adr/0001-stack.md).
 
 ## 3. Diagrams
 
@@ -245,6 +272,14 @@ sequenceDiagram
   UC-->>API: event
   API-->>SPA: 201 {event, currentAction}
 ```
+
+### 3.7 Data flow in words
+
+1. **Load (once):** a developer runs the `seed` CLI. It reads the synthetic CSV and JSON files, classifies every row with the domain rules (a vehicle record or an import exception, BR-24), and writes stores, users, vehicles, exceptions, a sync run and a baseline snapshot in one all-or-nothing transaction (BR-16).
+2. **Sign in:** the browser posts the demo credentials. The API checks the password hash, creates a server-side session in Postgres and sets an `httpOnly` cookie. `GET /auth/me` returns the user, the store and a CSRF token (§3.4).
+3. **Read:** for each request the API turns the session into `{userId, storeId, storeTz}`, fetches only that store's rows through a store-scoped query, and runs the pure domain functions for aging, filters, order and KPIs. The response is validated against the shared contract and rendered by the browser (§3.5).
+4. **Write:** the manager posts an action. The API checks the session, the CSRF token and the input, checks the vehicle is aging, and inserts one append-only `action_event` with the snapshot fields. The browser then refreshes the affected queries (§3.6).
+5. **Observe:** every request carries a request ID. Security events and errors go to the logs, and logins and dashboard views go to `activity_event` (§9).
 
 ## 4. Backend architecture
 
@@ -563,6 +598,17 @@ Not test-first: Fastify/Drizzle wiring, Docker, styling. These have no rules to 
 - **Errors:** one Fastify `setErrorHandler` maps errors to the envelope in §4 and logs 5xx at `error` level with the stack (server-side only).
 - **Product instrumentation vs technical logs:** `activity_event` (MR-01) is domain data, written through the `ActivityLog` port into Postgres. Logs are operational, go to stdout, and are never read by product logic.
 
+**Metrics and tracing (strategy)**
+
+| Signal | MVP | Why | Added later by |
+|---|---|---|---|
+| Logs | Built (above) | One process on one machine: a request ID and JSON logs are enough to follow a request | |
+| Metrics | Not built | No hosting target and no load target (OQ-25), so no number would drive a decision | `onRequest`/`onResponse` hooks and a prom-client `/metrics` route (§8) |
+| Tracing | Not built | A single process has no calls between services to trace; the request ID already links the log lines of one request | OpenTelemetry Node SDK and `@fastify/otel`, which reuse the request ID (§8) |
+| Alerting, dashboards | Not built | Nobody is on call for a local-only system | Built on logs and metrics in the hosting platform (§8) |
+
+The trigger to add metrics and tracing is the first deployment to a shared environment or a second process.
+
 ## 10. Risks and what would change at scale
 
 | Risk | Mitigation |
@@ -586,3 +632,22 @@ Not test-first: Fastify/Drizzle wiring, Docker, styling. These have no rules to 
 - **"Labelled synthetic" (BR-20):** there is no data-model field for it. The seed `manifest.json` must declare `"synthetic": true` or the loader refuses, and the UI shows a "Synthetic data" badge (AC-14).
 - **`dashboard_view` (MR-01):** recorded on each successful `GET /api/inventory`. Over-counting is harmless for "weekly active" (OQ-23).
 - **`session` table:** infrastructure, not a domain entity, so data-model.md is unchanged.
+
+## 12. How GenAI assisted the design
+
+Claude Code (Anthropic) assisted the project from the specification through the design to the build. The project owner decided and approved; the assistant drafted, checked and implemented.
+
+| Step | How GenAI was used | What kept it under control |
+|---|---|---|
+| Rules and scope | Drafted and cross-checked the business rules, glossary, acceptance criteria and open questions in `docs/domain/` | The pack was frozen on 2026-11-27. A missing or unclear rule goes to `open-questions.md`; the assistant must not invent it |
+| Governing principles | Drafted the constitution and its amendments through the Spec Kit `constitution` step | Each amendment needs a stated reason, owner approval and a version change |
+| Architecture options | Proposed the stack, module split, isolation approach and rejected alternatives, which became ADR-0001 to ADR-0013 | The owner approved the design. Decisions such as demo sign-in (ADR-0012) were the owner's, recorded on 2026-12-01 |
+| Specs, plans, tasks | The Spec Kit steps (`specify`, `clarify`, `plan`, `tasks`, `analyze`, `implement`) produced and cross-checked these from the design and the constitution | `analyze` looks for gaps between spec, plan and tasks; each plan must check compliance with the constitution |
+| Build | Implemented phases 1–12 from the plans | Tests named by AC ID, architecture checks, violation cases, hooks that lint each edit and run the checks on stop, and a gate before each phase |
+| Review | `/code-review` agent review of each pull request for rules that need judgement | The owner decides the merge. A merge approval covers one run only |
+
+**Limits that were applied**
+
+- GenAI output is a draft. The constitution, the checks and the tests, not the assistant's confidence, decide whether it is accepted.
+- Rules that can be wrong in only one direction (store isolation, append-only) were written test-first, so the tests set the requirement before the code existed.
+- The mock never counts as proof of the backend. Criteria verified only against it are labelled "simulated".
