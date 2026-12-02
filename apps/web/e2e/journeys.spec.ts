@@ -150,7 +150,8 @@ test('J3: the data-quality panel lists every code and import exception', async (
     'The row names another store (STORE_MISMATCH)',
   ]);
   expect(exceptions.map((row) => row[1]).join()).toContain('N-BROKEN');
-  expect(exceptions.map((row) => row[1]).join()).toContain('X-900');
+  // BR-43: another store's row is never shown.
+  expect(exceptions.map((row) => row[1]).join()).not.toContain('X-900');
 });
 
 test("J2: a store A manager sees a store B vehicle's address as not found", async ({

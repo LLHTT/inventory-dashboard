@@ -11,7 +11,8 @@ export const dataQualitySchema = z.object({
     z.object({
       id: z.uuid(),
       reason: z.enum(['UNPARSEABLE_ROW', 'STORE_MISMATCH']),
-      rawRow: z.string(),
+      // null for STORE_MISMATCH: the row is another store's data (BR-43).
+      rawRow: z.string().nullable(),
     }),
   ),
 });

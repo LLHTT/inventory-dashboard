@@ -68,7 +68,10 @@ export function DqPanel() {
               emptyMessage="Every received row was imported."
               rows={data.data.importExceptions.map((entry) => ({
                 id: entry.id,
-                cells: { reason: reason(entry.reason), rawRow: entry.rawRow },
+                cells: {
+                  reason: reason(entry.reason),
+                  rawRow: entry.rawRow ?? 'Not shown: the row belongs to another store.',
+                },
               }))}
             />
           </div>

@@ -22,6 +22,10 @@ export const dataQuality: Resolver = (context, input) => {
       })),
     importExceptions: data
       .importExceptions()
-      .map(({ id, reason, rawRow }) => ({ id, reason, rawRow })),
+      .map(({ id, reason, rawRow }) => ({
+        id,
+        reason,
+        rawRow: reason === 'STORE_MISMATCH' ? null : rawRow,
+      })),
   });
 };

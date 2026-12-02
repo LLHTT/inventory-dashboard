@@ -76,5 +76,11 @@ export async function listDataQuality(reads: InventoryReads): Promise<DataQualit
     reads.withProblems(),
     reads.importExceptions(),
   ]);
-  return { vehicles, importExceptions };
+  // BR-43: a row naming another store is stored but never shown.
+  return {
+    vehicles,
+    importExceptions: importExceptions.map((entry) =>
+      entry.reason === 'STORE_MISMATCH' ? { ...entry, rawRow: null } : entry,
+    ),
+  };
 }
