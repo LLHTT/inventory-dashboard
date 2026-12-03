@@ -55,7 +55,8 @@ describe('the development reset', () => {
     expect(load).toMatchObject({ status: 0 });
     expect(load.output).toMatch(/north: \d+ rows received, \d+ stored, \d+ excepted/);
     expect(await db.counts()).toMatchObject({ store: 2, sync_run: 2 });
-  });
+    // Two child processes start TypeScript cold: slow runners need more than the 5 s default.
+  }, 60_000);
 
   it('names the database the driver will empty, also when the address overrides it', () => {
     const url = new URL(db.url);
