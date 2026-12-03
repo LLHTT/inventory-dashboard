@@ -632,3 +632,22 @@ The trigger to add metrics and tracing is the first deployment to a shared envir
 - **"Labelled synthetic" (BR-20):** there is no data-model field for it. The seed `manifest.json` must declare `"synthetic": true` or the loader refuses, and the UI shows a "Synthetic data" badge (AC-14).
 - **`dashboard_view` (MR-01):** recorded on each successful `GET /api/inventory`. Over-counting is harmless for "weekly active" (OQ-23).
 - **`session` table:** infrastructure, not a domain entity, so data-model.md is unchanged.
+
+## 12. How GenAI assisted the design
+
+Claude Code (Anthropic) assisted the project from the specification through the design to the build. The project owner decided and approved; the assistant drafted, checked and implemented.
+
+| Step | How GenAI was used | What kept it under control |
+|---|---|---|
+| Rules and scope | Drafted and cross-checked the business rules, glossary, acceptance criteria and open questions in `docs/domain/` | The pack was frozen on 2026-11-27. A missing or unclear rule goes to `open-questions.md`; the assistant must not invent it |
+| Governing principles | Drafted the constitution and its amendments through the Spec Kit `constitution` step | Each amendment needs a stated reason, owner approval and a version change |
+| Architecture options | Proposed the stack, module split, isolation approach and rejected alternatives, which became ADR-0001 to ADR-0013 | The owner approved the design. Decisions such as demo sign-in (ADR-0012) were the owner's, recorded on 2026-12-01 |
+| Specs, plans, tasks | The Spec Kit steps (`specify`, `clarify`, `plan`, `tasks`, `analyze`, `implement`) produced and cross-checked these from the design and the constitution | `analyze` looks for gaps between spec, plan and tasks; each plan must check compliance with the constitution |
+| Build | Implemented phases 1–12 from the plans | Tests named by AC ID, architecture checks, violation cases, hooks that lint each edit and run the checks on stop, and a gate before each phase |
+| Review | `/code-review` agent review of each pull request for rules that need judgement | The owner decides the merge. A merge approval covers one run only |
+
+**Limits that were applied**
+
+- GenAI output is a draft. The constitution, the checks and the tests, not the assistant's confidence, decide whether it is accepted.
+- Rules that can be wrong in only one direction (store isolation, append-only) were written test-first, so the tests set the requirement before the code existed.
+- The mock never counts as proof of the backend. Criteria verified only against it are labelled "simulated".
