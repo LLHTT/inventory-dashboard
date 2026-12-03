@@ -81,6 +81,42 @@ Before the browser tests, download the test browser once: `pnpm exec playwright 
 - The web app's tests run against a [mock](packages/mock-api/README.md). A criterion verified there is labelled **simulated**: it shows how the interface behaves, not that a server enforces the rule.
 - `pnpm test:smoke` shows the two main journeys on the real system.
 
+## AI Collaboration Narrative
+
+Claude Code (Anthropic) assisted from the specification through the design to the build. The assistant drafted and implemented; the project owner decided and approved.
+
+### Strategy for guiding the assistant
+
+| Means | What it does |
+|---|---|
+| A frozen [knowledge pack](docs/domain/) with rule and criterion IDs | Gives the assistant one source of truth. A missing rule becomes an [open question](docs/domain/open-questions.md), not a guess |
+| A [constitution](.specify/memory/constitution.md) | States the non-negotiable rules that override any spec, plan or task |
+| [Design](docs/system-design.md) and [decision records](docs/adr/) before code | Fix the architecture and record the rejected alternatives |
+| Spec Kit, one [phase](specs/) at a time | Specify, plan, tasks and analysis come before implementation, with an approval stop before the code is written |
+
+### Verifying and refining the output
+
+| Step | How |
+|---|---|
+| While editing | A hook lints each changed file, and another runs `pnpm check` before the assistant can finish |
+| Before the code | An analysis step looks for gaps between spec, plan and tasks |
+| Tests | Business rules and store isolation are test-first. Each test that covers a criterion starts with its ID |
+| Checks of the checks | `pnpm check:violations` proves that each check rejects a deliberate violation |
+| Review | An agent code review of each phase. Its findings are fixed, or left open with a reason in the phase's `evidence.md` |
+
+Examples of output that needed correction:
+
+- The data quality panel showed the raw row of a store mismatch, which exposed another store's name, stock number, VIN and price. The API now withholds that content (BR-43).
+- Review of the sign-in phase found that, with a secure cookie, sign-in answered 200 and the user stayed signed out. It now fails and says why ([evidence](specs/009-phase-9-sessions-isolation/evidence.md)).
+- The same review found that parallel requests could lose the CSRF token secret. It is now created at sign-in.
+
+### Ensuring final quality
+
+- CI must pass, and the project owner decides on each merge.
+- No check may be disabled or weakened to make a change pass.
+- Results verified only against the mock are labelled **simulated**.
+- Each phase records what was run, what was not verified and which findings remain open.
+
 ## Documents
 
 | Topic | Document |
